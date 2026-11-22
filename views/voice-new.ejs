@@ -1,0 +1,77 @@
+<%- include('partials/header') %>
+<section class="narrow">
+  <h1><%= t('new.title') %></h1>
+  <p class="lead"><%= t('new.intro') %> <a href="/rules" target="_blank"><%= t('nav.rules') %></a></p>
+  <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
+  <form method="post" action="/voices/new" enctype="multipart/form-data" class="form" id="voice-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+    <fieldset class="card">
+      <legend><%= t('new.step_info') %></legend>
+      <label><%= t('new.title_label') %>
+        <input type="text" name="title" maxlength="120" required value="<%= form.title || '' %>" placeholder="<%= t('new.title_ph') %>">
+      </label>
+      <label><%= t('new.description') %> <span class="muted">(<%= t('common.optional') %>)</span>
+        <textarea name="description" rows="3" maxlength="2000" placeholder="<%= t('new.description_ph') %>"><%= form.description || '' %></textarea>
+      </label>
+      <div class="row-3">
+        <label><%= t('new.gender') %>
+          <select name="gender" required>
+            <option value=""><%= t('common.choose') %></option>
+            <% ['male','female'].forEach(function (g) { %><option value="<%= g %>" <%= form.gender === g ? 'selected' : '' %>><%= t('gender.' + g) %></option><% }) %>
+          </select>
+        </label>
+        <label><%= t('new.age') %>
+          <select name="age_group" required>
+            <option value=""><%= t('common.choose') %></option>
+            <% ['young','adult','senior'].forEach(function (a) { %><option value="<%= a %>" <%= form.age_group === a ? 'selected' : '' %>><%= t('age.' + a) %></option><% }) %>
+          </select>
+        </label>
+        <label><%= t('new.language') %>
+          <select name="language" required>
+            <option value=""><%= t('common.choose') %></option>
+            <% ['uz','ru','uz_ru'].forEach(function (l) { %><option value="<%= l %>" <%= form.language === l ? 'selected' : '' %>><%= t('lang.' + l) %></option><% }) %>
+          </select>
+        </label>
+      </div>
+
+      <div class="kind-choice" role="radiogroup" aria-label="<%= t('new.type') %>">
+        <label class="kind"><input type="radio" name="kind" value="regular" <%= form.kind !== 'famous' ? 'checked' : '' %>> <span><%= t('new.type_regular') %></span></label>
+        <label class="kind kind-famous"><input type="radio" name="kind" value="famous" <%= form.kind === 'famous' ? 'checked' : '' %>> <span>★ <%= t('new.type_famous') %></span></label>
+      </div>
+      <div class="famous-fields" <%= form.kind === 'famous' ? '' : 'hidden' %>>
+        <p class="note"><%= t('new.famous_note') %></p>
+        <label><%= t('new.profession') %>
+          <select name="profession">
+            <option value=""><%= t('common.choose') %></option>
+            <% ['announcer','radio','commentator','dubbing','other'].forEach(function (p) { %><option value="<%= p %>" <%= form.profession === p ? 'selected' : '' %>><%= t('profession.' + p) %></option><% }) %>
+          </select>
+        </label>
+        <label><%= t('new.portfolio') %> <span class="muted">(<%= t('common.optional') %>)</span>
+          <input type="url" name="portfolio_url" value="<%= form.portfolio_url || '' %>" placeholder="https://">
+        </label>
+        <label><%= t('new.doc') %>
+          <input type="file" name="doc" accept="application/pdf,image/jpeg,image/png">
+          <span class="muted small"><%= t('new.doc_hint') %></span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend><%= t('new.step_consent') %></legend>
+      <p class="muted"><%= t('new.consent_hint') %></p>
+      <blockquote class="read-text"><%= consentText %></blockquote>
+      <%- include('partials/recorder', { field: 'consent' }) %>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend><%= t('new.step_sample') %></legend>
+      <p class="muted"><%= t('new.sample_hint') %></p>
+      <blockquote class="read-text"><%= t('new.sample_text') %></blockquote>
+      <%- include('partials/recorder', { field: 'sample' }) %>
+    </fieldset>
+
+    <button class="btn btn-lg btn-block"><%= t('new.submit') %></button>
+  </form>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1><%= t('admin.payouts') %></h1>
+<% if (!payouts.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } else { %>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th><%= t('admin.user') %></th><th><%= t('common.amount') %></th><th><%= t('dash.payout_method') %></th><th><%= t('common.status') %></th><th></th></tr></thead>
+  <tbody>
+  <% payouts.forEach(function (p) { %>
+    <tr>
+      <td><%= p.id %></td>
+      <td><b><%= p.user_name %></b><div class="muted small"><%= p.user_email %> · <%= p.created_at.slice(0, 16) %></div></td>
+      <td class="num"><b><%= money(p.amount_cents) %></b></td>
+      <td><code><%= p.method %></code></td>
+      <td><span class="status status-<%= p.status %>"><%= t('payout.status.' + p.status) %></span></td>
+      <td><% if (p.status === 'pending') { %>
+        <form method="post" action="/admin/payouts/<%= p.id %>/paid" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm">✓ <%= t('admin.mark_paid') %></button></form>
+        <form method="post" action="/admin/payouts/<%= p.id %>/reject" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost">✕ <%= t('admin.reject') %></button></form>
+      <% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<%- include('../partials/footer') %>

@@ -1,0 +1,8 @@
+<%- include('partials/header') %>
+<section class="narrow">
+  <h1><%= t('rules.title') %></h1>
+  <ol class="rules">
+    <% t('rules.items').forEach(function (r) { %><li><%= r %></li><% }) %>
+  </ol>
+</section>
+<%- include('partials/footer') %>

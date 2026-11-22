@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1><%= t('admin.orders') %></h1>
+<% if (!orders.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } else { %>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th><%= t('order.voice') %></th><th><%= t('order.buyer') %></th><th><%= t('order.hours') %></th><th><%= t('order.price') %></th><th><%= t('admin.stats_revenue') %></th><th><%= t('common.status') %></th><th><%= t('common.date') %></th></tr></thead>
+  <tbody>
+  <% orders.forEach(function (o) { %>
+    <tr>
+      <td><%= o.id %></td>
+      <td><a href="/voices/<%= o.voice_id %>"><%= o.voice_title %></a><div class="muted small"><%= o.owner_name %></div></td>
+      <td><%= o.buyer_name %><div class="muted small"><%= o.purpose %></div></td>
+      <td><%= o.hours %></td>
+      <td class="num"><%= money(o.price_cents) %></td>
+      <td class="num"><%= money(o.platform_cents) %></td>
+      <td><span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span>
+        <% if (o.status === 'delivered') { %><a href="/orders/<%= o.id %>/result" class="small">⬇</a><% } %></td>
+      <td class="muted small"><%= o.created_at.slice(0, 16) %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<%- include('../partials/footer') %>

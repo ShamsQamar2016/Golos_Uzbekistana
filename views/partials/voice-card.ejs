@@ -1,0 +1,20 @@
+<article class="card voice-card <%= v.category === 'famous' ? 'is-famous' : '' %>">
+  <div class="vc-head">
+    <span class="avatar <%= v.gender %>" aria-hidden="true"><%= (v.owner_name || '?').trim().charAt(0).toUpperCase() %></span>
+    <div class="vc-title">
+      <a href="/voices/<%= v.id %>" class="vc-name"><%= v.title %></a>
+      <div class="muted small"><%= v.owner_name %><% if (v.category === 'famous') { %> · <span class="badge-famous">★ <%= v.profession ? t('profession.' + v.profession) : t('category.famous') %></span><% } %></div>
+    </div>
+  </div>
+  <div class="player" data-src="/audio/<%= v.id %>" data-id="<%= v.id %>">
+    <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
+    <div class="wave" aria-hidden="true"><% for (var i = 0; i < 28; i++) { %><i style="height:<%= 20 + ((v.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
+  </div>
+  <div class="vc-foot">
+    <span class="tags">
+      <span class="tag"><%= t('gender.' + v.gender) %></span>
+      <span class="tag"><%= t('lang.' + v.language) %></span>
+    </span>
+    <span class="price"><b><%= money(v.price_cents) %></b> <%= t('voices.per_hour') %></span>
+  </div>
+</article>

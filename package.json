@@ -1,0 +1,22 @@
+{
+  "name": "golos-uzbekistana",
+  "version": "1.0.0",
+  "description": "Golos Uzbekistana — ovozlar bozori",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "make-admin": "node --disable-warning=ExperimentalWarning scripts/make-admin.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "private": true
+}

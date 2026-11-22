@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1><%= t('admin.users') %></h1>
+<form class="filters" method="get"><input type="search" name="q" value="<%= q %>" placeholder="<%= t('filter.search') %>"><button class="btn"><%= t('filter.apply') %></button></form>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th><%= t('admin.user') %></th><th><%= t('dash.balance') %></th><th><%= t('admin.topup') %></th><th></th></tr></thead>
+  <tbody>
+  <% users.forEach(function (u) { %>
+    <tr class="<%= u.is_blocked ? 'blocked' : '' %>">
+      <td><%= u.id %></td>
+      <td><b><%= u.name %></b> <% if (u.role === 'admin') { %><span class="tag">admin</span><% } %><% if (u.is_blocked) { %><span class="status status-rejected"><%= t('admin.blocked') %></span><% } %>
+        <div class="muted small"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %></div></td>
+      <td class="num"><%= money(u.balance_cents) %></td>
+      <td>
+        <form method="post" action="/admin/users/<%= u.id %>/topup" class="form-inline tight">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="number" name="amount" step="0.01" placeholder="$" aria-label="<%= t('admin.amount') %>" required>
+          <button class="btn btn-sm">+</button>
+        </form>
+      </td>
+      <td><% if (u.id !== user.id) { %>
+        <form method="post" action="/admin/users/<%= u.id %>/block" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost"><%= u.is_blocked ? t('admin.unblock') : t('admin.block') %></button>
+        </form><% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<%- include('../partials/footer') %>

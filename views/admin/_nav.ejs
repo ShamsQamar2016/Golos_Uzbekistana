@@ -1,0 +1,7 @@
+<nav class="subnav">
+  <a href="/admin" class="<%= path === '/admin' || path === '/admin/' ? 'on' : '' %>"><%= t('admin.title') %></a>
+  <a href="/admin/voices" class="<%= path === '/admin/voices' ? 'on' : '' %>"><%= t('admin.moderation') %></a>
+  <a href="/admin/users" class="<%= path === '/admin/users' ? 'on' : '' %>"><%= t('admin.users') %></a>
+  <a href="/admin/orders" class="<%= path === '/admin/orders' ? 'on' : '' %>"><%= t('admin.orders') %></a>
+  <a href="/admin/payouts" class="<%= path === '/admin/payouts' ? 'on' : '' %>"><%= t('admin.payouts') %></a>
+</nav>

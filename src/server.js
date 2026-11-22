@@ -1,0 +1,64 @@
+const path = require('node:path');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const config = require('./config');
+const i18n = require('./i18n');
+const { loadUser } = require('./auth');
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(config.ROOT, 'views'));
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
+    'Permissions-Policy': 'microphone=(self), camera=()',
+  });
+  next();
+});
+app.use('/static', express.static(path.join(config.ROOT, 'public'), { maxAge: '1d' }));
+app.use(express.urlencoded({ extended: false, limit: '200kb' }));
+app.use(cookieParser());
+app.use(i18n.middleware);
+app.use(loadUser);
+
+// Bir martalik xabarlar (flash)
+app.use((req, res, next) => {
+  res.locals.flash = null;
+  const f = req.cookies.gu_flash;
+  if (f) {
+    const [type, key] = String(f).split(':');
+    res.locals.flash = { type, text: res.locals.t(key) };
+    res.clearCookie('gu_flash');
+  }
+  res.flash = (key, type = 'ok') => res.cookie('gu_flash', `${type}:${key}`, { httpOnly: true, sameSite: 'lax' });
+  res.locals.path = req.path;
+  next();
+});
+
+app.use(require('./routes/public'));
+app.use(require('./routes/auth'));
+app.use(require('./routes/account'));
+app.use('/admin', require('./routes/admin'));
+
+app.use((req, res) => {
+  res.status(404).render('error', { title: res.locals.t('error.title'), message: res.locals.t('error.not_found') });
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).render('error', { title: res.locals.t ? res.locals.t('error.title') : 'Error', message: res.locals.t ? res.locals.t('error.server') : 'Server error' });
+});
+
+if (require.main === module) {
+  app.listen(config.PORT, () => {
+    console.log(`Golos Uzbekistana ishga tushdi: http://localhost:${config.PORT}`);
+  });
+}
+
+module.exports = app;

@@ -1,0 +1,51 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1><%= t('admin.moderation') %></h1>
+<nav class="chips">
+  <% statuses.forEach(function (s) { %><a href="?status=<%= s %>" class="chip <%= s === status ? 'on' : '' %>"><%= t('voice.status.' + s) %></a><% }) %>
+</nav>
+<% if (status === 'pending') { %><p class="note"><%= t('admin.consent_check') %></p><% } %>
+<% if (!voices.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+<% voices.forEach(function (v) { %>
+  <article class="card mod-card <%= v.requested_famous ? 'is-famous' : '' %>">
+    <header class="mod-head">
+      <div>
+        <a href="/voices/<%= v.id %>" class="vc-name">#<%= v.id %> <%= v.title %></a>
+        <div class="muted small"><%= v.owner_name %> · <%= v.owner_email %> · <%= v.created_at.slice(0, 16) %></div>
+      </div>
+      <div class="tags">
+        <span class="tag"><%= t('gender.' + v.gender) %></span>
+        <span class="tag"><%= t('age.' + v.age_group) %></span>
+        <span class="tag"><%= t('lang.' + v.language) %></span>
+        <% if (v.requested_famous) { %><span class="badge-famous">★ <%= t('admin.requested_famous') %><%= v.profession ? ': ' + t('profession.' + v.profession) : '' %></span><% } %>
+      </div>
+    </header>
+    <% if (v.description) { %><p class="desc"><%= v.description %></p><% } %>
+    <div class="grid-2">
+      <div><div class="small muted"><%= t('admin.consent_audio') %></div><audio controls preload="none" src="/admin/voices/<%= v.id %>/consent"></audio>
+        <div class="muted small consent-quote">«<%= v.consent_text %>»</div></div>
+      <div><div class="small muted"><%= t('admin.sample_audio') %></div><audio controls preload="none" src="/audio/<%= v.id %>"></audio></div>
+    </div>
+    <p>
+      <% if (v.doc_path) { %><a href="/admin/voices/<%= v.id %>/doc" target="_blank" class="btn btn-sm btn-ghost">📄 <%= t('admin.document') %></a><% } %>
+      <% if (v.portfolio_url) { %><a href="<%= v.portfolio_url %>" target="_blank" rel="nofollow noopener" class="btn btn-sm btn-ghost"><%= t('voice.portfolio') %> ↗</a><% } %>
+    </p>
+    <% if (v.status === 'rejected' && v.reject_reason) { %><p class="muted"><%= t('dash.reason') %>: <%= v.reject_reason %></p><% } %>
+    <% if (v.status !== 'hidden') { %>
+    <div class="mod-actions">
+      <form method="post" action="/admin/voices/<%= v.id %>/approve" class="form form-inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label><%= t('admin.price') %><input type="number" name="price" min="0.01" step="0.01" value="<%= (v.price_cents / 100).toFixed(2) %>" required></label>
+        <label class="check"><input type="checkbox" name="famous" value="1" <%= (v.category === 'famous' || v.requested_famous) ? 'checked' : '' %>> <span><%= t('admin.as_famous') %></span></label>
+        <button class="btn"><%= v.status === 'approved' ? t('common.save') : '✓ ' + t('admin.approve') %></button>
+      </form>
+      <form method="post" action="/admin/voices/<%= v.id %>/reject" class="form form-inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="grow"><%= t('admin.reason') %><input type="text" name="reason" maxlength="500"></label>
+        <button class="btn btn-danger">✕ <%= t('admin.reject') %></button>
+      </form>
+    </div>
+    <% } %>
+  </article>
+<% }) %>
+<%- include('../partials/footer') %>

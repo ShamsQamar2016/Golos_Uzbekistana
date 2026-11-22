@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1><%= t('admin.title') %></h1>
+<div class="stats">
+  <a class="card stat" href="/admin/users"><span><%= t('admin.stats_users') %></span><b><%= stats.users %></b></a>
+  <a class="card stat" href="/admin/voices?status=approved"><span><%= t('admin.stats_voices') %></span><b><%= stats.voices %></b></a>
+  <a class="card stat <%= stats.pending ? 'attention' : '' %>" href="/admin/voices"><span><%= t('admin.stats_pending') %></span><b><%= stats.pending %></b></a>
+  <a class="card stat" href="/admin/orders"><span><%= t('admin.stats_orders') %></span><b><%= stats.orders %></b></a>
+  <a class="card stat <%= stats.payouts ? 'attention' : '' %>" href="/admin/payouts"><span><%= t('admin.payouts') %></span><b><%= stats.payouts %></b></a>
+  <div class="card stat"><span><%= t('admin.stats_revenue') %></span><b><%= money(stats.revenue) %></b></div>
+</div>
+<%- include('../partials/footer') %>

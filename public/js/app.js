@@ -1,0 +1,151 @@
+(function () {
+  'use strict';
+  var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+  /* ---------- Ovoz namunasini tinglash ---------- */
+  var current = null;
+  document.querySelectorAll('.player').forEach(function (p) {
+    var btn = p.querySelector('.play-btn');
+    var bars = p.querySelectorAll('.wave i');
+    var audio = null;
+    var counted = false;
+
+    function paint() {
+      if (!audio || !audio.duration) return;
+      var n = Math.round((audio.currentTime / audio.duration) * bars.length);
+      bars.forEach(function (b, i) { b.classList.toggle('on', i < n); });
+    }
+    function ensure() {
+      if (audio) return audio;
+      audio = new Audio(p.dataset.src);
+      audio.preload = 'none';
+      audio.addEventListener('timeupdate', paint);
+      audio.addEventListener('pause', function () { p.classList.remove('playing'); });
+      audio.addEventListener('ended', function () { p.classList.remove('playing'); bars.forEach(function (b) { b.classList.remove('on'); }); });
+      audio.addEventListener('play', function () {
+        p.classList.add('playing');
+        if (!counted && p.dataset.id) {
+          counted = true;
+          fetch('/voices/' + p.dataset.id + '/play', { method: 'POST', headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' }).catch(function () {});
+        }
+      });
+      return audio;
+    }
+    btn.addEventListener('click', function () {
+      var a = ensure();
+      if (current && current !== a) current.pause();
+      current = a;
+      if (a.paused) a.play().catch(function () {}); else a.pause();
+    });
+    p.querySelector('.wave').addEventListener('click', function (e) {
+      var a = ensure();
+      var r = this.getBoundingClientRect();
+      var seek = function () { a.currentTime = ((e.clientX - r.left) / r.width) * a.duration; paint(); };
+      if (a.duration) seek(); else a.addEventListener('loadedmetadata', seek, { once: true });
+      if (a.paused) btn.click();
+    });
+  });
+
+  /* ---------- Buyurtma summasini hisoblash ---------- */
+  var orderForm = document.getElementById('order-form');
+  if (orderForm) {
+    var price = Number(orderForm.dataset.price);
+    var total = document.getElementById('order-total');
+    orderForm.hours.addEventListener('input', function () {
+      var h = Math.max(1, Math.floor(Number(this.value) || 1));
+      var c = price * h;
+      total.textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+    });
+  }
+
+  /* ---------- Taniqli ovoz maydonlari ---------- */
+  var voiceForm = document.getElementById('voice-form');
+  if (voiceForm) {
+    var ff = voiceForm.querySelector('.famous-fields');
+    voiceForm.querySelectorAll('input[name=kind]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        var on = voiceForm.kind.value === 'famous';
+        ff.hidden = !on;
+        voiceForm.profession.required = on;
+        voiceForm.doc.required = on;
+      });
+    });
+  }
+
+  /* ---------- Mikrofon orqali yozish ---------- */
+  function pickMime() {
+    if (!window.MediaRecorder) return '';
+    var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+    return '';
+  }
+
+  document.querySelectorAll('.recorder').forEach(function (box) {
+    var start = box.querySelector('.rec-start');
+    var stop = box.querySelector('.rec-stop');
+    var time = box.querySelector('.rec-time');
+    var status = box.querySelector('.rec-status');
+    var preview = box.querySelector('.rec-preview');
+    var fileInput = box.querySelector('.rec-file');
+    var rec = null, chunks = [], timer = null, startedAt = 0, stream = null;
+
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      start.hidden = true;
+      status.textContent = status.dataset.nomic;
+      return;
+    }
+
+    function setPreview(blobOrFile) {
+      if (preview.src) URL.revokeObjectURL(preview.src);
+      preview.src = URL.createObjectURL(blobOrFile);
+      preview.hidden = false;
+    }
+
+    fileInput.addEventListener('change', function () {
+      if (fileInput.files.length) {
+        setPreview(fileInput.files[0]);
+        status.textContent = status.dataset.ready;
+      }
+    });
+
+    start.addEventListener('click', function () {
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (s) {
+        stream = s;
+        var mime = pickMime();
+        rec = mime ? new MediaRecorder(s, { mimeType: mime }) : new MediaRecorder(s);
+        chunks = [];
+        rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          var type = (rec.mimeType || 'audio/webm').split(';')[0];
+          var ext = type.indexOf('mp4') >= 0 ? 'm4a' : type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+          var file = new File(chunks, box.dataset.field + '.' + ext, { type: type });
+          var dt = new DataTransfer();
+          dt.items.add(file);
+          fileInput.files = dt.files;
+          setPreview(file);
+          status.textContent = status.dataset.ready;
+          start.lastChild.textContent = ' ' + status.dataset.again;
+        };
+        rec.start(250);
+        startedAt = Date.now();
+        start.hidden = true; stop.hidden = false; time.hidden = false;
+        status.textContent = status.dataset.recording;
+        time.textContent = '0:00';
+        timer = setInterval(function () {
+          var s = Math.floor((Date.now() - startedAt) / 1000);
+          time.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+          if (s >= 300) stop.click(); // 5 daqiqadan oshmasin
+        }, 250);
+      }).catch(function () {
+        status.textContent = status.dataset.nomic;
+      });
+    });
+
+    stop.addEventListener('click', function () {
+      clearInterval(timer);
+      if (rec && rec.state !== 'inactive') rec.stop();
+      stop.hidden = true; start.hidden = false; time.hidden = true;
+    });
+  });
+})();

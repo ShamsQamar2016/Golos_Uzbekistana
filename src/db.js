@@ -1,0 +1,140 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const config = require('./config');
+
+fs.mkdirSync(config.DATA_DIR, { recursive: true });
+
+const db = new DatabaseSync(path.join(config.DATA_DIR, 'golos.db'));
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  phone TEXT,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user',          -- user | admin
+  balance_cents INTEGER NOT NULL DEFAULT 0,
+  is_blocked INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  csrf TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS voices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  gender TEXT NOT NULL,                       -- male | female
+  age_group TEXT NOT NULL,                    -- young | adult | senior
+  language TEXT NOT NULL,                     -- uz | ru | uz_ru
+  category TEXT NOT NULL DEFAULT 'regular',   -- regular | famous
+  requested_famous INTEGER NOT NULL DEFAULT 0,
+  profession TEXT,                            -- announcer | radio | commentator | dubbing | other
+  portfolio_url TEXT,
+  doc_path TEXT,                              -- pasport / shartnoma (faqat admin ko'radi)
+  price_cents INTEGER NOT NULL,
+  sample_path TEXT NOT NULL,
+  consent_path TEXT NOT NULL,
+  consent_text TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',     -- pending | approved | rejected | hidden
+  reject_reason TEXT,
+  plays INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  voice_id INTEGER NOT NULL REFERENCES voices(id),
+  buyer_id INTEGER NOT NULL REFERENCES users(id),
+  owner_id INTEGER NOT NULL REFERENCES users(id),
+  hours INTEGER NOT NULL,
+  price_cents INTEGER NOT NULL,
+  owner_share_cents INTEGER NOT NULL,
+  platform_cents INTEGER NOT NULL,
+  purpose TEXT NOT NULL,
+  script TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',     -- pending | delivered | cancelled
+  result_path TEXT,
+  owner_note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  closed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  type TEXT NOT NULL,          -- topup | order | refund | earning | payout | payout_refund
+  amount_cents INTEGER NOT NULL,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS payouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  amount_cents INTEGER NOT NULL,
+  method TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',     -- pending | paid | rejected
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  processed_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_voices_status ON voices(status, category);
+CREATE INDEX IF NOT EXISTS idx_orders_owner ON orders(owner_id, status);
+CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);
+`);
+
+function get(sql, ...params) {
+  return db.prepare(sql).get(...params);
+}
+function all(sql, ...params) {
+  return db.prepare(sql).all(...params);
+}
+function run(sql, ...params) {
+  return db.prepare(sql).run(...params);
+}
+
+/** Bir nechta yozuvni bitta tranzaksiyada bajaradi (pul harakati uchun muhim). */
+function tx(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+/** Foydalanuvchi balansini o'zgartiradi va tarixga yozadi. Manfiy balansga yo'l qo'ymaydi. */
+function changeBalance(userId, amountCents, type, note) {
+  if (amountCents < 0) {
+    const r = run(
+      'UPDATE users SET balance_cents = balance_cents + ? WHERE id = ? AND balance_cents >= ?',
+      amountCents, userId, -amountCents,
+    );
+    if (r.changes !== 1) {
+      const err = new Error('INSUFFICIENT_FUNDS');
+      err.code = 'INSUFFICIENT_FUNDS';
+      throw err;
+    }
+  } else {
+    run('UPDATE users SET balance_cents = balance_cents + ? WHERE id = ?', amountCents, userId);
+  }
+  run(
+    'INSERT INTO transactions (user_id, type, amount_cents, note) VALUES (?, ?, ?, ?)',
+    userId, type, amountCents, note || null,
+  );
+}
+
+module.exports = { db, get, all, run, tx, changeBalance };

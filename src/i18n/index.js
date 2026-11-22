@@ -1,0 +1,51 @@
+const config = require('../config');
+
+const LOCALES = {
+  uz: { label: "O'zbekcha", htmlLang: 'uz-Latn', dict: require('./uz') },
+  'uz-cyrl': { label: 'Ўзбекча', htmlLang: 'uz-Cyrl', dict: require('./uz-cyrl') },
+  ru: { label: 'Русский', htmlLang: 'ru', dict: require('./ru') },
+};
+const DEFAULT = 'uz';
+
+function fill(str, vars) {
+  return str.replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? String(vars[k]) : m));
+}
+
+function money(cents) {
+  return '$' + (cents / 100).toFixed(2).replace(/\.00$/, '');
+}
+
+function translator(locale) {
+  const dict = LOCALES[locale].dict;
+  const fallback = LOCALES[DEFAULT].dict;
+  const defaults = {
+    share: config.OWNER_SHARE_PERCENT,
+    price: money(config.REGULAR_PRICE_CENTS),
+    min: money(config.MIN_PAYOUT_CENTS),
+  };
+  return function t(key, vars) {
+    const v = key in dict ? dict[key] : fallback[key];
+    if (v === undefined) return key;
+    const all = { ...defaults, ...vars };
+    return Array.isArray(v) ? v.map((s) => fill(s, all)) : fill(v, all);
+  };
+}
+
+/** ?lang=ru kabi parametr kelsa cookie'ga saqlaydi, so'ng t() ni shablonlarga beradi. */
+function middleware(req, res, next) {
+  let locale = req.cookies.lang;
+  if (req.query.lang && LOCALES[req.query.lang]) {
+    locale = req.query.lang;
+    res.cookie('lang', locale, { maxAge: 365 * 864e5, sameSite: 'lax' });
+  }
+  if (!LOCALES[locale]) locale = DEFAULT;
+  req.locale = locale;
+  res.locals.locale = locale;
+  res.locals.htmlLang = LOCALES[locale].htmlLang;
+  res.locals.locales = Object.entries(LOCALES).map(([code, l]) => ({ code, label: l.label }));
+  res.locals.t = translator(locale);
+  res.locals.money = money;
+  next();
+}
+
+module.exports = { middleware, money, LOCALES };

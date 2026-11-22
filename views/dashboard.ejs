@@ -1,0 +1,139 @@
+<%- include('partials/header') %>
+<h1><%= t('dash.title') %></h1>
+<div class="dash-top">
+  <div class="card balance-card">
+    <div class="muted"><%= t('dash.balance') %></div>
+    <div class="balance"><%= money(user.balance_cents) %></div>
+    <p class="muted small"><%= t('dash.topup_hint') %></p>
+  </div>
+  <div class="card">
+    <h2 class="h3"><%= t('dash.payout_title') %></h2>
+    <form method="post" action="/payouts" class="form form-inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label><%= t('dash.payout_amount') %><input type="number" name="amount" min="1" step="0.01" required></label>
+      <label class="grow"><%= t('dash.payout_method') %><input type="text" name="method" maxlength="200" required placeholder="<%= t('dash.payout_method_ph') %>"></label>
+      <button class="btn"><%= t('dash.payout_btn') %></button>
+    </form>
+    <p class="muted small"><%= t('dash.payout_min') %></p>
+  </div>
+</div>
+
+<section>
+  <div class="section-head">
+    <h2><%= t('dash.my_voices') %></h2>
+    <a href="/voices/new" class="btn btn-sm">+ <%= t('nav.add_voice') %></a>
+  </div>
+  <% if (!voices.length) { %>
+    <p class="empty"><%= t('dash.no_voices') %> <a href="/voices/new"><%= t('dash.add_first') %></a></p>
+  <% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('order.voice') %></th><th><%= t('voice.price') %></th><th><%= t('common.status') %></th><th>▶</th><th><%= t('common.actions') %></th></tr></thead>
+    <tbody>
+    <% voices.forEach(function (v) { %>
+      <tr>
+        <td><a href="/voices/<%= v.id %>"><%= v.title %></a><% if (v.category === 'famous') { %> <span class="badge-famous">★</span><% } %></td>
+        <td><%= money(v.price_cents) %><%= t('voices.per_hour') %></td>
+        <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>
+          <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
+        <td><%= v.plays %></td>
+        <td><% if (v.status === 'approved' || v.status === 'hidden') { %>
+          <form method="post" action="/voices/<%= v.id %>/visibility" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-ghost"><%= v.status === 'approved' ? t('dash.hide') : t('dash.show') %></button>
+          </form><% } %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<section>
+  <h2><%= t('dash.incoming') %></h2>
+  <% if (!incoming.length) { %><p class="empty"><%= t('dash.no_incoming') %></p><% } %>
+  <% incoming.forEach(function (o) { %>
+    <details class="card order" <%= o.status === 'pending' ? 'open' : '' %>>
+      <summary>
+        <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <%= o.buyer_name %></span>
+        <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> · <%= t('order.your_share') %>: <b><%= money(o.owner_share_cents) %></b>
+          <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
+      </summary>
+      <p><b><%= t('order.purpose') %>:</b> <%= o.purpose %></p>
+      <% if (o.script) { %><div class="script"><b><%= t('order.script') %>:</b><pre><%= o.script %></pre></div><% } %>
+      <% if (o.status === 'pending') { %>
+        <form method="post" action="/orders/<%= o.id %>/deliver" enctype="multipart/form-data" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label><%= t('order.result_file') %><input type="file" name="result" accept="audio/*" required></label>
+          <label><%= t('order.note') %><input type="text" name="note" maxlength="1000"></label>
+          <button class="btn"><%= t('order.deliver') %></button>
+        </form>
+        <form method="post" action="/orders/<%= o.id %>/cancel" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost danger-text"><%= t('order.cancel') %></button>
+        </form>
+      <% } else if (o.status === 'delivered') { %>
+        <a href="/orders/<%= o.id %>/result" class="btn btn-sm btn-ghost">⬇ <%= t('order.download') %></a>
+      <% } %>
+    </details>
+  <% }) %>
+</section>
+
+<section>
+  <h2><%= t('dash.my_orders') %></h2>
+  <% if (!orders.length) { %><p class="empty"><%= t('dash.no_orders') %> <a href="/voices"><%= t('nav.voices') %> →</a></p><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th><%= t('order.voice') %></th><th><%= t('order.hours') %></th><th><%= t('order.price') %></th><th><%= t('common.status') %></th><th></th></tr></thead>
+    <tbody>
+    <% orders.forEach(function (o) { %>
+      <tr>
+        <td><%= o.id %></td>
+        <td><a href="/voices/<%= o.voice_id %>"><%= o.voice_title %></a><div class="muted small"><%= o.purpose %></div></td>
+        <td><%= o.hours %></td>
+        <td><%= money(o.price_cents) %></td>
+        <td><span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span>
+          <% if (o.owner_note) { %><div class="muted small"><%= o.owner_note %></div><% } %></td>
+        <td>
+          <% if (o.status === 'delivered') { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm">⬇ <%= t('order.download') %></a><% } %>
+          <% if (o.status === 'pending') { %>
+            <form method="post" action="/orders/<%= o.id %>/cancel" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-sm btn-ghost"><%= t('order.cancel_buyer') %></button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<div class="grid-2">
+  <section>
+    <h2><%= t('dash.history') %></h2>
+    <% if (!history.length) { %><p class="empty"><%= t('dash.no_history') %></p><% } else { %>
+    <div class="table-wrap"><table>
+      <tbody>
+      <% history.forEach(function (h) { %>
+        <tr><td class="muted small"><%= h.created_at.slice(0, 16) %></td><td><%= t('tx.' + h.type) %> <span class="muted small"><%= h.note || '' %></span></td>
+          <td class="num <%= h.amount_cents < 0 ? 'neg' : 'pos' %>"><%= h.amount_cents < 0 ? '−' : '+' %><%= money(Math.abs(h.amount_cents)) %></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+  <section>
+    <h2><%= t('dash.payouts') %></h2>
+    <% if (!payouts.length) { %><p class="empty"><%= t('dash.no_history') %></p><% } else { %>
+    <div class="table-wrap"><table>
+      <tbody>
+      <% payouts.forEach(function (p) { %>
+        <tr><td class="muted small"><%= p.created_at.slice(0, 16) %></td><td><%= money(p.amount_cents) %></td>
+          <td><span class="status status-<%= p.status %>"><%= t('payout.status.' + p.status) %></span></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/footer') %>

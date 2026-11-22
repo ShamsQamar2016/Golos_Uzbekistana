@@ -1,0 +1,170 @@
+const express = require('express');
+const { get, all, run, tx, changeBalance } = require('../db');
+const { requireAdmin, verifyCsrf } = require('../auth');
+const { absPath } = require('../uploads');
+
+const router = express.Router();
+router.use(requireAdmin);
+
+function dollarsToCents(v) {
+  const n = Number(String(v || '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+}
+
+router.get('/', (req, res) => {
+  res.render('admin/index', {
+    title: res.locals.t('admin.title'),
+    stats: {
+      users: get('SELECT COUNT(*) AS n FROM users').n,
+      voices: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'approved'").n,
+      pending: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'pending'").n,
+      orders: get('SELECT COUNT(*) AS n FROM orders').n,
+      revenue: get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM orders WHERE status = 'delivered'").n,
+      payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
+    },
+  });
+});
+
+/* ---------- Moderatsiya ---------- */
+
+const VOICE_STATUSES = ['pending', 'approved', 'rejected', 'hidden'];
+
+router.get('/voices', (req, res) => {
+  const status = VOICE_STATUSES.includes(req.query.status) ? req.query.status : 'pending';
+  res.render('admin/voices', {
+    title: res.locals.t('admin.moderation'),
+    status,
+    statuses: VOICE_STATUSES,
+    voices: all(
+      `SELECT v.*, u.name AS owner_name, u.email AS owner_email FROM voices v
+       JOIN users u ON u.id = v.owner_id WHERE v.status = ? ORDER BY v.created_at ASC LIMIT 100`,
+      status,
+    ),
+  });
+});
+
+router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
+  const price = dollarsToCents(req.body.price);
+  const famous = req.body.famous ? 'famous' : 'regular';
+  if (Number.isFinite(price) && price > 0) {
+    run(
+      "UPDATE voices SET status = 'approved', category = ?, price_cents = ?, reject_reason = NULL WHERE id = ?",
+      famous, price, Number(req.params.id),
+    );
+    res.flash('flash.saved');
+  } else {
+    res.flash('auth.err_required', 'err');
+  }
+  res.redirect('/admin/voices');
+});
+
+router.post('/voices/:id/reject', verifyCsrf, (req, res) => {
+  run(
+    "UPDATE voices SET status = 'rejected', reject_reason = ? WHERE id = ?",
+    String(req.body.reason || '').trim().slice(0, 500) || null, Number(req.params.id),
+  );
+  res.flash('flash.saved');
+  res.redirect('/admin/voices');
+});
+
+// Rozilik yozuvi va hujjatlar faqat adminga ochiq
+router.get('/voices/:id/consent', (req, res, next) => {
+  const v = get('SELECT consent_path FROM voices WHERE id = ?', Number(req.params.id));
+  if (!v) return next();
+  res.sendFile(absPath(v.consent_path));
+});
+
+router.get('/voices/:id/doc', (req, res, next) => {
+  const v = get('SELECT doc_path FROM voices WHERE id = ?', Number(req.params.id));
+  if (!v || !v.doc_path) return next();
+  res.set('Content-Disposition', 'inline');
+  res.sendFile(absPath(v.doc_path));
+});
+
+/* ---------- Foydalanuvchilar ---------- */
+
+router.get('/users', (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const like = '%' + q + '%';
+  res.render('admin/users', {
+    title: res.locals.t('admin.users'),
+    q,
+    users: all(
+      `SELECT id, name, email, phone, role, balance_cents, is_blocked, created_at FROM users
+       WHERE name LIKE ? OR email LIKE ? OR COALESCE(phone, '') LIKE ? ORDER BY id DESC LIMIT 100`,
+      like, like, like,
+    ),
+  });
+});
+
+router.post('/users/:id/topup', verifyCsrf, (req, res) => {
+  const cents = dollarsToCents(req.body.amount);
+  const user = get('SELECT id FROM users WHERE id = ?', Number(req.params.id));
+  if (user && Number.isFinite(cents) && cents !== 0) {
+    try {
+      tx(() => changeBalance(user.id, cents, 'topup', `admin #${req.user.id}`));
+      res.flash('flash.saved');
+    } catch (err) {
+      if (err.code !== 'INSUFFICIENT_FUNDS') throw err;
+      res.flash('flash.insufficient', 'err');
+    }
+  } else {
+    res.flash('auth.err_required', 'err');
+  }
+  res.redirect('/admin/users');
+});
+
+router.post('/users/:id/block', verifyCsrf, (req, res) => {
+  const id = Number(req.params.id);
+  if (id !== req.user.id) {
+    run('UPDATE users SET is_blocked = 1 - is_blocked WHERE id = ?', id);
+    run('DELETE FROM sessions WHERE user_id = ?', id);
+    res.flash('flash.saved');
+  }
+  res.redirect('/admin/users');
+});
+
+/* ---------- Buyurtmalar ---------- */
+
+router.get('/orders', (req, res) => {
+  res.render('admin/orders', {
+    title: res.locals.t('admin.orders'),
+    orders: all(
+      `SELECT o.*, v.title AS voice_title, b.name AS buyer_name, w.name AS owner_name FROM orders o
+       JOIN voices v ON v.id = o.voice_id JOIN users b ON b.id = o.buyer_id JOIN users w ON w.id = o.owner_id
+       ORDER BY o.id DESC LIMIT 200`,
+    ),
+  });
+});
+
+/* ---------- Pul yechib olish so'rovlari ---------- */
+
+router.get('/payouts', (req, res) => {
+  res.render('admin/payouts', {
+    title: res.locals.t('admin.payouts'),
+    payouts: all(
+      `SELECT p.*, u.name AS user_name, u.email AS user_email FROM payouts p
+       JOIN users u ON u.id = p.user_id ORDER BY p.status = 'pending' DESC, p.id DESC LIMIT 200`,
+    ),
+  });
+});
+
+router.post('/payouts/:id/paid', verifyCsrf, (req, res) => {
+  run("UPDATE payouts SET status = 'paid', processed_at = datetime('now') WHERE id = ? AND status = 'pending'", Number(req.params.id));
+  res.flash('flash.saved');
+  res.redirect('/admin/payouts');
+});
+
+router.post('/payouts/:id/reject', verifyCsrf, (req, res) => {
+  const p = get("SELECT * FROM payouts WHERE id = ? AND status = 'pending'", Number(req.params.id));
+  if (p) {
+    tx(() => {
+      run("UPDATE payouts SET status = 'rejected', processed_at = datetime('now') WHERE id = ?", p.id);
+      changeBalance(p.user_id, p.amount_cents, 'payout_refund', `#${p.id}`);
+    });
+    res.flash('flash.saved');
+  }
+  res.redirect('/admin/payouts');
+});
+
+module.exports = router;

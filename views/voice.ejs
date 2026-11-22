@@ -1,0 +1,61 @@
+<%- include('partials/header') %>
+<a href="<%= voice.category === 'famous' ? '/famous' : '/voices' %>" class="back">← <%= t('common.back') %></a>
+<div class="voice-page">
+  <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %>">
+    <div class="vc-head">
+      <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= voice.owner_name.trim().charAt(0).toUpperCase() %></span>
+      <div>
+        <h1 class="h2"><%= voice.title %></h1>
+        <div class="muted"><%= t('voice.owner') %>: <b><%= voice.owner_name %></b></div>
+        <% if (voice.category === 'famous') { %>
+          <div class="badge-famous big">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></div>
+        <% } %>
+      </div>
+    </div>
+    <% if (voice.status !== 'approved') { %><p class="status status-<%= voice.status %>"><%= t('voice.status.' + voice.status) %></p><% } %>
+    <div class="player player-lg" data-src="/audio/<%= voice.id %>" data-id="<%= voice.id %>">
+      <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
+      <div class="wave" aria-hidden="true"><% for (var i = 0; i < 48; i++) { %><i style="height:<%= 20 + ((voice.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
+    </div>
+    <div class="tags">
+      <span class="tag"><%= t('gender.' + voice.gender) %></span>
+      <span class="tag"><%= t('age.' + voice.age_group) %></span>
+      <span class="tag"><%= t('lang.' + voice.language) %></span>
+      <span class="tag">▶ <%= voice.plays %> <%= t('voices.plays') %></span>
+    </div>
+    <% if (voice.description) { %><p class="desc"><%= voice.description %></p><% } %>
+    <% if (voice.portfolio_url && voice.category === 'famous') { %>
+      <p><a href="<%= voice.portfolio_url %>" rel="nofollow noopener" target="_blank"><%= t('voice.portfolio') %> ↗</a></p>
+    <% } %>
+    <p class="ai-soon">✨ <%= t('voice.ai_soon') %></p>
+  </section>
+
+  <aside class="card order-box">
+    <div class="price-big"><b><%= money(voice.price_cents) %></b> <%= t('voices.per_hour') %></div>
+    <h2 class="h3"><%= t('voice.order_title') %></h2>
+    <% if (isOwner) { %>
+      <p class="muted"><%= t('voice.own_voice') %></p>
+    <% } else if (!user) { %>
+      <p class="muted"><%= t('voice.order_text') %></p>
+      <a class="btn btn-block" href="/login?next=/voices/<%= voice.id %>"><%= t('voice.login_to_order') %></a>
+    <% } else if (canOrder) { %>
+      <p class="muted small"><%= t('voice.order_text') %></p>
+      <form method="post" action="/voices/<%= voice.id %>/order" class="form" id="order-form" data-price="<%= voice.price_cents %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label><%= t('voice.hours') %>
+          <input type="number" name="hours" min="1" max="<%= maxHours %>" value="1" required>
+        </label>
+        <label><%= t('voice.purpose') %>
+          <input type="text" name="purpose" maxlength="300" required placeholder="<%= t('voice.purpose_ph') %>">
+        </label>
+        <label><%= t('voice.script') %>
+          <textarea name="script" rows="5" maxlength="20000" placeholder="<%= t('voice.script_ph') %>"></textarea>
+        </label>
+        <div class="total-row"><span><%= t('voice.total') %>:</span> <b id="order-total"><%= money(voice.price_cents) %></b></div>
+        <div class="muted small"><%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></div>
+        <button class="btn btn-block"><%= t('voice.order_btn') %></button>
+      </form>
+    <% } %>
+  </aside>
+</div>
+<%- include('partials/footer') %>

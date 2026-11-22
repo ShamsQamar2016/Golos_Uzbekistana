@@ -1,0 +1,12 @@
+<div class="recorder" data-field="<%= field %>">
+  <div class="rec-controls">
+    <button type="button" class="btn rec-start"><span class="rec-dot"></span> <%= t('rec.start') %></button>
+    <button type="button" class="btn btn-danger rec-stop" hidden>■ <%= t('rec.stop') %></button>
+    <span class="rec-time" hidden>0:00</span>
+    <span class="rec-status muted small" data-recording="<%= t('rec.recording') %>" data-ready="✓ <%= t('rec.ready') %>" data-nomic="<%= t('rec.no_mic') %>" data-again="<%= t('rec.again') %>"></span>
+  </div>
+  <audio class="rec-preview" controls hidden></audio>
+  <label class="upload-alt small"><%= t('rec.or_upload') %>
+    <input type="file" name="<%= field %>" accept="audio/*" class="rec-file" required>
+  </label>
+</div>

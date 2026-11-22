@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<section>
+  <h1><%= famous ? '★ ' : '' %><%= title %></h1>
+  <% if (famous) { %><p class="lead"><%= t('voices.famous_intro') %></p><% } %>
+  <form class="filters" method="get" action="<%= action %>">
+    <input type="search" name="q" value="<%= filters.q %>" placeholder="<%= t('filter.search') %>" aria-label="<%= t('filter.search') %>">
+    <select name="gender" aria-label="<%= t('filter.gender') %>">
+      <option value=""><%= t('filter.gender') %>: <%= t('filter.all') %></option>
+      <% ['male','female'].forEach(function (g) { %><option value="<%= g %>" <%= filters.gender === g ? 'selected' : '' %>><%= t('gender.' + g) %></option><% }) %>
+    </select>
+    <select name="age" aria-label="<%= t('filter.age') %>">
+      <option value=""><%= t('filter.age') %>: <%= t('filter.all') %></option>
+      <% ['young','adult','senior'].forEach(function (a) { %><option value="<%= a %>" <%= filters.age === a ? 'selected' : '' %>><%= t('age.' + a) %></option><% }) %>
+    </select>
+    <select name="language" aria-label="<%= t('filter.language') %>">
+      <option value=""><%= t('filter.language') %>: <%= t('filter.all') %></option>
+      <% ['uz','ru'].forEach(function (l) { %><option value="<%= l %>" <%= filters.language === l ? 'selected' : '' %>><%= t('lang.' + l) %></option><% }) %>
+    </select>
+    <button class="btn"><%= t('filter.apply') %></button>
+  </form>
+  <% if (voices.length) { %>
+    <div class="grid-cards"><% voices.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
+  <% } else { %><p class="empty"><%= t('voices.empty') %></p><% } %>
+</section>
+<%- include('partials/footer') %>
