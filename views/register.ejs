@@ -2,13 +2,15 @@
 <section class="card auth-card">
   <h1 class="h2"><%= t('auth.register_title') %></h1>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
-  <form method="post" action="/register" class="form">
+  <form method="post" action="/register" class="form" data-pw-show="<%= t('auth.show_password') %>" data-pw-hide="<%= t('auth.hide_password') %>"
+        data-pw-mismatch="<%= t('auth.err_password_match') %>" data-pw-ok="<%= t('auth.password_ok') %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label><%= t('auth.name') %><input type="text" name="name" value="<%= form.name || '' %>" required maxlength="100" autocomplete="name"></label>
     <label><%= t('auth.email') %><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
     <label><%= t('auth.phone') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="tel" name="phone" value="<%= form.phone || '' %>" placeholder="+998 90 123 45 67" autocomplete="tel"></label>
     <label><%= t('auth.password') %><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-    <label><%= t('auth.password2') %><input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+    <label><%= t('auth.password2') %><input type="password" name="password2" required minlength="8" autocomplete="new-password">
+      <span class="pw-match small" aria-live="polite"></span></label>
     <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('auth.agree') %> — <a href="/rules" target="_blank"><%= t('nav.rules') %></a></span></label>
     <button class="btn btn-block"><%= t('auth.register_btn') %></button>
   </form>

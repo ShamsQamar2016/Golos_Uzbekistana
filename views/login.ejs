@@ -2,7 +2,7 @@
 <section class="card auth-card">
   <h1 class="h2"><%= t('auth.login_title') %></h1>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
-  <form method="post" action="/login" class="form">
+  <form method="post" action="/login" class="form" data-pw-show="<%= t('auth.show_password') %>" data-pw-hide="<%= t('auth.hide_password') %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="next" value="<%= next %>">
     <label><%= t('auth.email') %><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
