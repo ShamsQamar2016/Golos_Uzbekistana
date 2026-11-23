@@ -33,6 +33,15 @@ router.get('/dashboard', requireUser, (req, res) => {
        WHERE o.buyer_id = ? ORDER BY o.created_at DESC LIMIT 50`,
       uid,
     ),
+    ttsJobs: all(
+      `SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id
+       WHERE j.user_id = ? ORDER BY j.id DESC LIMIT 20`,
+      uid,
+    ),
+    aiEarnings: get(
+      "SELECT COUNT(*) AS n, COALESCE(SUM(owner_share_cents), 0) AS cents FROM tts_jobs WHERE owner_id = ? AND status = 'done'",
+      uid,
+    ),
     history: all('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 30', uid),
     payouts: all('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC LIMIT 20', uid),
   });
@@ -46,11 +55,12 @@ function renderNew(req, res, form, error, status = 200) {
     form,
     error: error ? res.locals.t(error) : null,
     consentText: res.locals.t('consent.text', { name: req.user.name, date: today() }),
+    consentTextAi: res.locals.t('consent.text_ai', { name: req.user.name, date: today() }),
   });
 }
 
 router.get('/voices/new', requireUser, (req, res) => {
-  renderNew(req, res, { kind: 'regular' });
+  renderNew(req, res, { kind: 'regular', ai: true });
 });
 
 router.post(
@@ -67,6 +77,7 @@ router.post(
       kind: b.kind === 'famous' ? 'famous' : 'regular',
       profession: b.profession,
       portfolio_url: String(b.portfolio_url || '').trim().slice(0, 300),
+      ai: b.ai === '1',
     };
     const consent = up.fileOf(req, 'consent');
     const sample = up.fileOf(req, 'sample');
@@ -92,14 +103,17 @@ router.post(
     const famous = form.kind === 'famous';
     run(
       `INSERT INTO voices (owner_id, title, description, gender, age_group, language, category,
-        requested_famous, profession, portfolio_url, doc_path, price_cents, sample_path, consent_path, consent_text)
-       VALUES (?, ?, ?, ?, ?, ?, 'regular', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        requested_famous, profession, portfolio_url, doc_path, price_cents, sample_path, consent_path, consent_text,
+        ai_consent, ai_enabled, ai_price_cents)
+       VALUES (?, ?, ?, ?, ?, ?, 'regular', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       req.user.id, form.title, form.description, form.gender, form.age_group, form.language,
       famous ? 1 : 0, famous ? form.profession : null, form.portfolio_url || null,
       doc && famous ? up.relPath(doc) : null,
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
       up.relPath(sample), up.relPath(consent),
-      res.locals.t('consent.text', { name: req.user.name, date: today() }),
+      res.locals.t(form.ai ? 'consent.text_ai' : 'consent.text', { name: req.user.name, date: today() }),
+      form.ai ? 1 : 0, form.ai ? 1 : 0,
+      famous ? config.AI_PRICE_CENTS_PER_1K * 3 : config.AI_PRICE_CENTS_PER_1K,
     );
     if (doc && !famous) require('node:fs').rm(doc.path, { force: true }, () => {});
     res.flash('flash.voice_submitted');
@@ -112,6 +126,16 @@ router.post('/voices/:id/visibility', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT * FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
   if (v && (v.status === 'approved' || v.status === 'hidden')) {
     run('UPDATE voices SET status = ? WHERE id = ?', v.status === 'approved' ? 'hidden' : 'approved', v.id);
+    res.flash('flash.saved');
+  }
+  res.redirect('/dashboard');
+});
+
+// Egasi AI orqali foydalanishni yoqadi/o'chiradi (faqat AI rozilik yozuvi bo'lsa yoqiladi)
+router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
+  const v = get('SELECT * FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
+  if (v && v.ai_consent) {
+    run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
     res.flash('flash.saved');
   }
   res.redirect('/dashboard');

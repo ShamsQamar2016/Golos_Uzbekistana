@@ -1,6 +1,7 @@
 <%- include('partials/header') %>
 <a href="<%= voice.category === 'famous' ? '/famous' : '/voices' %>" class="back">← <%= t('common.back') %></a>
 <div class="voice-page">
+  <div class="voice-col">
   <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %>">
     <div class="vc-head">
       <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= voice.owner_name.trim().charAt(0).toUpperCase() %></span>
@@ -27,12 +28,38 @@
     <% if (voice.portfolio_url && voice.category === 'famous') { %>
       <p><a href="<%= voice.portfolio_url %>" rel="nofollow noopener" target="_blank"><%= t('voice.portfolio') %> ↗</a></p>
     <% } %>
-    <p class="ai-soon">✨ <%= t('voice.ai_soon') %></p>
   </section>
+
+  <% if (aiOn) { %>
+  <section class="card ai-box" id="ai">
+    <div class="ai-head">
+      <h2 class="h3">✨ <%= t('tts.box_title') %></h2>
+      <span class="price"><b><%= money(voice.ai_price_cents) %></b> / 1000 <%= t('tts.chars') %></span>
+    </div>
+    <p class="muted small"><%= t('tts.box_text') %></p>
+    <% if (!user) { %>
+      <a class="btn" href="/login?next=/voices/<%= voice.id %>%23ai"><%= t('tts.login') %></a>
+    <% } else { %>
+      <form method="post" action="/voices/<%= voice.id %>/tts" class="form" id="tts-form"
+            data-price="<%= voice.ai_price_cents %>" data-min="<%= aiMinCents %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <textarea name="text" rows="6" maxlength="<%= aiMaxChars %>" required placeholder="<%= t('tts.placeholder') %>"></textarea>
+        <div class="tts-meta">
+          <span class="muted small"><span id="tts-count">0</span> / <%= aiMaxChars %> <%= t('tts.chars') %></span>
+          <span><%= t('voice.total') %>: <b id="tts-total"><%= money(aiMinCents) %></b>
+            <span class="muted small">· <%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></span></span>
+        </div>
+        <button class="btn btn-block" data-busy="<%= t('tts.busy') %>">🔊 <%= t('tts.generate') %></button>
+      </form>
+    <% } %>
+    <p class="muted small api-hint">🤖 <%= t('tts.api_hint') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p>
+  </section>
+  <% } %>
+  </div>
 
   <aside class="card order-box">
     <div class="price-big"><b><%= money(voice.price_cents) %></b> <%= t('voices.per_hour') %></div>
-    <h2 class="h3"><%= t('voice.order_title') %></h2>
+    <h2 class="h3">🎙️ <%= t('voice.order_title') %></h2>
     <% if (isOwner) { %>
       <p class="muted"><%= t('voice.own_voice') %></p>
     <% } else if (!user) { %>

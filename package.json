@@ -4,8 +4,8 @@
   "description": "Golos Uzbekistana — ovozlar bozori",
   "main": "src/server.js",
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning src/server.js",
-    "make-admin": "node --disable-warning=ExperimentalWarning scripts/make-admin.js"
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
+    "make-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/make-admin.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

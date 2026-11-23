@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<a href="/voices/<%= job.voice_id %>#ai" class="back">← <%= job.voice_title %></a>
+<section class="card narrow tts-result">
+  <h1 class="h2">✨ <%= t('tts.result_title') %></h1>
+  <% if (job.status === 'done') { %>
+    <audio controls autoplay src="/tts/<%= job.id %>/audio"></audio>
+    <div class="actions">
+      <a class="btn" href="/tts/<%= job.id %>/audio?download=1">⬇ <%= t('order.download') %></a>
+      <a class="btn btn-ghost" href="/voices/<%= job.voice_id %>#ai"><%= t('tts.again') %></a>
+    </div>
+  <% } else { %>
+    <p class="status status-<%= job.status %>"><%= t('tts.status.' + job.status) %></p>
+  <% } %>
+  <div class="script"><b><%= t('order.script') %>:</b><pre><%= job.text %></pre></div>
+  <p class="muted small"><%= job.chars %> <%= t('tts.chars') %> · <%= money(job.price_cents) %> · <%= job.created_at.slice(0, 16) %></p>
+</section>
+<%- include('partials/footer') %>

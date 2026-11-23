@@ -5,6 +5,7 @@
     <div class="muted"><%= t('dash.balance') %></div>
     <div class="balance"><%= money(user.balance_cents) %></div>
     <p class="muted small"><%= t('dash.topup_hint') %></p>
+    <a href="/api-keys" class="btn btn-sm btn-ghost">🔑 <%= t('keys.title') %></a>
   </div>
   <div class="card">
     <h2 class="h3"><%= t('dash.payout_title') %></h2>
@@ -27,7 +28,7 @@
     <p class="empty"><%= t('dash.no_voices') %> <a href="/voices/new"><%= t('dash.add_first') %></a></p>
   <% } else { %>
   <div class="table-wrap"><table>
-    <thead><tr><th><%= t('order.voice') %></th><th><%= t('voice.price') %></th><th><%= t('common.status') %></th><th>▶</th><th><%= t('common.actions') %></th></tr></thead>
+    <thead><tr><th><%= t('order.voice') %></th><th><%= t('voice.price') %></th><th><%= t('common.status') %></th><th>▶</th><th>✨ AI</th><th><%= t('common.actions') %></th></tr></thead>
     <tbody>
     <% voices.forEach(function (v) { %>
       <tr>
@@ -36,6 +37,13 @@
         <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>
           <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
         <td><%= v.plays %></td>
+        <td><% if (!v.ai_consent) { %><span class="muted small" title="<%= t('dash.ai_no_consent') %>">—</span>
+          <% } else { %>
+          <form method="post" action="/voices/<%= v.id %>/ai" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm <%= v.ai_enabled ? '' : 'btn-ghost' %>"><%= v.ai_enabled ? t('dash.ai_on') : t('dash.ai_off') %></button>
+          </form>
+          <div class="muted small"><%= money(v.ai_price_cents) %> / 1000</div><% } %></td>
         <td><% if (v.status === 'approved' || v.status === 'hidden') { %>
           <form method="post" action="/voices/<%= v.id %>/visibility" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -47,6 +55,10 @@
   </table></div>
   <% } %>
 </section>
+
+<% if (aiEarnings.n) { %>
+<p class="note">✨ <%= t('dash.ai_earned', { n: aiEarnings.n, sum: money(aiEarnings.cents) }) %></p>
+<% } %>
 
 <section>
   <h2><%= t('dash.incoming') %></h2>
@@ -101,6 +113,27 @@
             </form>
           <% } %>
         </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<section>
+  <h2>✨ <%= t('dash.tts_history') %></h2>
+  <% if (!ttsJobs.length) { %><p class="empty"><%= t('dash.no_tts') %> <a href="/voices"><%= t('nav.voices') %> →</a></p><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th><%= t('order.voice') %></th><th><%= t('order.script') %></th><th><%= t('order.price') %></th><th><%= t('common.status') %></th><th></th></tr></thead>
+    <tbody>
+    <% ttsJobs.forEach(function (j) { %>
+      <tr>
+        <td><%= j.id %><% if (j.source === 'api') { %> <span class="tag">API</span><% } %></td>
+        <td><a href="/voices/<%= j.voice_id %>"><%= j.voice_title %></a></td>
+        <td class="small"><%= j.text.length > 70 ? j.text.slice(0, 70) + '…' : j.text %></td>
+        <td class="num"><%= money(j.price_cents) %></td>
+        <td><span class="status status-<%= j.status %>"><%= t('tts.status.' + j.status) %></span></td>
+        <td><% if (j.status === 'done') { %><a href="/tts/<%= j.id %>" class="btn btn-sm btn-ghost">▶</a><% } %></td>
       </tr>
     <% }) %>
     </tbody>

@@ -48,6 +48,11 @@ CREATE TABLE IF NOT EXISTS voices (
   status TEXT NOT NULL DEFAULT 'pending',     -- pending | approved | rejected | hidden
   reject_reason TEXT,
   plays INTEGER NOT NULL DEFAULT 0,
+  ai_consent INTEGER NOT NULL DEFAULT 0,      -- egasi AI klonlashga rozilik yozuvini o'qiganmi
+  ai_enabled INTEGER NOT NULL DEFAULT 0,      -- egasi hozir AI ga ruxsat beradimi
+  ai_price_cents INTEGER NOT NULL DEFAULT 100, -- har 1000 belgi uchun
+  provider TEXT,                              -- qaysi AI xizmatida klonlangan
+  provider_voice_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -88,6 +93,37 @@ CREATE TABLE IF NOT EXISTS payouts (
   processed_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS api_keys (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  prefix TEXT NOT NULL,                       -- ko'rsatish uchun: gu_ab12...
+  key_hash TEXT NOT NULL UNIQUE,              -- kalitning o'zi saqlanmaydi, faqat sha256
+  revoked INTEGER NOT NULL DEFAULT 0,
+  last_used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS tts_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  voice_id INTEGER NOT NULL REFERENCES voices(id),
+  owner_id INTEGER NOT NULL REFERENCES users(id),
+  api_key_id INTEGER REFERENCES api_keys(id),
+  source TEXT NOT NULL,                       -- web | api
+  text TEXT NOT NULL,
+  chars INTEGER NOT NULL,
+  price_cents INTEGER NOT NULL,
+  owner_share_cents INTEGER NOT NULL,
+  platform_cents INTEGER NOT NULL,
+  provider TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'processing',  -- processing | done | failed
+  result_path TEXT,
+  error TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_tts_user ON tts_jobs(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_voices_status ON voices(status, category);
 CREATE INDEX IF NOT EXISTS idx_orders_owner ON orders(owner_id, status);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);

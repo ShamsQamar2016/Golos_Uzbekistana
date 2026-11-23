@@ -1,0 +1,138 @@
+/**
+ * AI ovoz xizmatlari. Har bir provayder ikkita ishni qiladi:
+ *   ensureVoice(voice)  -> namunadan ovoz nusxasini yaratadi (kerak bo'lsa), provider_voice_id qaytaradi
+ *   synthesize(voice, providerVoiceId, text) -> { buffer, mime, ext }
+ *
+ * Qaysi biri ishlashini .env dagi TTS_PROVIDER belgilaydi.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const config = require('../config');
+const { absPath } = require('../uploads');
+
+const MIME_BY_EXT = {
+  '.webm': 'audio/webm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac',
+};
+
+function sampleFile(voice) {
+  const p = absPath(voice.sample_path);
+  const ext = path.extname(p).toLowerCase();
+  return { path: p, ext, mime: MIME_BY_EXT[ext] || 'application/octet-stream', buffer: fs.readFileSync(p) };
+}
+
+class ProviderError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.code = 'PROVIDER_ERROR';
+    this.status = status;
+  }
+}
+
+async function readError(res) {
+  const body = await res.text().catch(() => '');
+  return new ProviderError(`HTTP ${res.status}: ${body.slice(0, 300)}`, res.status);
+}
+
+/* ---------------- Demo: kalitsiz, mahalliy sinov uchun ---------------- */
+// Haqiqiy ovoz yaratmaydi: matndagi har bir so'z uchun qisqa signal chaladi.
+// Sayt, balans, API va to'lovlar zanjirini tekshirish uchun.
+const demo = {
+  name: 'demo',
+  async ensureVoice(voice) {
+    return 'demo-' + voice.id;
+  },
+  async synthesize(voice, providerVoiceId, text) {
+    const rate = 16000;
+    const words = text.split(/\s+/).filter(Boolean).slice(0, 600);
+    const base = voice.gender === 'female' ? 330 : 196;
+    const samples = [];
+    words.forEach((w, i) => {
+      const freq = base * (1 + ((w.length + i) % 5) * 0.06);
+      const len = Math.floor(rate * Math.min(0.12 + w.length * 0.03, 0.45));
+      for (let n = 0; n < len; n++) {
+        const env = Math.sin((Math.PI * n) / len);
+        samples.push(Math.round(Math.sin((2 * Math.PI * freq * n) / rate) * env * 9000));
+      }
+      const gap = /[.!?]$/.test(w) ? 0.35 : 0.08;
+      for (let n = 0; n < rate * gap; n++) samples.push(0);
+    });
+    const data = Buffer.alloc(samples.length * 2);
+    samples.forEach((s, i) => data.writeInt16LE(s, i * 2));
+    const h = Buffer.alloc(44);
+    h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8);
+    h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+    h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+    h.write('data', 36); h.writeUInt32LE(data.length, 40);
+    return { buffer: Buffer.concat([h, data]), mime: 'audio/wav', ext: '.wav' };
+  },
+};
+
+/* ---------------- ElevenLabs: Instant Voice Cloning ---------------- */
+const ELEVEN = 'https://api.elevenlabs.io/v1';
+const elevenlabs = {
+  name: 'elevenlabs',
+  async ensureVoice(voice) {
+    if (voice.provider === 'elevenlabs' && voice.provider_voice_id) return voice.provider_voice_id;
+    if (!config.ELEVENLABS_API_KEY) throw new ProviderError('ELEVENLABS_API_KEY is not set');
+    const s = sampleFile(voice);
+    const form = new FormData();
+    form.append('name', `golos-${voice.id}`);
+    form.append('description', `Golos Uzbekistana voice #${voice.id} (owner consent on file)`);
+    form.append('files', new Blob([s.buffer], { type: s.mime }), 'sample' + s.ext);
+    const res = await fetch(`${ELEVEN}/voices/add`, {
+      method: 'POST',
+      headers: { 'xi-api-key': config.ELEVENLABS_API_KEY },
+      body: form,
+    });
+    if (!res.ok) throw await readError(res);
+    const json = await res.json();
+    if (!json.voice_id) throw new ProviderError('ElevenLabs: voice_id missing');
+    return json.voice_id;
+  },
+  async synthesize(voice, providerVoiceId, text) {
+    const res = await fetch(`${ELEVEN}/text-to-speech/${encodeURIComponent(providerVoiceId)}?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': config.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({ text, model_id: config.ELEVENLABS_MODEL }),
+    });
+    if (!res.ok) throw await readError(res);
+    return { buffer: Buffer.from(await res.arrayBuffer()), mime: 'audio/mpeg', ext: '.mp3' };
+  },
+};
+
+/* ---------------- fal.ai: namunadan har safar klonlaydigan modellar (F5-TTS) ---------------- */
+const fal = {
+  name: 'fal',
+  async ensureVoice(voice) {
+    // F5-TTS oldindan ovoz yaratmaydi: namuna har bir so'rov bilan yuboriladi.
+    return 'fal-ref-' + voice.id;
+  },
+  async synthesize(voice, providerVoiceId, text) {
+    if (!config.FAL_KEY) throw new ProviderError('FAL_KEY is not set');
+    const s = sampleFile(voice);
+    const refUrl = `data:${s.mime};base64,${s.buffer.toString('base64')}`;
+    const res = await fetch(`https://fal.run/${config.FAL_TTS_MODEL}`, {
+      method: 'POST',
+      headers: { Authorization: `Key ${config.FAL_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gen_text: text, ref_audio_url: refUrl, model_type: 'F5-TTS', remove_silence: true }),
+    });
+    if (!res.ok) throw await readError(res);
+    const json = await res.json();
+    const url = (json.audio_url && json.audio_url.url) || (json.audio && json.audio.url);
+    if (!url) throw new ProviderError('fal.ai: audio url missing in response');
+    const audio = await fetch(url);
+    if (!audio.ok) throw await readError(audio);
+    const mime = (audio.headers.get('content-type') || 'audio/wav').split(';')[0];
+    const ext = mime.includes('mpeg') ? '.mp3' : mime.includes('ogg') ? '.ogg' : '.wav';
+    return { buffer: Buffer.from(await audio.arrayBuffer()), mime, ext };
+  },
+};
+
+const PROVIDERS = { demo, elevenlabs, fal };
+
+function current() {
+  return PROVIDERS[config.TTS_PROVIDER] || demo;
+}
+
+module.exports = { current, ProviderError };

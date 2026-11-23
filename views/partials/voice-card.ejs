@@ -14,6 +14,7 @@
     <span class="tags">
       <span class="tag"><%= t('gender.' + v.gender) %></span>
       <span class="tag"><%= t('lang.' + v.language) %></span>
+      <% if (v.ai_on) { %><span class="tag tag-ai">✨ AI</span><% } %>
     </span>
     <span class="price"><b><%= money(v.price_cents) %></b> <%= t('voices.per_hour') %></span>
   </div>

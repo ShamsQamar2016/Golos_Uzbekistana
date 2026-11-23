@@ -11,7 +11,8 @@ const AGES = ['young', 'adult', 'senior'];
 const LANGS = ['uz', 'ru', 'uz_ru'];
 
 const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category,
-  v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name`;
+  v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name,
+  (v.ai_consent = 1 AND v.ai_enabled = 1) AS ai_on, v.ai_price_cents`;
 
 function listVoices({ category, gender, age, language, q, limit = 60 }) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0'];
@@ -90,6 +91,9 @@ router.get('/voices/:id', (req, res, next) => {
     isOwner: r.isOwner,
     canOrder: r.isPublic && !r.isOwner,
     maxHours: config.MAX_ORDER_HOURS,
+    aiOn: r.isPublic && r.v.ai_consent === 1 && r.v.ai_enabled === 1,
+    aiMaxChars: config.AI_MAX_CHARS,
+    aiMinCents: config.AI_MIN_CHARGE_CENTS,
   });
 });
 

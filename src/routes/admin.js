@@ -19,7 +19,11 @@ router.get('/', (req, res) => {
       voices: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'approved'").n,
       pending: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'pending'").n,
       orders: get('SELECT COUNT(*) AS n FROM orders').n,
-      revenue: get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM orders WHERE status = 'delivered'").n,
+      revenue: get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM orders WHERE status = 'delivered'").n
+        + get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM tts_jobs WHERE status = 'done'").n,
+      ttsJobs: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'done'").n,
+      ttsFailed: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'failed'").n,
+      provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
     },
   });
@@ -45,11 +49,13 @@ router.get('/voices', (req, res) => {
 
 router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
   const price = dollarsToCents(req.body.price);
+  const aiPrice = req.body.ai_price === undefined ? null : dollarsToCents(req.body.ai_price);
   const famous = req.body.famous ? 'famous' : 'regular';
-  if (Number.isFinite(price) && price > 0) {
+  if (Number.isFinite(price) && price > 0 && (aiPrice === null || (Number.isFinite(aiPrice) && aiPrice > 0))) {
     run(
-      "UPDATE voices SET status = 'approved', category = ?, price_cents = ?, reject_reason = NULL WHERE id = ?",
-      famous, price, Number(req.params.id),
+      `UPDATE voices SET status = 'approved', category = ?, price_cents = ?, ai_price_cents = COALESCE(?, ai_price_cents),
+       reject_reason = NULL WHERE id = ?`,
+      famous, price, aiPrice, Number(req.params.id),
     );
     res.flash('flash.saved');
   } else {

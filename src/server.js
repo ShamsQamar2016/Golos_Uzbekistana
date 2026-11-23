@@ -21,6 +21,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/static', express.static(path.join(config.ROOT, 'public'), { maxAge: '1d' }));
+// Ochiq API (bot va agentlar uchun) — cookie va CSRF ishlatmaydi, API kalit bilan ishlaydi
+app.use('/api/v1', require('./routes/api'));
+
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(cookieParser());
 app.use(i18n.middleware);
@@ -43,6 +46,7 @@ app.use((req, res, next) => {
 app.use(require('./routes/public'));
 app.use(require('./routes/auth'));
 app.use(require('./routes/account'));
+app.use(require('./routes/tts'));
 app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => {

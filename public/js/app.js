@@ -58,6 +58,32 @@
     });
   }
 
+  /* ---------- AI ovozlashtirish: belgilar soni va narx ---------- */
+  var ttsForm = document.getElementById('tts-form');
+  if (ttsForm) {
+    var per1k = Number(ttsForm.dataset.price), minC = Number(ttsForm.dataset.min);
+    var count = document.getElementById('tts-count'), ttsTotal = document.getElementById('tts-total');
+    ttsForm.text.addEventListener('input', function () {
+      var n = this.value.trim().length;
+      count.textContent = n;
+      var c = Math.max(minC, Math.ceil((n * per1k) / 1000));
+      ttsTotal.textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+    });
+    ttsForm.addEventListener('submit', function () {
+      var b = ttsForm.querySelector('button');
+      setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0);
+    });
+  }
+
+  /* ---------- Nusxalash tugmasi ---------- */
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.querySelector(b.dataset.copy);
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent.trim()).then(function () { b.textContent = '✓'; });
+      else { var r = document.createRange(); r.selectNodeContents(el); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    });
+  });
+
   /* ---------- Taniqli ovoz maydonlari ---------- */
   var voiceForm = document.getElementById('voice-form');
   if (voiceForm) {
@@ -69,6 +95,11 @@
         voiceForm.profession.required = on;
         voiceForm.doc.required = on;
       });
+    });
+    // AI roziligi belgilansa, o'qiladigan rozilik matni ham o'zgaradi
+    var aiBox = document.getElementById('ai-consent'), ct = document.getElementById('consent-text');
+    if (aiBox && ct) aiBox.addEventListener('change', function () {
+      ct.textContent = aiBox.checked ? ct.dataset.ai : ct.dataset.plain;
     });
   }
 

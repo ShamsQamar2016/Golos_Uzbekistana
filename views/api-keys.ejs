@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<section class="narrow">
+  <h1>🔑 <%= t('keys.title') %></h1>
+  <p class="lead"><%= t('keys.intro') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p>
+  <% if (newKey) { %>
+    <div class="card new-key">
+      <b><%= t('keys.created') %></b>
+      <p class="muted small"><%= t('keys.copy_now') %></p>
+      <div class="copy-row"><code id="new-key"><%= newKey %></code><button type="button" class="btn btn-sm" data-copy="#new-key"><%= t('keys.copy') %></button></div>
+    </div>
+  <% } %>
+  <form method="post" action="/api-keys" class="card form form-inline">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="grow"><%= t('keys.name') %><input type="text" name="name" maxlength="60" placeholder="<%= t('keys.name_ph') %>"></label>
+    <button class="btn">+ <%= t('keys.create') %></button>
+  </form>
+  <% if (keys.length) { %>
+  <div class="table-wrap" style="margin-top:16px"><table>
+    <thead><tr><th><%= t('keys.name') %></th><th><%= t('keys.key') %></th><th><%= t('keys.last_used') %></th><th></th></tr></thead>
+    <tbody>
+    <% keys.forEach(function (k) { %>
+      <tr class="<%= k.revoked ? 'blocked' : '' %>">
+        <td><b><%= k.name %></b><div class="muted small"><%= k.created_at.slice(0, 10) %></div></td>
+        <td><code><%= k.prefix %>…</code></td>
+        <td class="small"><%= k.last_used_at ? k.last_used_at.slice(0, 16) : '—' %></td>
+        <td><% if (k.revoked) { %><span class="status status-rejected"><%= t('keys.revoked') %></span><% } else { %>
+          <form method="post" action="/api-keys/<%= k.id %>/revoke" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-ghost danger-text"><%= t('keys.revoke') %></button>
+          </form><% } %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

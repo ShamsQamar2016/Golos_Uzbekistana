@@ -295,3 +295,24 @@ code { background: var(--bg); padding: 2px 6px; border-radius: 6px; font-size: .
 @media (max-width: 640px) {
   .section-head { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
+
+/* ---------- AI ---------- */
+.voice-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ai-box { border-color: var(--primary); display: flex; flex-direction: column; gap: 12px; }
+.ai-box p { margin: 0; }
+.ai-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ai-head h2 { margin: 0; }
+.tts-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.api-hint { border-top: 1px solid var(--line); padding-top: 12px; }
+.tag-ai { background: var(--primary-soft); color: var(--primary); border-color: transparent; font-weight: 600; }
+.ai-check { align-items: flex-start !important; background: var(--primary-soft); padding: 12px; border-radius: 10px; }
+.ai-check input { margin-top: 3px; }
+.tts-result { display: flex; flex-direction: column; gap: 16px; }
+.tts-result h1, .tts-result p { margin: 0; }
+.new-key { border-color: var(--green); margin-bottom: 16px; }
+.copy-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.copy-row code { flex: 1; padding: 10px; font-size: .9rem; }
+.docs h2 { margin-top: 32px; }
+.code { background: #0f1a20; color: #d7e6ec; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: .85rem; line-height: 1.5; margin: 0 0 12px; }
+.steps-list li { margin-bottom: 6px; }
+.voice-col > section { margin-bottom: 0; }

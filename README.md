@@ -20,18 +20,62 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
 - Balans, tarix, pul yechib olish so'rovi (karta / Click / Payme raqami)
 - Admin panel: statistika, moderatsiya, foydalanuvchilar (balans to'ldirish, bloklash), buyurtmalar, to'lovlar
 
-**Hozircha yo'q (keyingi bosqich):** onlayn to'lov (Click/Payme, balansni hozir admin to'ldiradi) va
-sun'iy intellekt orqali ovozni klonlash.
+- **AI ovozlashtirish:** mijoz matn yozadi, sun'iy intellekt uni tanlangan ovozda bir necha soniyada o'qiydi
+  - Faqat egasi «AI orqali nusxalashga roziman» degan rozilik matnini o'qigan ovozlar uchun
+  - Egasi AI ni kabinetida istalgan vaqtda o'chirib qo'yishi mumkin
+  - Narx har 1000 belgi uchun; AI xato bersa pul avtomatik qaytadi
+- **API kalitlar:** mijoz o'z Telegram boti, sayti yoki AI agentini ulaydi (hujjat: `/api-docs`)
 
-## Ishga tushirish
+**Hozircha yo'q (keyingi bosqich):** onlayn to'lov (Click/Payme, balansni hozir admin to'ldiradi).
 
-Node.js 22.13 yoki undan yangi versiya kerak (ma'lumotlar bazasi Node'ning o'zidagi SQLite).
+## Kompyuterda ishga tushirish (Windows)
+
+1. **Node.js** o'rnating: https://nodejs.org saytidan **LTS** versiyasini yuklab oling (22.13 yoki yangiroq).
+   O'rnatishda hamma narsani standart holicha qoldiring.
+2. **Loyihani yuklab oling:** GitHub'da yashil **Code** tugmasi → **Download ZIP**, keyin ZIP'ni ochib,
+   papkani masalan `C:\golos` ga qo'ying.
+3. Shu papkani oching, manzil qatoriga `cmd` deb yozib Enter bosing — qora oyna (buyruqlar oynasi) ochiladi.
+4. Quyidagilarni ketma-ket yozing:
 
 ```bash
 npm install
 npm start
-# http://localhost:3000
 ```
+
+5. Brauzerda oching: **http://localhost:3000**
+6. Saytda ro'yxatdan o'ting, so'ng yangi buyruqlar oynasida o'zingizni admin qiling:
+
+```bash
+npm run make-admin -- sizning@email.uz
+```
+
+To'xtatish uchun qora oynada `Ctrl + C` bosing. Mikrofon `localhost` da ishlaydi.
+
+## AI ovoz xizmatini ulash
+
+Standart holatda sayt **demo** rejimda ishlaydi: haqiqiy ovoz o'rniga signal chaladi — butun zanjirni
+(balans, API, to'lovlar) kalitsiz sinash uchun. Haqiqiy ovoz uchun:
+
+1. `.env.example` faylini nusxalab, nomini `.env` qiling.
+2. Ichida `TTS_PROVIDER` ni tanlang va kalitni yozing:
+   - `TTS_PROVIDER=elevenlabs` va `ELEVENLABS_API_KEY=...` — ElevenLabs Instant Voice Cloning
+   - `TTS_PROVIDER=fal` va `FAL_KEY=...` — fal.ai (standart model `fal-ai/f5-tts`)
+3. Serverni qayta ishga tushiring (`Ctrl + C`, keyin `npm start`).
+
+O'zbek tilini qaysi model yaxshi o'qishini sinab ko'ring (`ELEVENLABS_MODEL`, `FAL_TTS_MODEL`).
+`.env` GitHub'ga yuklanmaydi — kalitlaringiz maxfiy qoladi.
+
+## API (bot va agentlar uchun)
+
+Kabinet → **API kalitlar** → kalit yarating. Keyin:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/tts \
+  -H "Authorization: Bearer gu_..." -H "Content-Type: application/json" \
+  -d '{"voice_id": 1, "text": "Assalomu alaykum!"}'
+```
+
+To'liq hujjat saytning `/api-docs` sahifasida.
 
 Admin tayinlash: avval saytda ro'yxatdan o'ting, keyin:
 
@@ -50,6 +94,11 @@ npm run make-admin -- sizning@email.uz
 | `FAMOUS_DEFAULT_PRICE_CENTS` | `2000` | Taniqli ovoz uchun boshlang'ich narx |
 | `OWNER_SHARE_PERCENT` | `70` | Ovoz egasining ulushi (%) |
 | `MIN_PAYOUT_CENTS` | `1000` | Minimal yechib olish summasi |
+| `TTS_PROVIDER` | `demo` | AI xizmati: `demo`, `elevenlabs`, `fal` |
+| `AI_PRICE_CENTS_PER_1K` | `100` | AI narxi har 1000 belgi uchun ($1). Taniqli ovozlarda 3 barobar, admin o'zgartiradi |
+| `AI_MAX_CHARS` | `5000` | Bitta so'rovdagi maksimal belgilar |
+| `API_RATE_PER_MIN` | `30` | Har bir API kalit uchun daqiqasiga so'rovlar |
+| `PUBLIC_URL` | | Sayt manzili (API javobidagi havolalar uchun), masalan `https://golos.uz` |
 | `NODE_ENV` | | `production` bo'lsa cookie'lar faqat HTTPS orqali |
 
 `data/` va `uploads/` papkalarini muntazam zaxiralang: ular foydalanuvchilar, pullar va ovozlarni saqlaydi.
@@ -60,7 +109,9 @@ npm run make-admin -- sizning@email.uz
 src/server.js        — Express ilovasi
 src/db.js            — SQLite sxemasi, balans tranzaksiyalari
 src/auth.js          — sessiyalar, CSRF himoyasi
-src/routes/          — sahifalar: public, auth, account (kabinet), admin
+src/routes/          — sahifalar: public, auth, account (kabinet), tts (AI), api, admin
+src/tts/             — AI xizmatlari (demo, ElevenLabs, fal.ai) va to'lov mantiqi
+src/apikeys.js       — API kalitlar
 src/i18n/            — tarjimalar: uz.js, uz-cyrl.js, ru.js
 views/               — EJS shablonlari
 public/              — CSS va JavaScript (ovoz yozish, pleyer)

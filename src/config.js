@@ -14,6 +14,20 @@ module.exports = {
   OWNER_SHARE_PERCENT: Number(process.env.OWNER_SHARE_PERCENT) || 70,
   MIN_PAYOUT_CENTS: Number(process.env.MIN_PAYOUT_CENTS) || 1000,
   MAX_ORDER_HOURS: 100,
+
+  // ---- AI ovozlashtirish ----
+  // TTS_PROVIDER: demo (kalitsiz sinov), elevenlabs yoki fal
+  TTS_PROVIDER: (process.env.TTS_PROVIDER || 'demo').toLowerCase(),
+  ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY || '',
+  ELEVENLABS_MODEL: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2',
+  FAL_KEY: process.env.FAL_KEY || '',
+  FAL_TTS_MODEL: process.env.FAL_TTS_MODEL || 'fal-ai/f5-tts',
+  // AI narxi: har 1000 belgi uchun, sentda (100 = $1, taxminan 1 daqiqa nutq)
+  AI_PRICE_CENTS_PER_1K: Number(process.env.AI_PRICE_CENTS_PER_1K) || 100,
+  AI_MIN_CHARGE_CENTS: Number(process.env.AI_MIN_CHARGE_CENTS) || 5,
+  AI_MAX_CHARS: Number(process.env.AI_MAX_CHARS) || 5000,
+  API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
+  PUBLIC_URL: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
   SESSION_DAYS: 30,
   MAX_AUDIO_MB: 20,
   MAX_DOC_MB: 10,

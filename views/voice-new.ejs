@@ -60,7 +60,9 @@
     <fieldset class="card">
       <legend><%= t('new.step_consent') %></legend>
       <p class="muted"><%= t('new.consent_hint') %></p>
-      <blockquote class="read-text"><%= consentText %></blockquote>
+      <label class="check ai-check"><input type="checkbox" name="ai" value="1" id="ai-consent" <%= form.ai ? 'checked' : '' %>>
+        <span><b>✨ <%= t('new.ai_label') %></b><br><span class="muted small"><%= t('new.ai_hint') %></span></span></label>
+      <blockquote class="read-text" id="consent-text" data-plain="<%= consentText %>" data-ai="<%= consentTextAi %>"><%= form.ai ? consentTextAi : consentText %></blockquote>
       <%- include('partials/recorder', { field: 'consent' }) %>
     </fieldset>
 

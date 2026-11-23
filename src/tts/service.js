@@ -1,0 +1,98 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { get, run, tx, changeBalance } = require('../db');
+const config = require('../config');
+const providers = require('./providers');
+
+const TTS_DIR = path.join(config.UPLOAD_DIR, 'tts');
+fs.mkdirSync(TTS_DIR, { recursive: true });
+
+class TtsError extends Error {
+  constructor(code, status = 400) {
+    super(code);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+function priceFor(voice, chars) {
+  return Math.max(config.AI_MIN_CHARGE_CENTS, Math.ceil((chars * voice.ai_price_cents) / 1000));
+}
+
+/** Ovoz AI orqali ishlatilishi mumkinmi (tasdiqlangan, egasi rozi, egasi bloklanmagan). */
+function aiVoice(voiceId) {
+  return get(
+    `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
+     WHERE v.id = ? AND v.status = 'approved' AND v.ai_consent = 1 AND v.ai_enabled = 1 AND u.is_blocked = 0`,
+    Number(voiceId),
+  );
+}
+
+function normalizeText(text) {
+  return String(text || '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+}
+
+/**
+ * Matnni ovozga aylantiradi:
+ *  1) pulni oldindan ushlab qoladi (yetmasa — xato)
+ *  2) AI xizmatini chaqiradi
+ *  3) muvaffaqiyatli bo'lsa egasiga ulush o'tadi, xato bo'lsa pul to'liq qaytadi
+ */
+async function generate({ userId, voiceId, text, source, apiKeyId = null }) {
+  const voice = aiVoice(voiceId);
+  if (!voice) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
+  const clean = normalizeText(text);
+  if (!clean) throw new TtsError('TEXT_REQUIRED');
+  if (clean.length > config.AI_MAX_CHARS) throw new TtsError('TEXT_TOO_LONG');
+
+  // Egasi o'z ovozini ishlatsa ham to'laydi, lekin 70% ulush o'ziga qaytadi (amalda faqat 30% to'laydi)
+  const price = priceFor(voice, clean.length);
+  const ownerShare = Math.floor((price * config.OWNER_SHARE_PERCENT) / 100);
+  const provider = providers.current();
+
+  const jobId = tx(() => {
+    const r = run(
+      `INSERT INTO tts_jobs (user_id, voice_id, owner_id, api_key_id, source, text, chars, price_cents,
+        owner_share_cents, platform_cents, provider)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      userId, voice.id, voice.owner_id, apiKeyId, source, clean, clean.length, price,
+      ownerShare, price - ownerShare, provider.name,
+    );
+    const id = Number(r.lastInsertRowid);
+    if (price > 0) {
+      try {
+        changeBalance(userId, -price, 'tts', `AI #${id} — ${voice.title}`);
+      } catch (err) {
+        if (err.code === 'INSUFFICIENT_FUNDS') throw new TtsError('INSUFFICIENT_FUNDS', 402);
+        throw err;
+      }
+    }
+    return id;
+  });
+
+  try {
+    let providerVoiceId = voice.provider === provider.name ? voice.provider_voice_id : null;
+    if (!providerVoiceId) {
+      providerVoiceId = await provider.ensureVoice({ ...voice, provider_voice_id: providerVoiceId });
+      run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, providerVoiceId, voice.id);
+    }
+    const out = await provider.synthesize(voice, providerVoiceId, clean);
+    const file = crypto.randomBytes(16).toString('hex') + out.ext;
+    fs.writeFileSync(path.join(TTS_DIR, file), out.buffer);
+    tx(() => {
+      run("UPDATE tts_jobs SET status = 'done', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
+      if (ownerShare > 0) changeBalance(voice.owner_id, ownerShare, 'tts_earning', `AI #${jobId}`);
+    });
+  } catch (err) {
+    console.error(`TTS job #${jobId} failed:`, err.message);
+    tx(() => {
+      run("UPDATE tts_jobs SET status = 'failed', error = ? WHERE id = ?", String(err.message).slice(0, 500), jobId);
+      if (price > 0) changeBalance(userId, price, 'tts_refund', `AI #${jobId}`);
+    });
+    throw new TtsError('PROVIDER_FAILED', 502);
+  }
+  return get('SELECT * FROM tts_jobs WHERE id = ?', jobId);
+}
+
+module.exports = { generate, priceFor, aiVoice, TtsError };

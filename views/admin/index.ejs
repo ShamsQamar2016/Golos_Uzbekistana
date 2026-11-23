@@ -8,5 +8,8 @@
   <a class="card stat" href="/admin/orders"><span><%= t('admin.stats_orders') %></span><b><%= stats.orders %></b></a>
   <a class="card stat <%= stats.payouts ? 'attention' : '' %>" href="/admin/payouts"><span><%= t('admin.payouts') %></span><b><%= stats.payouts %></b></a>
   <div class="card stat"><span><%= t('admin.stats_revenue') %></span><b><%= money(stats.revenue) %></b></div>
+  <div class="card stat"><span>✨ <%= t('admin.stats_tts') %></span><b><%= stats.ttsJobs %></b></div>
+  <div class="card stat <%= stats.ttsFailed ? 'attention' : '' %>"><span><%= t('admin.stats_tts_failed') %></span><b><%= stats.ttsFailed %></b></div>
 </div>
+<p class="note"><%= t('admin.provider') %>: <b><%= stats.provider %></b><% if (stats.provider === 'demo') { %> — <%= t('admin.provider_demo') %><% } %></p>
 <%- include('../partials/footer') %>
