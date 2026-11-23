@@ -1,6 +1,6 @@
 // O'zbekcha (lotin)
 module.exports = {
-  'site.name': 'SonoVox',
+  'site.name': 'Golos Uzbekistana',
   'site.tagline': "O'zbekiston ovozlari bozori",
 
   'nav.home': 'Bosh sahifa',
@@ -146,7 +146,7 @@ module.exports = {
   'rec.no_mic': "Mikrofonga ruxsat berilmadi. Brauzer sozlamalarini tekshiring yoki faylni yuklang.",
   'rec.ready': 'Tayyor',
 
-  'consent.text': "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman. Ovozimni «SonoVox» saytiga joylashtirishga va undan haq evaziga foydalanishga roziman. Sana: {date}.",
+  'consent.text': "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman. Ovozimni «Golos Uzbekistana» saytiga joylashtirishga va undan haq evaziga foydalanishga roziman. Sana: {date}.",
 
   'dash.title': 'Shaxsiy kabinet',
   'dash.balance': 'Balans',
@@ -272,7 +272,7 @@ module.exports = {
   "tts.err_provider": "Ovoz yaratishda xatolik bo'ldi. Pul yechilmadi, birozdan keyin qayta urinib ko'ring.",
   "new.ai_label": "AI orqali ovozimni nusxalashga ruxsat beraman",
   "new.ai_hint": "Mijozlar matn yozadi va sun'iy intellekt uni sizning ovozingizda o'qiydi. Har bir foydalanishdan {share}% sizga tushadi. Istalgan vaqtda o'chirib qo'yishingiz mumkin.",
-  "consent.text_ai": "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman. Ovozimni «SonoVox» saytiga joylashtirishga, sun'iy intellekt yordamida ovozimning nusxasini yaratishga va undan haq evaziga foydalanishga roziman. Sana: {date}.",
+  "consent.text_ai": "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman. Ovozimni «Golos Uzbekistana» saytiga joylashtirishga, sun'iy intellekt yordamida ovozimning nusxasini yaratishga va undan haq evaziga foydalanishga roziman. Sana: {date}.",
   "dash.ai_no_consent": "Bu ovoz AI rozilik yozuvisiz yuklangan",
   "dash.ai_on": "Yoqilgan",
   "dash.ai_off": "O'chirilgan",
@@ -298,7 +298,7 @@ module.exports = {
   "keys.revoke": "O'chirish",
   "keys.err_limit": "Ko'pi bilan 10 ta faol kalit bo'lishi mumkin.",
   "docs.title": "API hujjati",
-  "docs.intro": "Botingiz yoki dasturingiz SonoVox ovozlaridan to'g'ridan-to'g'ri foydalanishi mumkin: matn yuborasiz — tayyor audio olasiz.",
+  "docs.intro": "Botingiz yoki dasturingiz Golos Uzbekistana ovozlaridan to'g'ridan-to'g'ri foydalanishi mumkin: matn yuborasiz — tayyor audio olasiz.",
   "docs.step1": "Ro'yxatdan o'ting va <a href=\"/api-keys\">API kalit</a> yarating.",
   "docs.step2": "Balansingizni to'ldiring.",
   "docs.step3": "Quyidagi so'rovlarni botingizdan yuboring.",

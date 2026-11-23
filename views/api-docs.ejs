@@ -10,7 +10,7 @@
 
   <h2><%= t('docs.auth') %></h2>
   <p><%= t('docs.auth_text') %></p>
-  <pre class="code">Authorization: Bearer sv_xxxxxxxxxxxxxxxx</pre>
+  <pre class="code">Authorization: Bearer gu_xxxxxxxxxxxxxxxx</pre>
 
   <h2>1. <%= t('docs.list') %></h2>
   <pre class="code">GET <%= base %>/api/v1/voices?language=uz&amp;gender=female&amp;category=famous</pre>
@@ -36,7 +36,7 @@ Content-Type: application/json
 
   <h2>3. <%= t('docs.download') %></h2>
   <pre class="code">GET <%= base %>/api/v1/tts/345/audio
-Authorization: Bearer sv_xxxxxxxxxxxxxxxx</pre>
+Authorization: Bearer gu_xxxxxxxxxxxxxxxx</pre>
 
   <h2><%= t('docs.balance') %></h2>
   <pre class="code">GET <%= base %>/api/v1/me   →  { "id": 7, "name": "...", "balance_usd": 19.95 }</pre>
@@ -45,7 +45,7 @@ Authorization: Bearer sv_xxxxxxxxxxxxxxxx</pre>
   <pre class="code">import requests
 
 API = "<%= base %>/api/v1"
-KEY = {"Authorization": "Bearer sv_xxxxxxxxxxxxxxxx"}
+KEY = {"Authorization": "Bearer gu_xxxxxxxxxxxxxxxx"}
 
 r = requests.post(f"{API}/tts", headers=KEY,
                   json={"voice_id": 12, "text": "Assalomu alaykum!"})

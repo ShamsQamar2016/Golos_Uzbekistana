@@ -232,7 +232,7 @@ router.get('/orders/:id/result', requireUser, (req, res, next) => {
   const o = get("SELECT * FROM orders WHERE id = ? AND status = 'delivered'", Number(req.params.id));
   if (!o || !o.result_path) return next();
   if (o.buyer_id !== req.user.id && o.owner_id !== req.user.id && req.user.role !== 'admin') return next();
-  res.download(up.absPath(o.result_path), `sonovox-order-${o.id}${require('node:path').extname(o.result_path)}`);
+  res.download(up.absPath(o.result_path), `golos-order-${o.id}${require('node:path').extname(o.result_path)}`);
 });
 
 /* ---------- Pul yechib olish ---------- */

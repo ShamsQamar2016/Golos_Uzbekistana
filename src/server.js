@@ -64,7 +64,7 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) {
   app.listen(config.PORT, () => {
-    console.log(`SonoVox ishga tushdi: http://localhost:${config.PORT}`);
+    console.log(`Golos Uzbekistana ishga tushdi: http://localhost:${config.PORT}`);
   });
 }
 

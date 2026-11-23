@@ -77,8 +77,8 @@ const elevenlabs = {
     if (!config.ELEVENLABS_API_KEY) throw new ProviderError('ELEVENLABS_API_KEY is not set');
     const s = sampleFile(voice);
     const form = new FormData();
-    form.append('name', `sonovox-${voice.id}`);
-    form.append('description', `SonoVox voice #${voice.id} (owner consent on file)`);
+    form.append('name', `golos-${voice.id}`);
+    form.append('description', `Golos Uzbekistana voice #${voice.id} (owner consent on file)`);
     form.append('files', new Blob([s.buffer], { type: s.mime }), 'sample' + s.ext);
     const res = await fetch(`${ELEVEN}/voices/add`, {
       method: 'POST',
