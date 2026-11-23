@@ -51,6 +51,12 @@ npm run make-admin -- sizning@email.uz
 
 To'xtatish uchun qora oynada `Ctrl + C` bosing. Mikrofon `localhost` da ishlaydi.
 
+**Keyingi safar osonroq:** papkadagi **`start.bat`** faylini ikki marta bosing — sayt ishga tushadi va brauzer
+o'zi ochiladi (birinchi marta `npm install` ni ham o'zi bajaradi). Ish stolida yorliq qilish uchun:
+`start.bat` ustida o'ng tugma → *Отправить* → *Рабочий стол (создать ярлык)*.
+
+**`admin.bat`** — email so'raydi va shu foydalanuvchini admin qiladi.
+
 ## AI ovoz xizmatini ulash
 
 Standart holatda sayt **demo** rejimda ishlaydi: haqiqiy ovoz o'rniga signal chaladi — butun zanjirni
