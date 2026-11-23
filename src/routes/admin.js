@@ -50,7 +50,8 @@ router.get('/voices', (req, res) => {
 router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
   const price = dollarsToCents(req.body.price);
   const aiPrice = req.body.ai_price === undefined ? null : dollarsToCents(req.body.ai_price);
-  const famous = req.body.famous ? 'famous' : 'regular';
+  const isMinor = (get('SELECT is_minor FROM voices WHERE id = ?', Number(req.params.id)) || {}).is_minor;
+  const famous = req.body.famous && !isMinor ? 'famous' : 'regular';
   if (Number.isFinite(price) && price > 0 && (aiPrice === null || (Number.isFinite(aiPrice) && aiPrice > 0))) {
     run(
       `UPDATE voices SET status = 'approved', category = ?, price_cents = ?, ai_price_cents = COALESCE(?, ai_price_cents),
@@ -81,10 +82,11 @@ router.get('/voices/:id/consent', (req, res, next) => {
 });
 
 router.get('/voices/:id/doc', (req, res, next) => {
-  const v = get('SELECT doc_path FROM voices WHERE id = ?', Number(req.params.id));
-  if (!v || !v.doc_path) return next();
+  const v = get('SELECT doc_path, doc2_path FROM voices WHERE id = ?', Number(req.params.id));
+  const p = v && (req.query.n === '2' ? v.doc2_path : v.doc_path);
+  if (!p) return next();
   res.set('Content-Disposition', 'inline');
-  res.sendFile(absPath(v.doc_path));
+  res.sendFile(absPath(p));
 });
 
 /* ---------- Foydalanuvchilar ---------- */

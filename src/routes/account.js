@@ -8,6 +8,7 @@ const router = express.Router();
 
 const GENDERS = ['male', 'female'];
 const AGES = ['young', 'adult', 'senior'];
+const MINOR_AGES = ['child', 'teen'];
 const LANGS = ['uz', 'ru', 'uz_ru'];
 const PROFESSIONS = ['announcer', 'radio', 'commentator', 'dubbing', 'other'];
 
@@ -23,7 +24,7 @@ router.get('/dashboard', requireUser, (req, res) => {
     title: res.locals.t('dash.title'),
     voices: all('SELECT * FROM voices WHERE owner_id = ? ORDER BY created_at DESC', uid),
     incoming: all(
-      `SELECT o.*, v.title AS voice_title, u.name AS buyer_name FROM orders o
+      `SELECT o.*, v.title AS voice_title, v.is_minor, u.name AS buyer_name FROM orders o
        JOIN voices v ON v.id = o.voice_id JOIN users u ON u.id = o.buyer_id
        WHERE o.owner_id = ? ORDER BY o.status = 'pending' DESC, o.created_at DESC LIMIT 50`,
       uid,
@@ -56,17 +57,21 @@ function renderNew(req, res, form, error, status = 200) {
     error: error ? res.locals.t(error) : null,
     consentText: res.locals.t('consent.text', { name: req.user.name, date: today() }),
     consentTextAi: res.locals.t('consent.text_ai', { name: req.user.name, date: today() }),
+    consentTextMinor: res.locals.t('consent.text_minor', { name: req.user.name, date: today() }),
   });
 }
 
 router.get('/voices/new', requireUser, (req, res) => {
-  renderNew(req, res, { kind: 'regular', ai: true });
+  renderNew(req, res, { kind: 'regular', ai: true, who: 'self' });
 });
 
 router.post(
   '/voices/new',
   requireUser,
-  up.handle([{ name: 'consent', maxCount: 1 }, { name: 'sample', maxCount: 1 }, { name: 'doc', maxCount: 1 }]),
+  up.handle([
+    { name: 'consent', maxCount: 1 }, { name: 'sample', maxCount: 1 }, { name: 'doc', maxCount: 1 },
+    { name: 'pdoc', maxCount: 1 }, { name: 'bdoc', maxCount: 1 },
+  ]),
   verifyCsrf,
   (req, res) => {
     const b = req.body;
@@ -78,21 +83,30 @@ router.post(
       profession: b.profession,
       portfolio_url: String(b.portfolio_url || '').trim().slice(0, 300),
       ai: b.ai === '1',
+      who: b.who === 'child' ? 'child' : 'self',
+      child_age_ok: b.child_age_ok === '1',
     };
+    const minor = form.who === 'child';
+    // Bola ovozi: AI va taniqli bo'lim yo'q
+    if (minor) { form.ai = false; form.kind = 'regular'; }
     const consent = up.fileOf(req, 'consent');
     const sample = up.fileOf(req, 'sample');
     const doc = up.fileOf(req, 'doc');
+    const pdoc = up.fileOf(req, 'pdoc');
+    const bdoc = up.fileOf(req, 'bdoc');
 
     let error = req.uploadError || null;
     if (!error && req.badFileType) error = 'new.err_audio_type';
     if (!error && !form.title) error = 'new.err_title';
-    if (!error && (!GENDERS.includes(form.gender) || !AGES.includes(form.age_group) || !LANGS.includes(form.language))) {
+    if (!error && (!GENDERS.includes(form.gender) || !(minor ? MINOR_AGES : AGES).includes(form.age_group) || !LANGS.includes(form.language))) {
       error = 'new.err_fields';
     }
+    if (!error && minor && !form.child_age_ok) error = 'new.err_child_age';
+    if (!error && minor && (!pdoc || !bdoc)) error = 'new.err_child_docs';
     if (!error && !consent) error = 'new.err_consent';
     if (!error && !sample) error = 'new.err_sample';
     if (!error && form.kind === 'famous' && (!doc || !PROFESSIONS.includes(form.profession))) error = 'new.err_doc';
-    if (!error && doc && doc.size > up.MAX_DOC_BYTES) error = 'new.err_too_big';
+    if (!error && [doc, pdoc, bdoc].some((f) => f && f.size > up.MAX_DOC_BYTES)) error = 'new.err_too_big';
     if (form.portfolio_url && !/^https?:\/\//i.test(form.portfolio_url)) form.portfolio_url = '';
 
     if (error) {
@@ -104,18 +118,22 @@ router.post(
     run(
       `INSERT INTO voices (owner_id, title, description, gender, age_group, language, category,
         requested_famous, profession, portfolio_url, doc_path, price_cents, sample_path, consent_path, consent_text,
-        ai_consent, ai_enabled, ai_price_cents)
-       VALUES (?, ?, ?, ?, ?, ?, 'regular', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ai_consent, ai_enabled, ai_price_cents, is_minor, doc2_path)
+       VALUES (?, ?, ?, ?, ?, ?, 'regular', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       req.user.id, form.title, form.description, form.gender, form.age_group, form.language,
       famous ? 1 : 0, famous ? form.profession : null, form.portfolio_url || null,
-      doc && famous ? up.relPath(doc) : null,
+      minor ? up.relPath(pdoc) : (doc && famous ? up.relPath(doc) : null),
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
       up.relPath(sample), up.relPath(consent),
-      res.locals.t(form.ai ? 'consent.text_ai' : 'consent.text', { name: req.user.name, date: today() }),
+      res.locals.t(minor ? 'consent.text_minor' : form.ai ? 'consent.text_ai' : 'consent.text', { name: req.user.name, date: today() }),
       form.ai ? 1 : 0, form.ai ? 1 : 0,
       famous ? config.AI_PRICE_CENTS_PER_1K * 3 : config.AI_PRICE_CENTS_PER_1K,
+      minor ? 1 : 0, minor ? up.relPath(bdoc) : null,
     );
-    if (doc && !famous) require('node:fs').rm(doc.path, { force: true }, () => {});
+    // Keraksiz yuklangan hujjatlarni saqlamaymiz
+    const fs = require('node:fs');
+    if (doc && !(famous && !minor)) fs.rm(doc.path, { force: true }, () => {});
+    if (!minor) for (const f of [pdoc, bdoc]) if (f) fs.rm(f.path, { force: true }, () => {});
     res.flash('flash.voice_submitted');
     res.redirect('/dashboard');
   },
@@ -134,7 +152,7 @@ router.post('/voices/:id/visibility', requireUser, verifyCsrf, (req, res) => {
 // Egasi AI orqali foydalanishni yoqadi/o'chiradi (faqat AI rozilik yozuvi bo'lsa yoqiladi)
 router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT * FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
-  if (v && v.ai_consent) {
+  if (v && v.ai_consent && !v.is_minor) {
     run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
     res.flash('flash.saved');
   }
@@ -157,6 +175,11 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
   const script = String(req.body.script || '').trim().slice(0, 20000);
   if (!Number.isInteger(hours) || hours < 1 || hours > config.MAX_ORDER_HOURS || !purpose) {
     res.flash('auth.err_required', 'err');
+    return res.redirect('/voices/' + v.id);
+  }
+  // Bola ovozi: buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi, matn majburiy
+  if (v.is_minor && (req.body.minor_ok !== '1' || !script)) {
+    res.flash('voice.err_minor_confirm', 'err');
     return res.redirect('/voices/' + v.id);
   }
   const price = v.price_cents * hours;

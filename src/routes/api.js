@@ -38,7 +38,7 @@ router.get('/me', (req, res) => {
 });
 
 router.get('/voices', (req, res) => {
-  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'u.is_blocked = 0'];
+  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', 'u.is_blocked = 0'];
   const params = [];
   if (['regular', 'famous'].includes(req.query.category)) { where.push('v.category = ?'); params.push(req.query.category); }
   if (['male', 'female'].includes(req.query.gender)) { where.push('v.gender = ?'); params.push(req.query.gender); }

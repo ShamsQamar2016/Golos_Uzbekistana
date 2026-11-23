@@ -10,7 +10,7 @@
     </select>
     <select name="age" aria-label="<%= t('filter.age') %>">
       <option value=""><%= t('filter.age') %>: <%= t('filter.all') %></option>
-      <% ['young','adult','senior'].forEach(function (a) { %><option value="<%= a %>" <%= filters.age === a ? 'selected' : '' %>><%= t('age.' + a) %></option><% }) %>
+      <% ['child','teen','young','adult','senior'].forEach(function (a) { %><option value="<%= a %>" <%= filters.age === a ? 'selected' : '' %>><%= t('age.' + a) %></option><% }) %>
     </select>
     <select name="language" aria-label="<%= t('filter.language') %>">
       <option value=""><%= t('filter.language') %>: <%= t('filter.all') %></option>

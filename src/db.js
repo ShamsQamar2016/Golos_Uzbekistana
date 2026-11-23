@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS voices (
   ai_consent INTEGER NOT NULL DEFAULT 0,      -- egasi AI klonlashga rozilik yozuvini o'qiganmi
   ai_enabled INTEGER NOT NULL DEFAULT 0,      -- egasi hozir AI ga ruxsat beradimi
   ai_price_cents INTEGER NOT NULL DEFAULT 100, -- har 1000 belgi uchun
+  is_minor INTEGER NOT NULL DEFAULT 0,        -- bola ovozi (7-17): akkaunt ota-onada, AI taqiqlangan
+  doc2_path TEXT,                             -- bola uchun: tug'ilganlik guvohnomasi (faqat admin)
   provider TEXT,                              -- qaysi AI xizmatida klonlangan
   provider_voice_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -128,6 +130,19 @@ CREATE INDEX IF NOT EXISTS idx_voices_status ON voices(status, category);
 CREATE INDEX IF NOT EXISTS idx_orders_owner ON orders(owner_id, status);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);
 `);
+
+// Eski bazalarni yangilash: yangi ustunlar bo'lmasa qo'shadi (ma'lumotlar o'chmaydi)
+function addColumn(table, column, ddl) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+}
+addColumn('voices', 'ai_consent', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('voices', 'ai_enabled', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('voices', 'ai_price_cents', 'INTEGER NOT NULL DEFAULT 100');
+addColumn('voices', 'provider', 'TEXT');
+addColumn('voices', 'provider_voice_id', 'TEXT');
+addColumn('voices', 'is_minor', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('voices', 'doc2_path', 'TEXT');
 
 function get(sql, ...params) {
   return db.prepare(sql).get(...params);

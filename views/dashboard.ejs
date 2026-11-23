@@ -37,7 +37,8 @@
         <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>
           <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
         <td><%= v.plays %></td>
-        <td><% if (!v.ai_consent) { %><span class="muted small" title="<%= t('dash.ai_no_consent') %>">—</span>
+        <td><% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('voice.minor_badge') %></span>
+          <% } else if (!v.ai_consent) { %><span class="muted small" title="<%= t('dash.ai_no_consent') %>">—</span>
           <% } else { %>
           <form method="post" action="/voices/<%= v.id %>/ai" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -70,6 +71,7 @@
         <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> · <%= t('order.your_share') %>: <b><%= money(o.owner_share_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
+      <% if (o.is_minor && o.status === 'pending') { %><p class="note note-child">👨‍👩‍👧 <%= t('dash.minor_order_note') %></p><% } %>
       <p><b><%= t('order.purpose') %>:</b> <%= o.purpose %></p>
       <% if (o.script) { %><div class="script"><b><%= t('order.script') %>:</b><pre><%= o.script %></pre></div><% } %>
       <% if (o.status === 'pending') { %>

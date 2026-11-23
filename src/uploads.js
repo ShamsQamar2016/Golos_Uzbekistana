@@ -17,6 +17,8 @@ const AUDIO_EXT = {
   'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'video/mp4': '.m4a', 'audio/aac': '.aac',
   'audio/flac': '.flac', 'audio/x-flac': '.flac',
 };
+// doc: taniqli ovoz hujjati; pdoc: ota/ona pasporti; bdoc: bolaning tug'ilganlik guvohnomasi
+const DOC_FIELDS = ['doc', 'pdoc', 'bdoc'];
 const DOC_EXT = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' };
 
 function baseMime(m) {
@@ -32,7 +34,7 @@ function isDoc(file) {
 
 const storage = multer.diskStorage({
   destination(req, file, cb) {
-    if (file.fieldname === 'doc') return cb(null, DIRS.docs);
+    if (DOC_FIELDS.includes(file.fieldname)) return cb(null, DIRS.docs);
     if (file.fieldname === 'result') return cb(null, DIRS.results);
     cb(null, DIRS.audio);
   },
@@ -45,9 +47,9 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: config.MAX_AUDIO_MB * 1024 * 1024, files: 4, fields: 30 },
+  limits: { fileSize: config.MAX_AUDIO_MB * 1024 * 1024, files: 6, fields: 30 },
   fileFilter(req, file, cb) {
-    const ok = file.fieldname === 'doc' ? isDoc(file) : isAudio(file);
+    const ok = DOC_FIELDS.includes(file.fieldname) ? isDoc(file) : isAudio(file);
     if (!ok) {
       req.badFileType = true;
       return cb(null, false);

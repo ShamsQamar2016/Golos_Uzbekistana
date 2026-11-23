@@ -24,7 +24,7 @@ function priceFor(voice, chars) {
 function aiVoice(voiceId) {
   return get(
     `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
-     WHERE v.id = ? AND v.status = 'approved' AND v.ai_consent = 1 AND v.ai_enabled = 1 AND u.is_blocked = 0`,
+     WHERE v.id = ? AND v.status = 'approved' AND v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0 AND u.is_blocked = 0`,
     Number(voiceId),
   );
 }

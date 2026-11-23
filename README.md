@@ -24,6 +24,9 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
   - Faqat egasi «AI orqali nusxalashga roziman» degan rozilik matnini o'qigan ovozlar uchun
   - Egasi AI ni kabinetida istalgan vaqtda o'chirib qo'yishi mumkin
   - Narx har 1000 belgi uchun; AI xato bersa pul avtomatik qaytadi
+- **Bolalar ovozi (7–17 yosh):** faqat ota-ona akkaunti orqali, ota-ona pasporti va tug'ilganlik guvohnomasi bilan;
+  AI orqali nusxalanmaydi, bolaning va ota-onaning ismi ko'rsatilmaydi, buyurtmalarni ota-ona ko'rib qabul/rad etadi,
+  buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi
 - **API kalitlar:** mijoz o'z Telegram boti, sayti yoki AI agentini ulaydi (hujjat: `/api-docs`)
 
 **Hozircha yo'q (keyingi bosqich):** onlayn to'lov (Click/Payme, balansni hozir admin to'ldiradi).

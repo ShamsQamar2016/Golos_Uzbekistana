@@ -4,10 +4,10 @@
   <div class="voice-col">
   <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %>">
     <div class="vc-head">
-      <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= voice.owner_name.trim().charAt(0).toUpperCase() %></span>
+      <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= voice.is_minor ? '👶' : voice.owner_name.trim().charAt(0).toUpperCase() %></span>
       <div>
         <h1 class="h2"><%= voice.title %></h1>
-        <div class="muted"><%= t('voice.owner') %>: <b><%= voice.owner_name %></b></div>
+        <div class="muted"><% if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <b><%= voice.owner_name %></b><% } %></div>
         <% if (voice.category === 'famous') { %>
           <div class="badge-famous big">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></div>
         <% } %>
@@ -24,6 +24,7 @@
       <span class="tag"><%= t('lang.' + voice.language) %></span>
       <span class="tag">▶ <%= voice.plays %> <%= t('voices.plays') %></span>
     </div>
+    <% if (voice.is_minor) { %><div class="note note-child">👶 <%= t('voice.minor_note') %></div><% } %>
     <% if (voice.description) { %><p class="desc"><%= voice.description %></p><% } %>
     <% if (voice.portfolio_url && voice.category === 'famous') { %>
       <p><a href="<%= voice.portfolio_url %>" rel="nofollow noopener" target="_blank"><%= t('voice.portfolio') %> ↗</a></p>
@@ -76,8 +77,11 @@
           <input type="text" name="purpose" maxlength="300" required placeholder="<%= t('voice.purpose_ph') %>">
         </label>
         <label><%= t('voice.script') %>
-          <textarea name="script" rows="5" maxlength="20000" placeholder="<%= t('voice.script_ph') %>"></textarea>
+          <textarea name="script" rows="5" maxlength="20000" placeholder="<%= t('voice.script_ph') %>" <%= voice.is_minor ? 'required' : '' %>></textarea>
         </label>
+        <% if (voice.is_minor) { %>
+        <label class="check minor-ok"><input type="checkbox" name="minor_ok" value="1" required> <span><%= t('voice.minor_confirm') %></span></label>
+        <% } %>
         <div class="total-row"><span><%= t('voice.total') %>:</span> <b id="order-total"><%= money(voice.price_cents) %></b></div>
         <div class="muted small"><%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></div>
         <button class="btn btn-block"><%= t('voice.order_btn') %></button>

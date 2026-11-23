@@ -133,11 +133,39 @@
         voiceForm.doc.required = on;
       });
     });
-    // AI roziligi belgilansa, o'qiladigan rozilik matni ham o'zgaradi
+    // O'qiladigan rozilik matni: bola / AI bilan / oddiy
     var aiBox = document.getElementById('ai-consent'), ct = document.getElementById('consent-text');
-    if (aiBox && ct) aiBox.addEventListener('change', function () {
-      ct.textContent = aiBox.checked ? ct.dataset.ai : ct.dataset.plain;
-    });
+    var isChild = function () { return voiceForm.who && voiceForm.who.value === 'child'; };
+    var syncConsent = function () {
+      if (!ct) return;
+      ct.textContent = isChild() ? ct.dataset.minor : (aiBox && aiBox.checked ? ct.dataset.ai : ct.dataset.plain);
+    };
+    if (aiBox) aiBox.addEventListener('change', syncConsent);
+
+    // "Kim uchun": o'zim yoki farzandim
+    var syncWho = function () {
+      var child = isChild();
+      voiceForm.querySelectorAll('.child-fields, .child-only').forEach(function (el) { el.hidden = !child; });
+      voiceForm.querySelectorAll('.adult-only').forEach(function (el) { el.hidden = child; });
+      voiceForm.pdoc.required = child;
+      voiceForm.bdoc.required = child;
+      voiceForm.child_age_ok.required = child;
+      if (child) {
+        var reg = voiceForm.querySelector('input[name=kind][value=regular]');
+        if (reg && !reg.checked) { reg.checked = true; reg.dispatchEvent(new Event('change')); }
+      }
+      // Yosh guruhi: faqat mos variantlar
+      var sel = voiceForm.age_group;
+      Array.prototype.forEach.call(sel.options, function (o) {
+        if (!o.dataset.group) return;
+        var ok = (o.dataset.group === 'child') === child;
+        o.hidden = !ok; o.disabled = !ok;
+        if (!ok && o.selected) sel.value = '';
+      });
+      syncConsent();
+    };
+    voiceForm.querySelectorAll('input[name=who]').forEach(function (r) { r.addEventListener('change', syncWho); });
+    syncWho();
   }
 
   /* ---------- Mikrofon orqali yozish ---------- */

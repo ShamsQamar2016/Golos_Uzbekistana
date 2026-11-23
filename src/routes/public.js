@@ -7,12 +7,12 @@ const config = require('../config');
 const router = express.Router();
 
 const GENDERS = ['male', 'female'];
-const AGES = ['young', 'adult', 'senior'];
+const AGES = ['young', 'adult', 'senior', 'child', 'teen'];
 const LANGS = ['uz', 'ru', 'uz_ru'];
 
 const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category,
   v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name,
-  (v.ai_consent = 1 AND v.ai_enabled = 1) AS ai_on, v.ai_price_cents`;
+  (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor`;
 
 function listVoices({ category, gender, age, language, q, limit = 60 }) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0'];
@@ -25,7 +25,8 @@ function listVoices({ category, gender, age, language, q, limit = 60 }) {
     params.push(language);
   }
   if (q) {
-    where.push('(v.title LIKE ? OR v.description LIKE ? OR u.name LIKE ?)');
+    // Bola ovozlarida ota-onaning ismi bo'yicha qidirib bo'lmaydi
+    where.push('(v.title LIKE ? OR v.description LIKE ? OR (v.is_minor = 0 AND u.name LIKE ?))');
     const like = '%' + String(q).slice(0, 80) + '%';
     params.push(like, like, like);
   }
@@ -91,7 +92,7 @@ router.get('/voices/:id', (req, res, next) => {
     isOwner: r.isOwner,
     canOrder: r.isPublic && !r.isOwner,
     maxHours: config.MAX_ORDER_HOURS,
-    aiOn: r.isPublic && r.v.ai_consent === 1 && r.v.ai_enabled === 1,
+    aiOn: r.isPublic && r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor,
     aiMaxChars: config.AI_MAX_CHARS,
     aiMinCents: config.AI_MIN_CHARGE_CENTS,
   });
