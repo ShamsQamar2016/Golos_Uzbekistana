@@ -48,7 +48,7 @@ router.get('/tts/:id/audio', requireUser, (req, res, next) => {
   const job = ownJob(req);
   if (!job || job.status !== 'done') return next();
   if (req.query.download) {
-    return res.download(absPath(job.result_path), `golos-ai-${job.id}${require('node:path').extname(job.result_path)}`);
+    return res.download(absPath(job.result_path), `sonovox-ai-${job.id}${require('node:path').extname(job.result_path)}`);
   }
   res.sendFile(absPath(job.result_path));
 });

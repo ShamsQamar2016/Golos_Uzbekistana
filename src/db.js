@@ -5,6 +5,7 @@ const config = require('./config');
 
 fs.mkdirSync(config.DATA_DIR, { recursive: true });
 
+// Fayl nomi eski nom bilan qoldirilgan: o'zgartirilsa, mavjud ma'lumotlar yo'qolib qoladi
 const db = new DatabaseSync(path.join(config.DATA_DIR, 'golos.db'));
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 

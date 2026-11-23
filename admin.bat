@@ -1,5 +1,5 @@
 @echo off
-title Golos Uzbekistana - admin tayinlash
+title SonoVox - admin tayinlash
 cd /d "%~dp0"
 echo Avval saytda ro'yxatdan o'ting, keyin shu yerga o'sha email'ni yozing.
 echo.

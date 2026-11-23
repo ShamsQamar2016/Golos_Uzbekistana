@@ -1,7 +1,7 @@
 {
-  "name": "golos-uzbekistana",
+  "name": "sonovox",
   "version": "1.0.0",
-  "description": "Golos Uzbekistana — ovozlar bozori",
+  "description": "SonoVox — ovozlar bozori",
   "main": "src/server.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",

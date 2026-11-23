@@ -8,7 +8,7 @@ function hash(key) {
 
 /** Yangi kalit yaratadi. Kalitning o'zi faqat shu yerda bir marta qaytariladi. */
 function create(userId, name) {
-  const key = 'gu_' + crypto.randomBytes(24).toString('base64url');
+  const key = 'sv_' + crypto.randomBytes(24).toString('base64url');
   run(
     'INSERT INTO api_keys (user_id, name, prefix, key_hash) VALUES (?, ?, ?, ?)',
     userId, name, key.slice(0, 10), hash(key),

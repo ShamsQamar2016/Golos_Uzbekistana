@@ -1,4 +1,4 @@
-# Golos Uzbekistana
+# SonoVox
 
 O'zbekiston aholisi uchun ovozlar bozori. Har kim o'z ovozini yozib joylaydi, boshqalar undan
 haq evaziga foydalanadi, pulning **70%** ovoz egasiga tushadi. Alohida **«Taniqli ovozlar»** bo'limi bor:
@@ -77,7 +77,7 @@ Kabinet → **API kalitlar** → kalit yarating. Keyin:
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/tts \
-  -H "Authorization: Bearer gu_..." -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sv_..." -H "Content-Type: application/json" \
   -d '{"voice_id": 1, "text": "Assalomu alaykum!"}'
 ```
 
