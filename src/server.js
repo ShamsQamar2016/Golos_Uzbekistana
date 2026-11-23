@@ -6,6 +6,8 @@ const i18n = require('./i18n');
 const { loadUser } = require('./auth');
 
 const app = express();
+// Har safar server ishga tushganda yangi raqam: brauzer eski CSS/JS ni keshdan olmasligi uchun
+const ASSET_VERSION = Date.now().toString(36);
 app.set('view engine', 'ejs');
 app.set('views', path.join(config.ROOT, 'views'));
 app.set('trust proxy', 1);
@@ -40,6 +42,7 @@ app.use((req, res, next) => {
   }
   res.flash = (key, type = 'ok') => res.cookie('gu_flash', `${type}:${key}`, { httpOnly: true, sameSite: 'lax' });
   res.locals.path = req.path;
+  res.locals.v = ASSET_VERSION;
   next();
 });
 
