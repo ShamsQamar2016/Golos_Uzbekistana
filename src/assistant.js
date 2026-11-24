@@ -12,7 +12,13 @@ const config = require('./config');
 let client = null;
 function anthropic() {
   if (!client) {
-    const sdk = require('@anthropic-ai/sdk');
+    let sdk;
+    try {
+      sdk = require('@anthropic-ai/sdk');
+    } catch {
+      console.error("Assistant: @anthropic-ai/sdk o'rnatilmagan. Saytni to'xtatib, papkada 'npm install' ni bajaring (yoki start.bat ni qayta ishga tushiring).");
+      throw new ChatError('AI_FAILED', 502);
+    }
     const Anthropic = sdk.default || sdk;
     // Kalit ANTHROPIC_API_KEY dan o'qiladi; bir necha qayta urinish SDK ichida
     client = new Anthropic({ maxRetries: 2, timeout: 60 * 1000 });
@@ -242,8 +248,9 @@ async function chat({ history, message, ctx }) {
   let adminContacted = false;
   for (let step = 0; step < 4; step++) {
     let response;
+    const api = anthropic();
     try {
-      response = await anthropic().messages.create({
+      response = await api.messages.create({
         model: config.CHAT_MODEL,
         max_tokens: 4000,
         system: [{ type: 'text', text: systemPrompt(), cache_control: { type: 'ephemeral' } }],

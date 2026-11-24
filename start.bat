@@ -9,9 +9,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist node_modules (
-  echo Birinchi ishga tushirish: kerakli fayllar o'rnatilmoqda, 1-2 daqiqa kuting...
-  call npm install
+rem Kutubxonalar yo'q bo'lsa yoki yangilari qo'shilgan bo'lsa - o'rnatamiz
+node scripts/check-deps.js
+if errorlevel 1 (
+  echo Kerakli fayllar o'rnatilmoqda, 1-2 daqiqa kuting...
+  call npm install --no-audit --no-fund
   if errorlevel 1 (
     echo Xatolik: npm install bajarilmadi. Internetni tekshiring.
     pause

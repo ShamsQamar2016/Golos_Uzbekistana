@@ -80,6 +80,7 @@ function verifyCsrf(req, res, next) {
   const a = Buffer.from(String(sent || ''));
   const b = Buffer.from(String(req.csrf || ''));
   if (a.length === 0 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    if (req.get('x-csrf-token') !== undefined) return res.status(403).json({ error: res.locals.t('error.csrf') });
     return res.status(403).render('error', { title: res.locals.t('error.title'), message: res.locals.t('error.csrf') });
   }
   next();

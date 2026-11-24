@@ -182,7 +182,7 @@
       var body = new URLSearchParams({ voice_id: tryForm.voice_id.value, text: tryForm.text.value });
       fetch('/try', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
         .then(function (r) {
-          if (!r.ok) return r.json().then(function (j) { throw new Error(j.error || 'Error'); });
+          if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || 'Error'); });
           return r.blob();
         })
         .then(function (blob) {
@@ -253,7 +253,10 @@
       var typing = addMsg('assistant', chatPanel.dataset.typing, 'chat-typing');
       var body = new URLSearchParams({ message: text, history: JSON.stringify(prev), page: location.pathname });
       fetch('/assistant', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || chatPanel.dataset.err); return j; }); })
+        .then(function (r) {
+          return r.json().catch(function () { throw new Error(chatPanel.dataset.err); })
+            .then(function (j) { if (!r.ok) throw new Error(j.error || chatPanel.dataset.err); return j; });
+        })
         .then(function (j) {
           typing.remove();
           history.push({ role: 'assistant', text: j.reply }); save();

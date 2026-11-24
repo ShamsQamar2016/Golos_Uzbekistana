@@ -67,6 +67,10 @@ app.use((req, res) => {
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
+  // Sahifa skripti (fetch) yuborgan so'rov — HTML emas, JSON qaytaramiz
+  if (req.get('x-csrf-token') !== undefined) {
+    return res.status(500).json({ error: res.locals.t ? res.locals.t('error.server') : 'Server error' });
+  }
   res.status(500).render('error', { title: res.locals.t ? res.locals.t('error.title') : 'Error', message: res.locals.t ? res.locals.t('error.server') : 'Server error' });
 });
 
