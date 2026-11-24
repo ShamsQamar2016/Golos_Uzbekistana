@@ -160,11 +160,60 @@ router.post('/backups', verifyCsrf, (req, res) => {
 /* ---------- Videolar ---------- */
 
 router.get('/videos', (req, res) => {
+  const video = require('../video/service');
   res.render('admin/videos', {
     title: res.locals.t('video.admin_title'),
     items: all(`SELECT p.*, u.name AS user_name, u.email AS user_email FROM video_projects p
                 JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 300`),
+    samples: video.samples(),
+    moods: video.MOODS,
+    music: Object.fromEntries(video.MOODS.map((m) => [m, video.musicFiles(m).map((f) => require('node:path').basename(f))])),
   });
+});
+
+// Namuna video: "Video" sahifasida shu sifat uchun ko'rsatiladi
+router.post('/videos/:id/sample', verifyCsrf, (req, res) => {
+  const p = get("SELECT id, tier FROM video_projects WHERE id = ? AND status = 'done'", Number(req.params.id));
+  if (p) require('../video/service').setSample(p.tier, p.id);
+  res.flash('flash.saved');
+  res.redirect('/admin/videos');
+});
+
+// Fon musiqasi: kayfiyat bo'yicha papkalarga yuklanadi (litsenziyasi toza musiqa!)
+const musicUpload = require('multer')({
+  storage: require('multer').diskStorage({
+    destination(req, file, cb) {
+      const video = require('../video/service');
+      const mood = video.MOODS.includes(req.params.mood) ? req.params.mood : 'happy';
+      const dir = require('node:path').join(video.MUSIC_DIR, mood);
+      require('node:fs').mkdirSync(dir, { recursive: true });
+      cb(null, dir);
+    },
+    filename(req, file, cb) {
+      const path = require('node:path');
+      const ext = path.extname(file.originalname).toLowerCase();
+      const base = path.basename(file.originalname, ext).replace(/[^\w.-]+/g, '_').slice(0, 60) || 'track';
+      cb(null, `${base}_${Date.now().toString(36)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 20 * 1024 * 1024, files: 10 },
+  fileFilter(req, file, cb) {
+    const ok = require('../video/service').MUSIC_EXT.includes(require('node:path').extname(file.originalname).toLowerCase());
+    cb(null, ok);
+  },
+});
+router.post('/music/:mood', (req, res, next) => musicUpload.array('files', 10)(req, res, (err) => (err ? next(err) : next())), verifyCsrf, (req, res) => {
+  res.flash(req.files && req.files.length ? 'flash.saved' : 'video.err_music', req.files && req.files.length ? 'ok' : 'err');
+  res.redirect('/admin/videos#music');
+});
+router.post('/music/:mood/delete', verifyCsrf, (req, res) => {
+  const video = require('../video/service');
+  const path = require('node:path');
+  if (video.MOODS.includes(req.params.mood)) {
+    const name = path.basename(String(req.body.name || ''));
+    if (name) require('node:fs').rmSync(path.join(video.MUSIC_DIR, req.params.mood, name), { force: true });
+  }
+  res.redirect('/admin/videos#music');
 });
 
 /* ---------- AI yordamchi orqali kelgan murojaatlar ---------- */

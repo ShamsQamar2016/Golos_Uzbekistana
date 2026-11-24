@@ -295,6 +295,12 @@ addColumn('support_requests', 'transcript', 'TEXT');  // mijozning o'z so'zlari 
   }
 }
 
+// Video: soddalashtirilgan paketlar (musiqa, avtomatik ovoz, personaj, qayta yozish soni)
+addColumn('video_projects', 'music', 'INTEGER NOT NULL DEFAULT 1');
+addColumn('video_projects', 'mood', 'TEXT');
+addColumn('video_projects', 'character', 'TEXT');
+addColumn('video_projects', 'regen_count', 'INTEGER NOT NULL DEFAULT 0');
+
 function get(sql, ...params) {
   return db.prepare(sql).get(...params);
 }

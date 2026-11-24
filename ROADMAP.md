@@ -41,8 +41,10 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 ## 5b. Video yaratish
 - [x] 3 sifat darajasi (arzon / o'rta / professional), AI ssenariy, AI rasm, ovoz, subtitr
 - [ ] FAL_KEY bilan haqiqiy rasm va Kling video sifatini sinash; narxlarni fal.ai xarajatiga moslash
-- [ ] Fon musiqasi qo'shish (litsenziyasi toza musiqalar kutubxonasi)
-- [ ] Bir xil personajni barcha sahnalarda saqlash (reference image)
+- [x] Paket narxlari, bepul ssenariy ko'rish, tayyor g'oyalar, avtomatik ovoz, fon musiqasi, namuna videolar
+- [ ] Admin panelda har kayfiyat uchun 3–5 ta litsenziyasi toza musiqa yuklash
+- [ ] Har paketdan bitta video yaratib, «Namuna qilish»
+- [ ] fal.ai hisobidagi haqiqiy xarajatni 10 ta videodan keyin ko'rib, narxlarni moslash
 
 ## 6. Huquqiy masalalar (rasmiy ishga tushirishdan oldin)
 - [ ] Yurist bilan: foydalanish shartlari, ovoz litsenziyasi, nizolar tartibi

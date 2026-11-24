@@ -37,6 +37,9 @@ Rules for the script:
 - "narration": what the narrator says in that scene, in the requested language and script. Natural, warm, spoken style; no stage directions, no emoji, no speaker names. Keep each line short enough to say in the scene's time (about 2.5 words per second).
 - "visual": an English description of the picture for an image generator: subject, setting, style, colors, camera angle. One or two sentences. Keep the same characters and style across scenes (repeat their look in every scene). Never ask for written text, letters or logos in the picture.
 - "title": a short title in the requested language.
+- "character": if the video has recurring characters, one English sentence fixing their look (species/age, clothes, colors) so every picture matches; otherwise an empty string. Also use it inside each "visual".
+- "mood": background music mood — one of kids, happy, calm, epic, corporate.
+- "narrator": the best narrator voice for this video — gender (male/female) and age (young/adult/senior).
 - For children's content: gentle, positive, educational, simple words, bright friendly cartoon style, nothing scary or violent.
 
 Content you must refuse (set "allowed" to false, explain briefly in "reason" in the requested language, and return an empty scenes list):
@@ -53,6 +56,14 @@ const SCRIPT_SCHEMA = {
     allowed: { type: 'boolean' },
     reason: { type: 'string' },
     title: { type: 'string' },
+    character: { type: 'string' },
+    mood: { type: 'string', enum: ['kids', 'happy', 'calm', 'epic', 'corporate'] },
+    narrator: {
+      type: 'object',
+      properties: { gender: { type: 'string', enum: ['male', 'female'] }, age: { type: 'string', enum: ['young', 'adult', 'senior'] } },
+      required: ['gender', 'age'],
+      additionalProperties: false,
+    },
     scenes: {
       type: 'array',
       items: {
@@ -63,7 +74,7 @@ const SCRIPT_SCHEMA = {
       },
     },
   },
-  required: ['allowed', 'reason', 'title', 'scenes'],
+  required: ['allowed', 'reason', 'title', 'character', 'mood', 'narrator', 'scenes'],
   additionalProperties: false,
 };
 
@@ -79,11 +90,14 @@ function demoScript({ idea, scenes, language }) {
     allowed: true,
     reason: '',
     title: base.slice(0, 60) || 'Video',
+    character: '',
+    mood: /bola|multf|детск|мульт|бола|мулт/i.test(base) ? 'kids' : 'happy',
+    narrator: { gender: 'female', age: 'adult' },
     scenes: Array.from({ length: scenes }, (_, i) => ({ narration: line(i), visual: `Colorful illustration, scene ${i + 1}: ${base}` })),
   };
 }
 
-async function writeScript({ idea, scenes, seconds, language, aspect }) {
+async function writeScript({ idea, scenes, seconds, language, aspect, tier }) {
   if (!hasClaude()) return demoScript({ idea, scenes, language });
   const words = Math.max(4, Math.floor((seconds / scenes) * 2.3));
   const user = `Idea from the customer:\n"""\n${String(idea).slice(0, 2000)}\n"""\n\n`
@@ -93,7 +107,7 @@ async function writeScript({ idea, scenes, seconds, language, aspect }) {
   let msg;
   try {
     msg = await anthropic().messages.create({
-      model: config.VIDEO_SCRIPT_MODEL,
+      model: config.VIDEO_SCRIPT_MODELS[tier] || config.VIDEO_SCRIPT_MODELS.economy,
       max_tokens: 4000,
       system: [{ type: 'text', text: SCRIPT_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: user }],
@@ -112,6 +126,7 @@ async function writeScript({ idea, scenes, seconds, language, aspect }) {
     .map((s) => ({ narration: String(s.narration || '').trim().slice(0, 600), visual: String(s.visual || '').trim().slice(0, 600) }))
     .filter((s) => s.narration || s.visual)
     .slice(0, config.VIDEO_MAX_IMAGES);
+  data.character = String(data.character || '').slice(0, 400);
   if (data.allowed && !data.scenes.length) throw new VideoAiError('AI_FAILED', 'empty script');
   return data;
 }
@@ -134,8 +149,9 @@ const IMAGE_SIZE = { '9:16': 'portrait_16_9', '16:9': 'landscape_16_9', '1:1': '
 const IMAGE_SUFFIX = '. High quality, detailed. No text, no letters, no logos, no watermarks. Fictional characters only.';
 
 /** Sahna rasmi: { buffer, ext } */
-async function makeImage({ prompt, aspect }) {
-  const res = await fetch(`https://fal.run/${config.VIDEO_IMAGE_MODEL}`, {
+async function makeImage({ prompt, aspect, tier }) {
+  const model = config.VIDEO_IMAGE_MODELS[tier] || config.VIDEO_IMAGE_MODELS.economy;
+  const res = await fetch(`https://fal.run/${model}`, {
     method: 'POST',
     headers: { Authorization: `Key ${config.FAL_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ prompt: String(prompt).slice(0, 1500) + IMAGE_SUFFIX, image_size: IMAGE_SIZE[aspect] || 'landscape_16_9', num_images: 1, enable_safety_checker: true }),
@@ -162,8 +178,12 @@ async function animate({ tier, imageBuffer, imageMime, prompt, aspect, seconds, 
     headers,
     body: JSON.stringify({
       prompt: (String(prompt).slice(0, 1200) || 'gentle natural motion') + '. Smooth, natural motion.',
+      // Kling versiyalari rasmni turli nom bilan qabul qiladi — ikkalasini yuboramiz
       image_url: `data:${imageMime};base64,${imageBuffer.toString('base64')}`,
-      duration: seconds > 5.5 ? '10' : '5',
+      start_image_url: `data:${imageMime};base64,${imageBuffer.toString('base64')}`,
+      negative_prompt: 'blur, distort, low quality, text, watermark',
+      generate_audio: false, // ovoz o'zimizniki — Kling ovozi uchun ortiqcha pul to'lamaymiz
+      duration: seconds > 7 ? '10' : '5', // 5–7 soniyalik sahna uchun 5 soniyalik klip yetadi (oxirgi kadr ushlanadi)
       aspect_ratio: aspect,
     }),
     signal: AbortSignal.timeout(120000),

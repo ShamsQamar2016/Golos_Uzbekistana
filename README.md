@@ -118,22 +118,27 @@ katalogdan mos ovoz topadi (`search_voices`), kerak bo'lsa savolni administrator
 
 ## Video yaratish (`/video`)
 
-Mijoz g'oyani yozadi (masalan, «3–5 yoshli bolalar uchun multfilm») yoki o'z ssenariysini beradi,
-sifatni tanlaydi va tayyor video oladi: rasmlar + diktor ovozi + subtitr.
+Mijoz hech qanday kalit yoki boshqa sayt bilan ishlamaydi: g'oyani yozadi (yoki tayyor g'oyani bosadi),
+sifat paketini tanlaydi, **ssenariyni bepul ko'radi** va «Tasdiqlash» bosadi. Barcha AI xizmatlar saytning
+o'z kalitlari bilan ishlaydi, mijoz balansidan yagona paket narxi yechiladi.
 
-| Sifat | Qanday yasaladi | Narx (standart) |
-|---|---|---|
-| Arzon (`economy`) | Rasmlardan jonli slayd (sekin kattalashish), saytning o'zida ffmpeg bilan | 5 sent / soniya |
-| O'rta (`standard`) | Har sahna AI video klip (fal.ai Kling standard), 720p | 25 sent / soniya |
-| Professional (`pro`) | AI video klip (Kling pro), 1080p | 60 sent / soniya |
+| Paket | Ssenariy | Rasm | Harakat | 15 / 30 / 60 s (standart) |
+|---|---|---|---|---|
+| Arzon | Claude Haiku 5.5 | FLUX schnell | jonli slayd (ffmpeg, bepul) | $0.75 / $1.00 / $1.75 |
+| O'rta | Claude Sonnet 5.5 | FLUX dev | Kling 2.1 standard | $1.75 / $3.00 / $5.50 |
+| Professional | Claude Opus 5.5 | FLUX 1.1 pro | Kling 2.6 pro (ovozsiz) | $2.50 / $4.50 / $8.50 |
 
-- O'z ssenariysi va o'z rasmlari — bepul. AI ssenariy (Claude) — 50 sent, AI rasm (FLUX) — har biri 10 sent.
-- Ovoz — tanlangan ovozning AI narxi bo'yicha; egasi 70% ulush oladi.
-- Pul oldindan ushlanadi; video tayyorlanmasa to'liq qaytadi. Tayyor bo'lganda adminga Telegram xabar keladi.
-- Kalitlar: `ANTHROPIC_API_KEY` (ssenariy), `FAL_KEY` (rasm va AI video). Kalitsiz — sinov rejimi
-  (namunaviy ssenariy, rangli fon, jonli slayd), lekin butun jarayon va to'lov ishlaydi.
-- ffmpeg `npm install` bilan o'zi o'rnatiladi (`ffmpeg-static`). Boshqasini ishlatish uchun: `FFMPEG_PATH`.
-- Admin: `/admin/videos`. Fayllar: `uploads/video/<id>/`.
+- Narx ichida: ssenariy, rasmlar, harakat, diktor ovozi (AI o'zi mos ovozni tanlaydi), fon musiqasi, subtitr.
+  Narxlar taxminiy AI xarajati + ~35–50% (qayta urinishlar, to'lov komissiyasi uchun).
+  `.env`: `VIDEO_ECONOMY_PRICES=75,100,175` va h.k. (sentda, 15/30/60 soniya).
+- O'z ssenariysi / o'z rasmi / ovozsiz — chegirma; taniqli (qimmat) ovoz — farqi qo'shiladi.
+- Ssenariy ko'rish bepul (kuniga `VIDEO_DRAFTS_PER_DAY` ta, «Boshqa variant» 3 marta), pul faqat tasdiqlanganda.
+  Video chiqmasa — pul to'liq qaytadi.
+- Modellarni `.env` orqali almashtirish mumkin: `VIDEO_SCRIPT_MODEL_*`, `VIDEO_IMAGE_MODEL_*`, `VIDEO_STANDARD_MODEL`, `VIDEO_PRO_MODEL`.
+- **Fon musiqasi:** `/admin/videos` da kayfiyat bo'yicha yuklanadi (faqat litsenziyasi toza: Pixabay Music,
+  YouTube Audio Library). Musiqa bo'lmasa video musiqasiz chiqadi.
+- **Namuna videolar:** `/admin/videos` da tayyor videoni «Namuna qilish» — u `/video` sahifasida shu paket kartasida ko'rinadi.
+- Kalitlar: `ANTHROPIC_API_KEY`, `FAL_KEY`. Kalitsiz — sinov rejimi (butun jarayon ishlaydi).
 
 ## Zaxira nusxalar
 

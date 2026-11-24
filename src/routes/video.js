@@ -15,59 +15,62 @@ const router = express.Router();
 const FLASH_BY_CODE = {
   IDEA_REQUIRED: 'video.err_idea',
   SCRIPT_REQUIRED: 'video.err_script',
-  INSUFFICIENT_FUNDS: 'flash.insufficient',
+  INSUFFICIENT_FUNDS: 'video.err_funds',
   AI_FAILED: 'video.err_ai',
   REFUSED: 'video.err_refused',
   BAD_STATE: 'video.err_state',
   BAD_IMAGE: 'video.err_image',
+  DRAFT_LIMIT: 'video.err_drafts',
+  REGEN_LIMIT: 'video.err_regen',
 };
 
-function prices() {
-  return {
-    script: config.VIDEO_SCRIPT_PRICE_CENTS,
-    image: config.VIDEO_IMAGE_PRICE_CENTS,
-    tiers: Object.fromEntries(video.TIERS.map((t) => [t, video.perSec(t)])),
-  };
-}
-
+// Bitta sahifa: g'oya + tayyor namunalar + sifat paketlari + "Video yaratish"
 router.get('/video', (req, res) => {
+  const tpl = req.query.tpl;
   res.render('video-home', {
     title: res.locals.t('video.title'),
-    prices: prices(),
+    prices: video.priceTable(),
     durations: video.DURATIONS,
+    scenesFor: video.SCENES_FOR,
+    voices: video.narratorVoices(),
+    samples: video.samples(),
+    form: { mode: req.query.mode === 'own' ? 'own' : 'ai', tier: video.TIERS.includes(req.query.tier) ? req.query.tier : 'standard', tpl },
+    demo: { claude: !ai.hasClaude(), fal: !ai.hasFal() },
     projects: req.user ? all('SELECT * FROM video_projects WHERE user_id = ? ORDER BY id DESC LIMIT 50', req.user.id) : [],
   });
 });
+router.get('/video/new', (req, res) => {
+  const q = new URLSearchParams(req.query).toString();
+  res.redirect('/video' + (q ? '?' + q : '') + '#create');
+});
 
-router.get('/video/new', requireUser, (req, res) => {
-  res.render('video-new', {
-    title: res.locals.t('video.new_title'),
-    prices: prices(),
-    voices: video.narratorVoices(),
-    durations: video.DURATIONS,
-    scenesFor: video.SCENES_FOR,
-    form: { mode: req.query.mode === 'own' ? 'own' : 'ai', tier: video.TIERS.includes(req.query.tier) ? req.query.tier : 'economy' },
-    demo: { claude: !ai.hasClaude(), fal: !ai.hasFal() },
-  });
+// Har sifat uchun namuna video (hamma ko'ra oladi)
+router.get('/video/sample/:tier', (req, res, next) => {
+  const p = video.samples()[req.params.tier];
+  if (!p) return next();
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.sendFile(path.join(video.dirOf(p.id), 'result.mp4'));
 });
 
 router.post('/video/new', requireUser, verifyCsrf, async (req, res, next) => {
   const b = req.body;
+  const back = '/video?mode=' + (b.mode === 'own' ? 'own' : 'ai') + '#create';
   if (b.agree !== '1') {
     res.flash('video.err_agree', 'err');
-    return res.redirect('/video/new?mode=' + (b.mode === 'own' ? 'own' : 'ai'));
+    return res.redirect(back);
   }
   try {
     const id = await video.create({
       userId: req.user.id, mode: b.mode, idea: b.idea, script: b.script, title: b.title, tier: b.tier,
-      aspect: b.aspect, duration: b.duration, language: b.language, voiceId: b.voice_id, subtitles: b.subtitles === '1',
+      aspect: b.aspect, duration: b.duration, language: b.language, voiceId: b.voice_id,
+      subtitles: b.subtitles === '1', music: b.music === '1',
     });
     res.redirect('/video/' + id);
   } catch (err) {
     if (!(err instanceof video.VideoError)) return next(err);
     if (err.projectId) return res.redirect('/video/' + err.projectId);
     res.flash(FLASH_BY_CODE[err.code] || 'error.server', 'err');
-    res.redirect('/video/new?mode=' + (b.mode === 'own' ? 'own' : 'ai'));
+    res.redirect(back);
   }
 });
 
@@ -86,11 +89,25 @@ router.get('/video/:id', requireUser, loadProject, (req, res) => {
     scenes: video.scenesOf(p),
     q: video.quote(p),
     voices: video.narratorVoices(),
-    prices: prices(),
+    prices: video.priceTable(),
     progress: p.progress ? JSON.parse(p.progress) : null,
     maxScenes: config.VIDEO_MAX_IMAGES,
     demo: { fal: !ai.hasFal() },
+    regenLeft: Math.max(0, config.VIDEO_MAX_REGEN - p.regen_count),
   });
+});
+
+// "Boshqa variant": ssenariyni qaytadan yozish (bepul)
+router.post('/video/:id/regen', requireUser, loadProject, verifyCsrf, async (req, res, next) => {
+  const p = req.project;
+  if (p.user_id !== req.user.id) return next('route');
+  try {
+    await video.regenerate(p);
+  } catch (err) {
+    if (!(err instanceof video.VideoError)) return next(err);
+    res.flash(FLASH_BY_CODE[err.code] || 'error.server', 'err');
+  }
+  res.redirect('/video/' + p.id);
 });
 
 // Sahnalar uchun o'z rasmlari (JPG/PNG/WEBP, 10 MB gacha)
@@ -128,13 +145,14 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
   const edited = [];
   for (let i = 0; i < n; i++) {
     if (b['del_' + i] === '1') continue;
+    if (b['narration_' + i] === undefined && b['visual_' + i] === undefined && !files['img_' + i]) continue;
     edited.push({
       index: i, narration: b['narration_' + i], visual: b['visual_' + i],
       image: files['img_' + i], removeImage: b['noimg_' + i] === '1',
     });
   }
   try {
-    video.saveScenes(p, edited, { tier: b.tier, voiceId: b.voice_id, subtitles: b.subtitles === '1' });
+    video.saveScenes(p, n ? edited : null, { tier: b.tier, voiceId: b.voice_id, subtitles: b.subtitles === '1', music: b.music === '1' });
     if (req.badImage) {
       res.flash('video.err_image', 'err');
       return res.redirect('/video/' + p.id);

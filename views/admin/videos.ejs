@@ -1,6 +1,26 @@
 <%- include('../partials/header') %>
 <%- include('_nav') %>
 <h1>🎥 <%= t('video.admin_title') %></h1>
+<div class="card" id="music">
+  <h2 class="h3">🎵 <%= t('video.music_title') %></h2>
+  <p class="muted small"><%= t('video.music_hint') %></p>
+  <div class="grid-cards">
+  <% moods.forEach(function (m) { %>
+    <div class="card">
+      <b><%= t('video.mood.' + m) %></b> <span class="muted small">(<%= music[m].length %>)</span>
+      <ul class="small"><% music[m].forEach(function (f) { %>
+        <li><%= f %> <form method="post" action="/admin/music/<%= m %>/delete" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="name" value="<%= f %>"><button class="link-btn">✕</button></form></li>
+      <% }) %></ul>
+      <form method="post" action="/admin/music/<%= m %>" enctype="multipart/form-data" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="file" name="files" accept=".mp3,.m4a,.ogg,.wav" multiple required>
+        <button class="btn btn-sm">⬆ <%= t('video.music_upload') %></button>
+      </form>
+    </div>
+  <% }) %>
+  </div>
+</div>
+<br>
 <% if (!items.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
 <% if (items.length) { %>
 <div class="table-wrap"><table>
@@ -15,8 +35,12 @@
       <td><%= p.user_name %><div class="muted small"><%= p.user_email %></div></td>
       <td><%= t('video.tier.' + p.tier) %></td>
       <td><span class="status status-v-<%= p.status %>"><%= t('video.status.' + p.status) %></span></td>
-      <td><%= money(p.script_cents + p.render_cents + p.voice_cents) %></td>
-      <td><a class="btn btn-sm btn-ghost" href="/video/<%= p.id %>">→</a></td>
+      <td><%= money(p.script_cents + p.render_cents) %></td>
+      <td><a class="btn btn-sm btn-ghost" href="/video/<%= p.id %>">→</a>
+        <% if (p.status === 'done') { %>
+          <% if (samples[p.tier] && samples[p.tier].id === p.id) { %><span class="tag tag-ai">⭐ <%= t('video.is_sample') %></span><% } else { %>
+          <form method="post" action="/admin/videos/<%= p.id %>/sample"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small">⭐ <%= t('video.make_sample') %></button></form><% } %>
+        <% } %></td>
     </tr>
   <% }) %>
   </tbody>

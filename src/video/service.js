@@ -1,13 +1,13 @@
 /**
- * Video yaratish: loyiha -> ssenariy -> rasmlar -> ovoz -> video.
+ * Video yaratish: g'oya -> ssenariy (bepul ko'rib chiqish) -> tasdiqlash (paket narxi) -> tayyor video.
  *
- * Sifat darajalari:
- *   economy  — rasmlardan jonli slayd (sekin kattalashish), saytning o'zida yig'iladi
- *   standard — har bir sahna AI video klip (fal.ai Kling standard), 720p
- *   pro      — AI video klip (Kling pro), 1080p
+ * Sifat paketlari (narx ichida hammasi: AI ssenariy, rasmlar, harakat, ovoz, musiqa):
+ *   economy  — Claude Haiku ssenariy, FLUX schnell rasmlar, jonli slayd (saytning o'zida)
+ *   standard — Claude Sonnet ssenariy, FLUX dev rasmlar, Kling standard AI harakat (720p)
+ *   pro      — Claude Opus ssenariy, FLUX pro rasmlar, Kling pro AI harakat (1080p)
  *
- * Pul: o'z ssenariysi va o'z rasmlari bepul. AI ssenariy — loyiha yaratilganda yechiladi.
- * Rasm (AI), ovoz va video — "Videoni yaratish" bosilganda yechiladi; xato bo'lsa to'liq qaytadi.
+ * Mijoz hech qanday kalit olmaydi: barcha AI xizmatlar saytning kalitlari bilan ishlaydi.
+ * Pul faqat "Tasdiqlash" bosilganda yechiladi; video chiqmasa — to'liq qaytadi.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,14 +19,18 @@ const ai = require('./ai');
 const ff = require('./ffmpeg');
 
 const VIDEO_DIR = path.join(config.UPLOAD_DIR, 'video');
+const MUSIC_DIR = path.join(config.UPLOAD_DIR, 'music');
 fs.mkdirSync(VIDEO_DIR, { recursive: true });
 
 const TIERS = ['economy', 'standard', 'pro'];
 const ASPECTS = ['9:16', '16:9', '1:1'];
 const DURATIONS = [15, 30, 60];
 const LANGS = ['uz', 'uz-cyrl', 'ru'];
-const SCENES_FOR = { 15: 3, 30: 5, 60: 8 };
+const MOODS = ['kids', 'happy', 'calm', 'epic', 'corporate'];
+// AI klip 5 soniyalik bo'lgani uchun sahna ham ~5 soniya
+const SCENES_FOR = { 15: 3, 30: 6, 60: 12 };
 const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
+const MUSIC_EXT = ['.mp3', '.m4a', '.ogg', '.wav'];
 
 class VideoError extends Error {
   constructor(code, status = 400, detail) {
@@ -36,16 +40,19 @@ class VideoError extends Error {
   }
 }
 
-const perSec = (tier) => ({
-  economy: config.VIDEO_ECONOMY_CENTS_PER_SEC,
-  standard: config.VIDEO_STANDARD_CENTS_PER_SEC,
-  pro: config.VIDEO_PRO_CENTS_PER_SEC,
-}[tier]);
+/** Paket narxi (sentda). */
+function packagePrice(tier, duration) {
+  const list = config.VIDEO_PRICES[tier] || config.VIDEO_PRICES.economy;
+  return list[Math.max(0, DURATIONS.indexOf(Number(duration)))];
+}
+function priceTable() {
+  return Object.fromEntries(TIERS.map((t) => [t, Object.fromEntries(DURATIONS.map((d) => [d, packagePrice(t, d)]))]));
+}
 
 /** Ovozlashtirish uchun yaroqli ovozlar: AI ruxsati bor, bola va afsonaviy ovozlar emas. */
 function narratorVoices() {
   return all(
-    `SELECT v.id, v.title, v.gender, v.ai_price_cents FROM voices v JOIN users u ON u.id = v.owner_id
+    `SELECT v.id, v.title, v.gender, v.age_group, v.ai_price_cents FROM voices v JOIN users u ON u.id = v.owner_id
      WHERE v.status = 'approved' AND v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0
        AND v.category != 'legend' AND u.is_blocked = 0 ORDER BY v.category = 'famous' DESC, v.title`,
   );
@@ -54,6 +61,13 @@ function narrator(voiceId) {
   if (!voiceId) return null;
   const v = tts.aiVoice(voiceId);
   return v && v.category !== 'legend' ? v : null;
+}
+/** AI tavsiyasi bo'yicha ovoz tanlash: jinsi va yoshi mos keladigan, eng arzon oddiy ovozni oldin. */
+function autoVoice(want) {
+  const list = narratorVoices().sort((a, b) => a.ai_price_cents - b.ai_price_cents);
+  if (!list.length) return null;
+  const g = want && want.gender; const a = want && want.age;
+  return (list.find((v) => v.gender === g && v.age_group === a) || list.find((v) => v.gender === g) || list[0]).id;
 }
 
 function dirOf(id) {
@@ -64,21 +78,25 @@ function scenesOf(p) {
   try { return JSON.parse(p.scenes || '[]'); } catch { return []; }
 }
 
-/** Narx tafsiloti (sentda). Ssenariy puli loyiha yaratilganda yechilgan bo'ladi. */
+const stdVoicePrice = (chars) => (chars ? Math.max(config.AI_MIN_CHARGE_CENTS, Math.ceil((chars * config.AI_PRICE_CENTS_PER_1K) / 1000)) : 0);
+
+/**
+ * Yakuniy narx. Paketga oddiy ovoz kiradi; qimmatroq (taniqli) ovoz tanlansa — farqi qo'shiladi.
+ * O'z ssenariysi, o'z rasmi yoki ovozsiz video — chegirma.
+ */
 function quote(p) {
   const scenes = scenesOf(p);
-  const aiImages = scenes.filter((s) => !s.image).length;
+  const ownImages = scenes.filter((s) => s.image).length;
   const chars = scenes.reduce((n, s) => n + String(s.narration || '').length, 0);
   const voice = narrator(p.voice_id);
+  const base = packagePrice(p.tier, p.duration_s);
   const voiceCents = voice && chars ? tts.priceFor(voice, chars) : 0;
-  const imageCents = aiImages * config.VIDEO_IMAGE_PRICE_CENTS;
-  const renderCents = perSec(p.tier) * p.duration_s;
-  return {
-    aiImages, chars, voice, voiceCents, imageCents, renderCents,
-    script: p.script_cents,
-    toPay: voiceCents + imageCents + renderCents,
-    total: p.script_cents + voiceCents + imageCents + renderCents,
-  };
+  const voiceExtra = voice ? Math.max(0, voiceCents - stdVoicePrice(chars)) : 0;
+  const discount = (p.own_script ? config.VIDEO_OWN_SCRIPT_DISCOUNT[p.tier] : 0)
+    + ownImages * config.VIDEO_OWN_IMAGE_DISCOUNT[p.tier]
+    + (voice ? 0 : stdVoicePrice(chars));
+  const total = Math.max(Math.ceil(base * 0.5), base - discount) + voiceExtra;
+  return { base, discount: base + voiceExtra - total, voiceExtra, voice, voiceCents, chars, ownImages, total };
 }
 
 function parseOwnScript(text) {
@@ -92,18 +110,24 @@ function pick(list, value, def) {
   return list.includes(value) ? value : def;
 }
 
+/** Ssenariy yozish (yangi loyiha yoki "Boshqa variant"). Rad etilsa — VideoError('REFUSED'). */
+async function aiScript(p, idea) {
+  const data = await ai.writeScript({
+    idea, scenes: SCENES_FOR[p.duration_s], seconds: p.duration_s, language: p.language, aspect: p.aspect, tier: p.tier,
+  }).catch((err) => { throw new VideoError('AI_FAILED', 502, err.message); });
+  return data;
+}
+
 /**
- * Yangi loyiha. mode: 'ai' (g'oyadan AI ssenariy, pulli) yoki 'own' (o'z ssenariysi, bepul).
- * Qaytaradi: loyiha id.
+ * Yangi loyiha. Pul yechilmaydi: mijoz avval ssenariyni ko'radi, so'ng tasdiqlaydi.
+ * voiceId: 'auto' (AI tanlaydi), '' (ovozsiz) yoki ovoz id.
  */
-async function create({ userId, mode, idea, script, title, tier, aspect, duration, language, voiceId, subtitles }) {
+async function create({ userId, mode, idea, script, title, tier, aspect, duration, language, voiceId, subtitles, music }) {
   const p = {
     tier: pick(TIERS, tier, 'economy'),
     aspect: pick(ASPECTS, aspect, '9:16'),
     duration_s: pick(DURATIONS, Number(duration), 30),
     language: pick(LANGS, language, 'uz'),
-    voice_id: narrator(voiceId) ? Number(voiceId) : null,
-    subtitles: subtitles ? 1 : 0,
   };
   const own = mode === 'own';
   const ideaText = String(idea || '').trim().slice(0, 2000);
@@ -114,99 +138,139 @@ async function create({ userId, mode, idea, script, title, tier, aspect, duratio
   } else if (ideaText.length < 10) {
     throw new VideoError('IDEA_REQUIRED');
   }
-  const scriptCents = own ? 0 : config.VIDEO_SCRIPT_PRICE_CENTS;
-  const name = String(title || '').trim().slice(0, 120) || (own ? scenes[0].narration : ideaText).slice(0, 60);
+  // Bepul qoralama: kuniga cheklangan va balansda kamida paket narxining yarmi bo'lishi kerak (suiiste'moldan himoya)
+  const today = get("SELECT COUNT(*) AS n FROM video_projects WHERE user_id = ? AND created_at > datetime('now', '-1 day')", userId).n;
+  if (today >= config.VIDEO_DRAFTS_PER_DAY) throw new VideoError('DRAFT_LIMIT', 429);
+  const bal = get('SELECT balance_cents FROM users WHERE id = ?', userId).balance_cents;
+  if (bal < Math.ceil(packagePrice(p.tier, p.duration_s) * 0.5)) throw new VideoError('INSUFFICIENT_FUNDS', 402);
 
-  const id = tx(() => {
-    const r = run(
-      `INSERT INTO video_projects (user_id, title, idea, own_script, scenes, tier, aspect, duration_s, language, voice_id, subtitles, status, script_cents)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      userId, name, ideaText || null, own ? 1 : 0, JSON.stringify(scenes), p.tier, p.aspect, p.duration_s, p.language,
-      p.voice_id, p.subtitles, own ? 'script_ready' : 'draft', scriptCents,
-    );
-    const newId = Number(r.lastInsertRowid);
-    if (scriptCents > 0) {
-      try {
-        changeBalance(userId, -scriptCents, 'video', `Video #${newId} — AI ssenariy`);
-      } catch (err) {
-        if (err.code === 'INSUFFICIENT_FUNDS') throw new VideoError('INSUFFICIENT_FUNDS', 402);
-        throw err;
-      }
-    }
-    return newId;
-  });
+  const auto = voiceId === 'auto' || voiceId === undefined;
+  const voice = auto ? null : narrator(voiceId) ? Number(voiceId) : null;
+  const name = String(title || '').trim().slice(0, 120) || (own ? scenes[0].narration : ideaText).slice(0, 60);
+  const r = run(
+    `INSERT INTO video_projects (user_id, title, idea, own_script, scenes, tier, aspect, duration_s, language, voice_id, subtitles, music, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    userId, name, ideaText || null, own ? 1 : 0, JSON.stringify(scenes), p.tier, p.aspect, p.duration_s, p.language,
+    own && auto ? autoVoice(null) : voice, subtitles ? 1 : 0, music ? 1 : 0, own ? 'script_ready' : 'draft',
+  );
+  const id = Number(r.lastInsertRowid);
   fs.mkdirSync(dirOf(id), { recursive: true });
   if (own) return id;
 
-  // AI ssenariy: hozir yoziladi (bir necha soniya). Xato yoki rad etilsa — pul qaytadi.
   let data;
   try {
-    data = await ai.writeScript({ idea: ideaText, scenes: SCENES_FOR[p.duration_s], seconds: p.duration_s, language: p.language, aspect: p.aspect });
+    data = await aiScript(p, ideaText);
   } catch (err) {
     console.error(`Video #${id} script failed:`, err.message);
-    failAndRefund(id, 'script: ' + err.message, scriptCents);
+    markFailed(id, 'script: ' + err.message);
     throw new VideoError('AI_FAILED', 502);
   }
   if (!data.allowed) {
-    failAndRefund(id, 'refused: ' + data.reason, scriptCents);
+    markFailed(id, 'refused: ' + data.reason);
     const e = new VideoError('REFUSED', 400, data.reason);
     e.projectId = id; // sabab loyiha sahifasida ko'rsatiladi
     throw e;
   }
-  run("UPDATE video_projects SET scenes = ?, title = ?, status = 'script_ready' WHERE id = ?",
-    JSON.stringify(data.scenes), String(title || '').trim() ? name : (data.title || name).slice(0, 120), id);
+  run("UPDATE video_projects SET scenes = ?, title = ?, character = ?, mood = ?, voice_id = ?, status = 'script_ready' WHERE id = ?",
+    JSON.stringify(data.scenes), String(title || '').trim() ? name : (data.title || name).slice(0, 120),
+    data.character || null, pick(MOODS, data.mood, 'happy'), auto ? autoVoice(data.narrator) : voice, id);
   return id;
+}
+
+/** "Boshqa variant": AI ssenariyni qaytadan yozadi (bepul, cheklangan marta). */
+async function regenerate(project) {
+  if (project.status !== 'script_ready' || project.own_script || !project.idea) throw new VideoError('BAD_STATE');
+  if (project.regen_count >= config.VIDEO_MAX_REGEN) throw new VideoError('REGEN_LIMIT', 429);
+  run('UPDATE video_projects SET regen_count = regen_count + 1 WHERE id = ?', project.id);
+  const data = await aiScript(project, project.idea);
+  if (!data.allowed) throw new VideoError('REFUSED', 400, data.reason);
+  run('UPDATE video_projects SET scenes = ?, character = ?, mood = ? WHERE id = ?',
+    JSON.stringify(data.scenes), data.character || null, pick(MOODS, data.mood, project.mood || 'happy'), project.id);
+}
+
+function markFailed(id, error) {
+  run("UPDATE video_projects SET status = 'failed', error = ?, finished_at = datetime('now') WHERE id = ?", String(error).slice(0, 500), id);
 }
 
 function failAndRefund(id, error, cents) {
   tx(() => {
-    run("UPDATE video_projects SET status = 'failed', error = ?, finished_at = datetime('now') WHERE id = ?", String(error).slice(0, 500), id);
+    markFailed(id, error);
     const p = get('SELECT user_id FROM video_projects WHERE id = ?', id);
     if (cents > 0) changeBalance(p.user_id, cents, 'video_refund', `Video #${id}`);
   });
 }
 
-/** Foydalanuvchi sahnalarni tahrirladi (matn, rasm tavsifi, o'z rasmi). */
+/** Foydalanuvchi sahnalarni tahrirladi (matn, rasm tavsifi, o'z rasmi) yoki sozlamalarni o'zgartirdi. */
 function saveScenes(project, edited, opts = {}) {
   if (project.status !== 'script_ready') throw new VideoError('BAD_STATE');
   const old = scenesOf(project);
-  const scenes = edited.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => {
-    const prev = old[s.index !== undefined ? s.index : i] || {};
-    const image = s.image !== undefined ? s.image : s.removeImage ? null : prev.image || null;
-    return { narration: String(s.narration || '').trim().slice(0, 600), visual: String(s.visual || '').trim().slice(0, 600), image };
-  }).filter((s) => s.narration || s.visual || s.image);
-  if (!scenes.length) throw new VideoError('SCRIPT_REQUIRED');
-  // O'chirilgan sahnalarning rasmlarini tozalaymiz
-  const keep = new Set(scenes.map((s) => s.image).filter(Boolean));
-  for (const s of old) if (s.image && !keep.has(s.image)) fs.rm(path.join(dirOf(project.id), s.image), { force: true }, () => {});
+  let scenes = old;
+  if (edited) {
+    scenes = edited.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => {
+      const prev = old[s.index !== undefined ? s.index : i] || {};
+      const image = s.image !== undefined ? s.image : s.removeImage ? null : prev.image || null;
+      return { narration: String(s.narration || '').trim().slice(0, 600), visual: String(s.visual || '').trim().slice(0, 600), image };
+    }).filter((s) => s.narration || s.visual || s.image);
+    if (!scenes.length) throw new VideoError('SCRIPT_REQUIRED');
+    // O'chirilgan sahnalarning rasmlarini tozalaymiz
+    const keep = new Set(scenes.map((s) => s.image).filter(Boolean));
+    for (const s of old) if (s.image && !keep.has(s.image)) fs.rm(path.join(dirOf(project.id), s.image), { force: true }, () => {});
+  }
   const fields = { scenes: JSON.stringify(scenes) };
   if (opts.tier) fields.tier = pick(TIERS, opts.tier, project.tier);
   if (opts.voiceId !== undefined) fields.voice_id = narrator(opts.voiceId) ? Number(opts.voiceId) : null;
   if (opts.subtitles !== undefined) fields.subtitles = opts.subtitles ? 1 : 0;
+  if (opts.music !== undefined) fields.music = opts.music ? 1 : 0;
   const sets = Object.keys(fields).map((k) => `${k} = ?`).join(', ');
   run(`UPDATE video_projects SET ${sets} WHERE id = ?`, ...Object.values(fields), project.id);
 }
 
-/** "Videoni yaratish": pulni ushlab, navbatga qo'yadi. */
+/** "Tasdiqlash": paket narxini yechib, navbatga qo'yadi. */
 function startRender(projectId, userId) {
   tx(() => {
     const p = get('SELECT * FROM video_projects WHERE id = ? AND user_id = ?', Number(projectId), userId);
     if (!p || p.status !== 'script_ready') throw new VideoError('BAD_STATE');
-    const q = quote(p);
     if (!scenesOf(p).length) throw new VideoError('SCRIPT_REQUIRED');
-    const charge = q.imageCents + q.renderCents + q.voiceCents;
-    if (charge > 0) {
-      try {
-        changeBalance(userId, -charge, 'video', `Video #${p.id} — ${p.tier}`);
-      } catch (err) {
-        if (err.code === 'INSUFFICIENT_FUNDS') throw new VideoError('INSUFFICIENT_FUNDS', 402);
-        throw err;
-      }
+    const q = quote(p);
+    try {
+      changeBalance(userId, -q.total, 'video', `Video #${p.id} — ${p.tier}, ${p.duration_s}s`);
+    } catch (err) {
+      if (err.code === 'INSUFFICIENT_FUNDS') throw new VideoError('INSUFFICIENT_FUNDS', 402);
+      throw err;
     }
+    // render_cents — mijoz to'lagani (xato bo'lsa shu qaytadi); voice_cents — ovoz egasi ulushini hisoblash uchun
     run("UPDATE video_projects SET status = 'queued', progress = NULL, error = NULL, render_cents = ?, voice_cents = ? WHERE id = ?",
-      q.imageCents + q.renderCents, q.voiceCents, p.id);
+      q.total, q.voiceCents, p.id);
   });
   kick();
+}
+
+/** Fon musiqasi: uploads/music/<kayfiyat>/ dan tasodifiy fayl (bo'lmasa — istalgan papkadan). */
+function musicFiles(mood) {
+  const list = (dir) => {
+    try { return fs.readdirSync(dir).filter((f) => MUSIC_EXT.includes(path.extname(f).toLowerCase())).map((f) => path.join(dir, f)); } catch { return []; }
+  };
+  if (mood) return list(path.join(MUSIC_DIR, mood));
+  return MOODS.flatMap((m) => list(path.join(MUSIC_DIR, m)));
+}
+function pickMusic(mood) {
+  const files = musicFiles(mood).length ? musicFiles(mood) : musicFiles(null);
+  return files.length ? files[Math.floor(Math.random() * files.length)] : null;
+}
+
+/** Har sifat uchun namuna video (admin tanlaydi). */
+function samples() {
+  const out = {};
+  for (const t of TIERS) {
+    const row = get('SELECT value FROM settings WHERE key = ?', 'video_sample_' + t);
+    const p = row && get("SELECT id, aspect FROM video_projects WHERE id = ? AND status = 'done'", Number(row.value));
+    if (p) out[t] = p;
+  }
+  return out;
+}
+function setSample(tier, projectId) {
+  if (!TIERS.includes(tier)) return;
+  run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'video_sample_' + tier, String(Number(projectId)));
 }
 
 /* ---------------- Navbat (bir vaqtda bitta video) ---------------- */
@@ -258,7 +322,8 @@ async function render(id) {
       const existing = fs.readdirSync(cwd).find((f) => f.startsWith(`ai_${i}.`));
       if (existing) { s.file = existing; continue; } // qayta ishga tushganda tayyor rasm qayta chizilmaydi
       if (ai.hasFal()) {
-        const img = await ai.makeImage({ prompt: s.visual || s.narration, aspect: p.aspect });
+        const prompt = [p.character, s.visual || s.narration].filter(Boolean).join('. ');
+        const img = await ai.makeImage({ prompt, aspect: p.aspect, tier: p.tier });
         s.file = `ai_${i}${img.ext}`;
         fs.writeFileSync(path.join(cwd, s.file), img.buffer);
       } else {
@@ -326,7 +391,9 @@ async function render(id) {
       assFile = 'subs.ass';
       ff.writeAss(path.join(cwd, assFile), scenes, wh);
     }
-    await ff.assemble({ cwd, videoParts: scenes.map((s) => s.part), audioParts: scenes.map((s) => s.audio), assFile, out: 'result.mp4' });
+    const music = p.music ? pickMusic(p.mood) : null;
+    const total = scenes.reduce((n, s) => n + s.seconds, 0);
+    await ff.assemble({ cwd, videoParts: scenes.map((s) => s.part), audioParts: scenes.map((s) => s.audio), assFile, music, total, out: 'result.mp4' });
 
     // Oraliq fayllarni tozalash (rasmlar va AI klipler qoladi — qayta tayyorlash kerak bo'lsa)
     for (const f of fs.readdirSync(cwd)) {
@@ -345,7 +412,7 @@ async function render(id) {
     require('../telegram').notifyAdmin(`🎥 Video #${id} tayyor (${p.tier}, ${p.duration_s}s): ${p.title}\n${config.PUBLIC_URL || ''}/admin/videos`);
   } catch (err) {
     console.error(`Video #${id} render failed:`, err.message);
-    failAndRefund(id, err.message, p.render_cents + p.voice_cents);
+    failAndRefund(id, err.message, p.render_cents);
     require('../telegram').notifyAdmin(`⚠️ Video #${id} xato bilan tugadi, pul qaytarildi: ${String(err.message).slice(0, 300)}`);
   }
 }
@@ -362,6 +429,7 @@ function isImageName(name) {
 }
 
 module.exports = {
-  TIERS, ASPECTS, DURATIONS, LANGS, SCENES_FOR, VIDEO_DIR, VideoError,
-  create, saveScenes, startRender, quote, scenesOf, narratorVoices, perSec, resume, kick, forUser, dirOf, isImageName,
+  TIERS, ASPECTS, DURATIONS, LANGS, MOODS, SCENES_FOR, VIDEO_DIR, MUSIC_DIR, MUSIC_EXT, VideoError,
+  create, regenerate, saveScenes, startRender, quote, scenesOf, narratorVoices, packagePrice, priceTable,
+  resume, kick, forUser, dirOf, isImageName, musicFiles, samples, setSample,
 };

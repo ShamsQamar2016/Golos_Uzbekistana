@@ -13,9 +13,9 @@
       <video controls playsinline src="/video/<%= p.id %>/file" class="video-<%= p.aspect.replace(':', 'x') %>"></video>
       <div class="actions">
         <a class="btn" href="/video/<%= p.id %>/file?download=1">⬇ <%= t('order.download') %></a>
-        <a class="btn btn-ghost" href="/video/new">+ <%= t('video.new_title') %></a>
+        <a class="btn btn-ghost" href="/video#create">+ <%= t('video.new_title') %></a>
       </div>
-      <p class="muted small"><%= t('video.paid') %>: <b><%= money(p.script_cents + p.render_cents + p.voice_cents) %></b> · <%= dt(p.finished_at) %></p>
+      <p class="muted small"><%= t('video.paid') %>: <b><%= money(p.render_cents) %></b> · <%= dt(p.finished_at) %></p>
     </div>
   <% } else if (p.status === 'queued' || p.status === 'rendering') { %>
     <div class="card video-wait" id="video-wait" data-refresh="5">
@@ -28,73 +28,86 @@
     <div class="card">
       <p class="flash flash-err"><%= String(p.error || '').indexOf('refused') === 0 ? t('video.err_refused') : t('video.failed_text') %></p>
       <% if (String(p.error || '').indexOf('refused: ') === 0 && p.error.length > 9) { %><p class="small"><%= p.error.slice(9) %></p><% } %>
-      <a class="btn" href="/video/new"><%= t('video.try_again') %></a>
+      <a class="btn" href="/video#create"><%= t('video.try_again') %></a>
     </div>
   <% } %>
 
   <% if (p.status === 'script_ready') { %>
   <% if (p.user_id === user.id) { %>
+  <div class="card preview">
+    <h2 class="h3">📜 <%= t('video.preview_title') %></h2>
+    <ol class="scene-preview">
+      <% scenes.forEach(function (s) { %>
+        <li><% if (s.image) { %><img src="/video/<%= p.id %>/img/<%= s.image %>" alt=""><% } %><span><%= s.narration %></span></li>
+      <% }) %>
+    </ol>
+    <p class="muted small">🎙 <%= q.voice ? q.voice.title : t('video.no_voice') %> · <%= p.subtitles ? t('video.f_subtitles') : '' %><%= p.music ? ' · 🎵 ' + t('video.mood.' + (p.mood || 'happy')) : '' %></p>
+    <% if (!p.own_script && regenLeft > 0) { %>
+      <form method="post" action="/video/<%= p.id %>/regen" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm btn-ghost" data-busy="<%= t('video.busy_script') %>">🔄 <%= t('video.regen') %> <span class="muted">(<%= regenLeft %>)</span></button>
+      </form>
+    <% } %>
+  </div>
+
   <form method="post" action="/video/<%= p.id %>" enctype="multipart/form-data" class="form" id="scenes">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <input type="hidden" name="count" value="<%= Math.min(scenes.length + 1, maxScenes) %>">
-    <p class="note small">✏️ <%= t('video.edit_hint') %></p>
-    <% var rows = scenes.slice(); if (rows.length < maxScenes) rows.push({ narration: '', visual: '', image: null, blank: true }); %>
-    <% rows.forEach(function (s, i) { %>
-      <fieldset class="card scene <%= s.blank ? 'scene-new' : '' %>">
-        <legend><%= s.blank ? '+ ' + t('video.add_scene') : t('video.scene') + ' ' + (i + 1) %></legend>
-        <div class="scene-grid">
-          <div class="scene-img">
-            <% if (s.image) { %>
-              <img src="/video/<%= p.id %>/img/<%= s.image %>" alt="">
-              <label class="check small"><input type="checkbox" name="noimg_<%= i %>" value="1"> <span><%= t('video.remove_img') %></span></label>
-            <% } else { %>
-              <div class="scene-ph"><%= t('video.ai_image') %><br><small>(<%= money(prices.image) %>)</small></div>
-            <% } %>
-            <label class="small"><%= t('video.own_image') %><input type="file" name="img_<%= i %>" accept="image/jpeg,image/png,image/webp"></label>
-          </div>
-          <div class="scene-text">
-            <label><%= t('video.f_narration') %><textarea name="narration_<%= i %>" rows="3" maxlength="600"><%= s.narration %></textarea></label>
-            <label><%= t('video.f_visual') %> <span class="muted small">(<%= t('video.visual_hint') %>)</span><textarea name="visual_<%= i %>" rows="2" maxlength="600"><%= s.visual %></textarea></label>
-            <% if (!s.blank) { %><label class="check small"><input type="checkbox" name="del_<%= i %>" value="1"> <span>🗑 <%= t('video.del_scene') %></span></label><% } %>
-          </div>
-        </div>
-      </fieldset>
-    <% }) %>
+    <div class="card confirm-box">
+      <div>
+        <div class="muted small"><%= t('video.tier.' + p.tier) %> · <%= p.duration_s %> <%= t('video.sec') %> · <%= p.aspect %></div>
+        <div class="price-big"><b><%= money(q.total) %></b></div>
+        <% if (q.discount > 0) { %><div class="small" style="color:var(--green)"><%= t('video.discount', { sum: money(q.discount) }) %></div><% } %>
+        <% if (q.voiceExtra > 0) { %><div class="small muted"><%= t('video.voice_extra', { sum: money(q.voiceExtra) }) %></div><% } %>
+        <div class="muted small"><%= t('dash.balance') %>: <b><%= money(user.balance_cents) %></b></div>
+      </div>
+      <button class="btn btn-lg" name="action" value="render" data-busy="<%= t('tts.busy') %>">✅ <%= t('video.confirm') %></button>
+    </div>
+    <% if (user.balance_cents < q.total) { %><p class="flash flash-err small"><%= t('video.err_funds') %></p><% } %>
+    <% if (p.tier !== 'economy' && demo.fal) { %><p class="note small">🧪 <%= t('video.demo_fal') %></p><% } %>
 
-    <fieldset class="card">
-      <legend><%= t('video.step_quality') %></legend>
+    <details class="card advanced">
+      <summary>✏️ <%= t('video.edit_open') %> <span class="muted small">— <%= t('video.edit_open_hint') %></span></summary>
+      <input type="hidden" name="count" value="<%= Math.min(scenes.length + 1, maxScenes) %>">
+      <% var rows = scenes.slice(); if (rows.length < maxScenes) rows.push({ narration: '', visual: '', image: null, blank: true }); %>
+      <% rows.forEach(function (s, i) { %>
+        <fieldset class="scene <%= s.blank ? 'scene-new' : '' %>">
+          <legend><%= s.blank ? '+ ' + t('video.add_scene') : t('video.scene') + ' ' + (i + 1) %></legend>
+          <div class="scene-grid">
+            <div class="scene-img">
+              <% if (s.image) { %>
+                <img src="/video/<%= p.id %>/img/<%= s.image %>" alt="">
+                <label class="check small"><input type="checkbox" name="noimg_<%= i %>" value="1"> <span><%= t('video.remove_img') %></span></label>
+              <% } else { %>
+                <div class="scene-ph"><%= t('video.ai_image') %></div>
+              <% } %>
+              <label class="small"><%= t('video.own_image') %><input type="file" name="img_<%= i %>" accept="image/jpeg,image/png,image/webp"></label>
+            </div>
+            <div class="scene-text">
+              <label><%= t('video.f_narration') %><textarea name="narration_<%= i %>" rows="3" maxlength="600"><%= s.narration %></textarea></label>
+              <label><%= t('video.f_visual') %> <span class="muted small">(<%= t('video.visual_hint') %>)</span><textarea name="visual_<%= i %>" rows="2" maxlength="600"><%= s.visual %></textarea></label>
+              <% if (!s.blank) { %><label class="check small"><input type="checkbox" name="del_<%= i %>" value="1"> <span>🗑 <%= t('video.del_scene') %></span></label><% } %>
+            </div>
+          </div>
+        </fieldset>
+      <% }) %>
+      <h3 class="h3"><%= t('video.step_quality') %></h3>
       <div class="tier-choice">
         <% ['economy', 'standard', 'pro'].forEach(function (tier) { %>
           <label class="tier-opt"><input type="radio" name="tier" value="<%= tier %>" <%= p.tier === tier ? 'checked' : '' %>>
-            <span><b><%= t('video.tier.' + tier) %></b><small><b><%= money(prices.tiers[tier] * p.duration_s) %></b> / <%= p.duration_s %> <%= t('video.sec') %></small></span></label>
+            <span><b><%= t('video.tier.' + tier) %></b><small><b><%= money(prices[tier][p.duration_s]) %></b> / <%= p.duration_s %> <%= t('video.sec') %></small></span></label>
         <% }) %>
       </div>
       <div class="row-3">
         <label><%= t('video.f_voice') %>
           <select name="voice_id">
             <option value=""><%= t('video.no_voice') %></option>
-            <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= p.voice_id === v.id ? 'selected' : '' %>><%= v.title %> · <%= money(v.ai_price_cents) %> / 1000</option><% }) %>
+            <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= p.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
           </select></label>
       </div>
       <label class="check"><input type="checkbox" name="subtitles" value="1" <%= p.subtitles ? 'checked' : '' %>> <span><%= t('video.f_subtitles') %></span></label>
-    </fieldset>
-
-    <div class="card video-bill">
-      <h3><%= t('video.bill_title') %></h3>
-      <table class="bill">
-        <% if (p.script_cents) { %><tr><td><%= t('video.bill_script') %> <span class="muted small">(<%= t('video.bill_paid') %>)</span></td><td><%= money(p.script_cents) %></td></tr><% } %>
-        <tr><td><%= t('video.bill_images', { n: q.aiImages }) %></td><td><%= money(q.imageCents) %></td></tr>
-        <tr><td><%= q.voice ? t('video.bill_voice', { name: q.voice.title, n: q.chars }) : t('video.no_voice') %></td><td><%= money(q.voiceCents) %></td></tr>
-        <tr><td><%= t('video.bill_render', { tier: t('video.tier.' + p.tier), s: p.duration_s }) %></td><td><%= money(q.renderCents) %></td></tr>
-        <tr class="bill-total"><td><%= t('video.bill_now') %></td><td><b><%= money(q.toPay) %></b></td></tr>
-      </table>
-      <p class="muted small"><%= t('video.bill_hint') %> · <%= t('dash.balance') %>: <b><%= money(user.balance_cents) %></b></p>
-      <% if (p.tier !== 'economy' && demo.fal) { %><p class="note small">🧪 <%= t('video.demo_fal') %></p><% } %>
-      <div class="actions">
-        <button class="btn btn-ghost" name="action" value="save"><%= t('video.save_recalc') %></button>
-        <button class="btn btn-lg" name="action" value="render" data-busy="<%= t('tts.busy') %>">🎬 <%= t('video.render', { price: money(q.toPay) }) %></button>
-      </div>
-    </div>
+      <label class="check"><input type="checkbox" name="music" value="1" <%= p.music ? 'checked' : '' %>> <span><%= t('video.f_music') %></span></label>
+      <button class="btn btn-ghost" name="action" value="save"><%= t('video.save_recalc') %></button>
+    </details>
   </form>
   <% } else { %>
     <% scenes.forEach(function (s, i) { %><div class="card small"><b><%= i + 1 %>.</b> <%= s.narration %> <span class="muted">— <%= s.visual %></span></div><% }) %>

@@ -2,6 +2,11 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 
+function centsList(env, def) {
+  const parts = String(env || '').split(',').map((x) => Number(x.trim()));
+  return parts.length === 3 && parts.every((n) => Number.isFinite(n) && n >= 0) ? parts : def;
+}
+
 module.exports = {
   ROOT,
   PORT: Number(process.env.PORT) || 3000,
@@ -34,17 +39,31 @@ module.exports = {
   FREE_TRY_PER_IP_DAY: Number(process.env.FREE_TRY_PER_IP_DAY) || 3,
   FREE_TRY_DAILY_TOTAL: Number(process.env.FREE_TRY_DAILY_TOTAL) || 100,
   // ---- Video yaratish ----
-  // Narxlar sentda. Sifat darajalari: economy (jonli slayd, saytning o'zida), standard va pro (AI video)
-  VIDEO_SCRIPT_PRICE_CENTS: Number(process.env.VIDEO_SCRIPT_PRICE_CENTS) || 50,     // AI ssenariy
-  VIDEO_IMAGE_PRICE_CENTS: Number(process.env.VIDEO_IMAGE_PRICE_CENTS) || 10,       // AI rasm (har biri)
-  VIDEO_ECONOMY_CENTS_PER_SEC: Number(process.env.VIDEO_ECONOMY_CENTS_PER_SEC) || 5,
-  VIDEO_STANDARD_CENTS_PER_SEC: Number(process.env.VIDEO_STANDARD_CENTS_PER_SEC) || 25,
-  VIDEO_PRO_CENTS_PER_SEC: Number(process.env.VIDEO_PRO_CENTS_PER_SEC) || 60,
-  // Modellar (fal.ai). Kalit: FAL_KEY. Bo'lmasa — demo (rasm va video sohta, lekin butun jarayon ishlaydi)
-  VIDEO_SCRIPT_MODEL: process.env.VIDEO_SCRIPT_MODEL || 'claude-opus-5-5',
-  VIDEO_IMAGE_MODEL: process.env.VIDEO_IMAGE_MODEL || 'fal-ai/flux/schnell',
-  VIDEO_STANDARD_MODEL: process.env.VIDEO_STANDARD_MODEL || 'fal-ai/kling-video/v1.6/standard/image-to-video',
-  VIDEO_PRO_MODEL: process.env.VIDEO_PRO_MODEL || 'fal-ai/kling-video/v1.6/pro/image-to-video',
+  // Paket narxlari sentda: "15 soniya,30 soniya,60 soniya". Ichida: AI ssenariy, rasmlar, video, ovoz, musiqa.
+  // Narx = haqiqiy AI xarajati + taxminan 35–50% (qayta urinishlar, to'lov komissiyasi, kurs farqi uchun)
+  VIDEO_PRICES: {
+    economy: centsList(process.env.VIDEO_ECONOMY_PRICES, [75, 100, 175]),
+    standard: centsList(process.env.VIDEO_STANDARD_PRICES, [175, 300, 550]),
+    pro: centsList(process.env.VIDEO_PRO_PRICES, [250, 450, 850]),
+  },
+  // O'z ssenariysi / o'z rasmi bo'lsa chegirma (har daraja uchun, sentda)
+  VIDEO_OWN_SCRIPT_DISCOUNT: { economy: 5, standard: 10, pro: 20 },
+  VIDEO_OWN_IMAGE_DISCOUNT: { economy: 2, standard: 5, pro: 8 },
+  VIDEO_DRAFTS_PER_DAY: Number(process.env.VIDEO_DRAFTS_PER_DAY) || 10, // bepul ssenariy qoralamalari (suiiste'moldan himoya)
+  VIDEO_MAX_REGEN: 3, // "Boshqa variant" necha marta
+  // Har daraja uchun modellar (.env orqali almashtirsa bo'ladi)
+  VIDEO_SCRIPT_MODELS: {
+    economy: process.env.VIDEO_SCRIPT_MODEL_ECONOMY || 'claude-haiku-5-5',
+    standard: process.env.VIDEO_SCRIPT_MODEL_STANDARD || 'claude-sonnet-5-5',
+    pro: process.env.VIDEO_SCRIPT_MODEL_PRO || 'claude-opus-5-5',
+  },
+  VIDEO_IMAGE_MODELS: {
+    economy: process.env.VIDEO_IMAGE_MODEL_ECONOMY || 'fal-ai/flux/schnell',
+    standard: process.env.VIDEO_IMAGE_MODEL_STANDARD || 'fal-ai/flux/dev',
+    pro: process.env.VIDEO_IMAGE_MODEL_PRO || 'fal-ai/flux-pro/v1.1',
+  },
+  VIDEO_STANDARD_MODEL: process.env.VIDEO_STANDARD_MODEL || 'fal-ai/kling-video/v2.1/standard/image-to-video',
+  VIDEO_PRO_MODEL: process.env.VIDEO_PRO_MODEL || 'fal-ai/kling-video/v2.6/pro/image-to-video',
   VIDEO_MAX_IMAGES: 12,
   FFMPEG_PATH: process.env.FFMPEG_PATH || '',
 

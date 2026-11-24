@@ -118,15 +118,26 @@ ${events.join('\n')}
  * Sahnalarni yagona videoga yig'ish: video bo'laklar + ovoz bo'laklar + (ixtiyoriy) subtitr.
  * Barcha fayl nomlari cwd ga nisbatan; shrift cwd/fonts ichida.
  */
-async function assemble({ cwd, videoParts, audioParts, assFile, out }) {
+async function assemble({ cwd, videoParts, audioParts, assFile, music, total, out }) {
   fs.writeFileSync(path.join(cwd, 'v.txt'), videoParts.map((f) => `file '${f}'`).join('\n'));
   fs.writeFileSync(path.join(cwd, 'a.txt'), audioParts.map((f) => `file '${f}'`).join('\n'));
   await run(['-f', 'concat', '-safe', '0', '-i', 'v.txt', '-c', 'copy', 'video_only.mp4'], cwd);
   await run(['-f', 'concat', '-safe', '0', '-i', 'a.txt', '-c', 'copy', 'audio_all.wav'], cwd);
   const args = ['-i', 'video_only.mp4', '-i', 'audio_all.wav'];
-  if (assFile) args.push('-vf', `subtitles=${assFile}:fontsdir=fonts`);
-  args.push('-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', out);
+  const graph = [];
+  graph.push(assFile ? `[0:v]subtitles=${assFile}:fontsdir=fonts[v]` : '[0:v]null[v]');
+  if (music) {
+    // Fon musiqasi: takrorlanadi, past ovozda, oxirida sekin so'nadi
+    args.push('-stream_loop', '-1', '-i', music);
+    const fadeAt = Math.max(0, total - 2).toFixed(2);
+    graph.push(`[2:a]aresample=44100,volume=0.13,afade=t=in:d=1,afade=t=out:st=${fadeAt}:d=2[m]`);
+    graph.push('[1:a][m]amix=inputs=2:duration=first:normalize=0[a]');
+  } else {
+    graph.push('[1:a]anull[a]');
+  }
+  args.push('-filter_complex', graph.join(';'), '-map', '[v]', '-map', '[a]',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-t', total.toFixed(2), out);
   await run(args, cwd);
 }
 

@@ -435,32 +435,33 @@
     });
   });
 
-  // ---- Video: kontent turi, taxminiy narx, tayyorlanish sahifasini yangilash ----
+  // ---- Video: kontent turi, tayyor namunalar, paket narxi davomiylikka qarab ----
   var vf = document.getElementById('video-form');
   if (vf) {
     var vp = JSON.parse(vf.dataset.prices || '{}');
-    var vv = JSON.parse(vf.dataset.voices || '[]');
     var money = function (c) { return '$' + (c / 100).toFixed(2).replace(/\.00$/, ''); };
     var syncVideo = function () {
       var own = vf.querySelector('input[name=mode]:checked').value === 'own';
       vf.querySelector('.mode-ai').hidden = own;
       vf.querySelector('.mode-own').hidden = !own;
-      var dur = Number(vf.duration.value);
-      var tier = vf.querySelector('input[name=tier]:checked');
-      var scenesN = { 15: 3, 30: 5, 60: 8 }[dur] || 5;
-      var chars = dur * 14;
-      if (own) {
-        var parts = vf.script.value.split(/\n\s*\n/).filter(function (x) { return x.trim(); });
-        scenesN = Math.max(1, Math.min(parts.length, 12));
-        chars = vf.script.value.replace(/\s+/g, ' ').trim().length;
-      }
-      var cents = (own ? 0 : vp.script) + scenesN * vp.image + (tier ? vp.tiers[tier.value] * dur : 0);
-      var voice = vv.filter(function (x) { return String(x.id) === vf.voice_id.value; })[0];
-      if (voice && chars) cents += Math.max(5, Math.ceil(chars * voice.price / 1000));
-      document.getElementById('video-est').textContent = '≈ ' + money(cents);
+      var dur = (vf.querySelector('input[name=duration]:checked') || {}).value || 30;
+      vf.querySelectorAll('.tier-price').forEach(function (el) {
+        el.textContent = money(vp[el.dataset.tier][dur]);
+        el.parentNode.querySelector('.tier-dur').textContent = '/ ' + dur + ' ' + vf.querySelector('input[name=duration]:checked').nextElementSibling.textContent.replace(/^\d+\s*/, '');
+      });
     };
+    vf.querySelectorAll('.tpl').forEach(function (b) {
+      b.addEventListener('click', function () {
+        vf.idea.value = b.dataset.idea;
+        vf.aspect.value = b.dataset.aspect;
+        var d = vf.querySelector('input[name=duration][value="' + b.dataset.duration + '"]');
+        if (d) d.checked = true;
+        vf.querySelectorAll('.tpl').forEach(function (x) { x.classList.toggle('on', x === b); });
+        vf.idea.focus();
+        syncVideo();
+      });
+    });
     vf.addEventListener('change', syncVideo);
-    vf.addEventListener('input', syncVideo);
     syncVideo();
   }
   var vw = document.getElementById('video-wait');
