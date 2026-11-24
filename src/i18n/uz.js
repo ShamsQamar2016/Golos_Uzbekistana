@@ -635,8 +635,8 @@ module.exports = {
   "uc.avtojavob.faq_q": ["IVR uchun qaysi formatda beriladi?", "Menyu tez-tez o'zgarsa-chi?"],
   "uc.avtojavob.faq_a": ["MP3 yoki WAV. Boshqa format kerak bo'lsa, buyurtmada yozing.", "AI ovoz bilan har safar yangi matnni bir zumda ovozlashtirasiz — diktorni qayta chaqirish shart emas."],
 
-  "chat.fab": "Yordamchi",
-  "chat.title": "AI yordamchi",
+  "chat.fab": "AI Yordamchi",
+  "chat.title": "AI Yordamchi",
   "chat.hello": "Assalomu alaykum! Men saytning AI yordamchisiman. Ovoz qo'shish, buyurtma, narxlar, API yoki mos ovoz topish bo'yicha so'rang.",
   "chat.suggestions": ["Ovozimni qanday qo'shaman?", "Reklama uchun ovoz kerak", "Pulni qachon olaman?", "Administrator bilan bog'lanish"],
   "chat.placeholder": "Savolingizni yozing...",

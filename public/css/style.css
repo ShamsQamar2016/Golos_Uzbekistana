@@ -472,3 +472,24 @@ details.sub .form { margin-top: 10px; }
 .chat-form textarea { flex: 1; min-height: 40px; max-height: 120px; resize: none; padding: 8px 10px; font-size: .92rem; }
 .chat-note { margin: 0; padding: 0 12px 10px; font-size: .72rem; color: var(--muted); }
 @media print { .chat-fab, .chat-panel { display: none; } }
+
+/* ---------- AI yordamchi: alohida fon va shrift ---------- */
+.chat-panel, .chat-fab { font-family: 'Lora', Georgia, 'Times New Roman', serif; }
+.chat-fab { background: linear-gradient(135deg, #0b7a8f, #18884a); font-size: 1rem; letter-spacing: .01em; }
+.chat-fab:hover { background: linear-gradient(135deg, #075f70, #127039); }
+.chat-panel { background: linear-gradient(180deg, #e3f1f3 0%, #eef6f1 100%); border-color: #b9dbe1; }
+.chat-head { background: linear-gradient(135deg, #0b7a8f, #18884a); }
+.chat-title { font-style: italic; font-weight: 600; font-size: 1.08rem; letter-spacing: .01em; }
+.chat-msg { font-size: .97rem; line-height: 1.55; }
+.chat-assistant { background: #ffffff; border: 1px solid #d6e7ea; box-shadow: 0 1px 2px rgba(16, 32, 48, .06); }
+.chat-user { background: #0b7a8f; }
+.chat-form { background: rgba(255, 255, 255, .7); border-top-color: #cfe3e7; }
+.chat-form textarea { font-family: inherit; font-size: .97rem; }
+.chat-chip { font-family: inherit; background: #ffffff; }
+.chat-note { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: rgba(255, 255, 255, .7); padding-top: 2px; }
+@media (prefers-color-scheme: dark) {
+  .chat-panel { background: linear-gradient(180deg, #12282d 0%, #13241c 100%); border-color: #234047; }
+  .chat-assistant { background: #1b2b31; border-color: #2a4047; color: var(--text); }
+  .chat-form, .chat-note { background: rgba(0, 0, 0, .2); border-top-color: #234047; }
+  .chat-chip { background: #1b2b31; }
+}
