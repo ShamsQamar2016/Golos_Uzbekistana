@@ -144,9 +144,14 @@ let polling = false;
 async function poll() {
   let offset = 0;
   let delay = 1000;
+  let netFails = 0; // ketma-ket tarmoq xatolari (internet yo'q / kompyuter uyqu rejimida)
   while (polling) {
     try {
       const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] });
+      if (netFails) {
+        console.log(`Telegram: aloqa tiklandi (${netFails} marta ulanib bo'lmagan edi)`);
+        netFails = 0;
+      }
       for (const u of updates) {
         offset = u.update_id + 1;
         await handleUpdate(u).catch((err) => console.error('Telegram update:', err.message));
@@ -165,6 +170,14 @@ async function poll() {
       } else if (err.status === 401 || err.status === 404) {
         wait = 5 * 60000;
         console.error("Telegram: token noto'g'ri (401). .env dagi TELEGRAM_BOT_TOKEN ni tekshiring.");
+      } else if (!err.status) {
+        // Tarmoq xatosi: faqat birinchi marta (va har 20-sida) yozamiz — oynani to'ldirmaslik uchun
+        netFails++;
+        if (netFails === 1 || netFails % 20 === 0) {
+          const code = (err.cause && (err.cause.code || err.cause.name)) || err.name;
+          console.error(`Telegram: serverga ulanib bo'lmadi (${code}). Internetni tekshiring — `
+            + "aloqa tiklanishi bilan bot o'zi qayta ulanadi.");
+        }
       } else {
         console.error('Telegram polling:', err.message);
       }
