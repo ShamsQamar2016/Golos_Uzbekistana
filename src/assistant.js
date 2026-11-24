@@ -175,14 +175,24 @@ function contactAdmin(input, ctx) {
     ctx.ipHash,
   ).n;
   if (recent >= 3) return 'Error: this user already sent 3 requests today. Tell them the admin will answer soon.';
+  // Mijozning o'z so'zlari — AI xulosasi emas, aynan yozganlari (oxirgi 6 ta xabar)
+  const words = (ctx.userTexts || []).slice(-6).map((s) => s.slice(0, 500));
+  const transcript = words.join('\n');
   const r = run(
-    'INSERT INTO support_requests (user_id, name, contact, summary, page, ip_hash) VALUES (?, ?, ?, ?, ?, ?)',
-    ctx.user ? ctx.user.id : null, ctx.user ? ctx.user.name : null, contact, summary, ctx.page || null, ctx.ipHash,
+    'INSERT INTO support_requests (user_id, name, contact, summary, page, ip_hash, transcript) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ctx.user ? ctx.user.id : null, ctx.user ? ctx.user.name : null, contact, summary, ctx.page || null, ctx.ipHash, transcript || null,
   );
-  require('./telegram').notifyAdmin(
-    `💬 Yordamchi orqali murojaat #${r.lastInsertRowid}\n${ctx.user ? ctx.user.name + ' · ' : ''}Aloqa: ${contact}\n${summary}`
-    + `\n${config.PUBLIC_URL || ''}/admin/support`,
-  );
+  const lines = [
+    `💬 Yordamchi orqali murojaat #${r.lastInsertRowid}`,
+    `${ctx.user ? ctx.user.name + ' · ' : ''}Aloqa: ${contact}`,
+    '',
+    '🗣 Mijoz yozgan:',
+    ...words.map((w) => '« ' + w + ' »'),
+    '',
+    `🤖 Qisqacha: ${summary}`,
+    `${config.PUBLIC_URL || ''}/admin/support`,
+  ];
+  require('./telegram').notifyAdmin(lines.join('\n'));
   return `Sent to the administrator as request #${r.lastInsertRowid}. Tell the user the admin will contact them.`;
 }
 
@@ -231,6 +241,10 @@ async function chat({ history, message, ctx }) {
   const ipHash = crypto.createHash('sha256').update('gu-chat:' + String(ctx.ip || '')).digest('hex').slice(0, 32);
   checkLimits(ipHash);
   const toolCtx = { ...ctx, ipHash };
+  // Mijozning shu suhbatdagi o'z xabarlari (administratorga aynan shu so'zlar boradi)
+  toolCtx.userTexts = (Array.isArray(history) ? history : [])
+    .filter((m) => m && m.role === 'user' && typeof m.text === 'string')
+    .map((m) => m.text.trim()).filter(Boolean).concat([text]);
 
   if (!enabled()) {
     run('INSERT INTO chat_usage (ip_hash, model) VALUES (?, ?)', ipHash, 'demo');

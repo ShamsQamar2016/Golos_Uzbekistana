@@ -658,6 +658,9 @@ module.exports = {
   "chat.admin_demo": "demo rejim (ANTHROPIC_API_KEY yo'q)",
   "chat.admin_today": "oxirgi 24 soatda {n} ta savol, tokenlar: kirish {input}, chiqish {output}, keshdan {cache}",
 
+  "chat.client_words": "Mijoz yozgan",
+  "chat.ai_summary": "AI xulosasi",
+
   'error.title': 'Xatolik',
   'error.not_found': 'Sahifa topilmadi.',
   'error.forbidden': "Bu sahifaga kirish huquqingiz yo'q.",

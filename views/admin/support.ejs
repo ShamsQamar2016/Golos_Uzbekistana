@@ -12,7 +12,10 @@
         <div class="muted small"><%= dt(s.created_at) %><%= s.page ? ' · ' + s.page : '' %><%= s.user_id ? ' · user #' + s.user_id : '' %></div>
       </div>
     </header>
-    <p><%= s.summary %></p>
+    <% if (s.transcript) { %>
+      <div class="script"><b>🗣 <%= t('chat.client_words') %>:</b><pre><%= s.transcript %></pre></div>
+    <% } %>
+    <p class="small"><b>🤖 <%= t('chat.ai_summary') %>:</b> <%= s.summary %></p>
     <p><b><%= t('lead.f_contact') %>:</b> <code><%= s.contact %></code></p>
     <form method="post" action="/admin/support/<%= s.id %>" class="form form-inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">

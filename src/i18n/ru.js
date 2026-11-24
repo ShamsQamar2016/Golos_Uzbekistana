@@ -658,6 +658,9 @@ module.exports = {
   "chat.admin_demo": "демо-режим (нет ANTHROPIC_API_KEY)",
   "chat.admin_today": "за последние 24 часа {n} вопросов, токены: вход {input}, выход {output}, из кеша {cache}",
 
+  "chat.client_words": "Клиент написал",
+  "chat.ai_summary": "Резюме AI",
+
   'error.title': 'Ошибка',
   'error.not_found': 'Страница не найдена.',
   'error.forbidden': 'У вас нет доступа к этой странице.',

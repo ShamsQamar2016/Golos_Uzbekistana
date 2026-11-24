@@ -249,6 +249,7 @@ addColumn('voices', 'doc4_path', 'TEXT');            // arxiv yozuvlariga huquq 
 addColumn('tts_jobs', 'purpose', 'TEXT');
 addColumn('tts_jobs', 'review_note', 'TEXT');
 addColumn('tts_jobs', 'reviewed_at', 'TEXT');
+addColumn('support_requests', 'transcript', 'TEXT');  // mijozning o'z so'zlari (yordamchiga yozgan oxirgi xabarlari)
 
 // Buyurtmalar: escrow tartibi. Eski tartibda 'delivered' buyurtmalar puli egasiga allaqachon o'tgan,
 // shuning uchun ularni 'completed' qilamiz (ikki marta to'lanmasligi uchun).

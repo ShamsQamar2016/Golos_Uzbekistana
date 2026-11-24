@@ -658,6 +658,9 @@ module.exports = {
   "chat.admin_demo": "демо режим (ANTHROPIC_API_KEY йўқ)",
   "chat.admin_today": "охирги 24 соатда {n} та савол, токенлар: кириш {input}, чиқиш {output}, кешдан {cache}",
 
+  "chat.client_words": "Мижоз ёзган",
+  "chat.ai_summary": "AI хулосаси",
+
   'error.title': 'Хатолик',
   'error.not_found': 'Саҳифа топилмади.',
   'error.forbidden': 'Бу саҳифага кириш ҳуқуқингиз йўқ.',
