@@ -59,6 +59,14 @@ const WELCOME_LEGEND = [
   'Пожалуйста, напишите: имя покойного, кем вы ему приходитесь, и ваш телефон. Администратор свяжется с вами.',
 ].join('\n');
 
+const ADMIN_HELP = [
+  "✅ Siz administrator sifatida ulangansiz.",
+  '',
+  "• Saytdagi voqealar (yangi ovoz, merosxo'r arizasi, nizo, pul yechish) shu yerga keladi.",
+  "• Kimdir botga yozsa, xabari shu yerga keladi. Javob berish uchun o'sha xabarga «Reply» (Ответить) qiling.",
+  "• Foydalanuvchi sifatida sinash uchun boshqa Telegram akkauntdan yozing.",
+].join('\n');
+
 const RECEIVED = "✓ Xabaringiz yetkazildi, tez orada javob beramiz.\n✓ Сообщение доставлено, скоро ответим.";
 const lastAck = new Map(); // foydalanuvchiga "yetkazildi" ni tez-tez yubormaslik uchun
 
@@ -78,7 +86,11 @@ async function handleUpdate(u) {
   // Admin javobi: forward qilingan xabarga "Reply"
   if (adminChat() && chatId === String(adminChat())) {
     const replyTo = msg.reply_to_message && msg.reply_to_message.message_id;
-    if (!replyTo) return;
+    if (!replyTo) {
+      // Admin o'zi botni ochsa — qanday ishlashini tushuntiramiz (foydalanuvchiga hech narsa ketmaydi)
+      if (text.startsWith('/start') || text === '/help') return send(chatId, ADMIN_HELP);
+      return send(chatId, "ℹ️ Javob berish uchun foydalanuvchi xabariga «Reply» (Ответить) qiling. Oddiy xabar hech kimga yuborilmaydi.");
+    }
     const thread = get('SELECT user_chat_id FROM tg_threads WHERE admin_message_id = ?', replyTo);
     if (!thread) return send(chatId, "⚠️ Bu xabar kimga tegishli ekanini topa olmadim. Foydalanuvchi xabariga «Reply» qiling.");
     await api('copyMessage', { chat_id: thread.user_chat_id, from_chat_id: chatId, message_id: msg.message_id });
