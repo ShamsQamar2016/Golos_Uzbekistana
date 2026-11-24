@@ -66,17 +66,42 @@ router.get('/voices', (req, res) => {
   });
 });
 
+/**
+ * "auto": AI ga ruxsat berilgan, filtrlarga mos ovozlardan birini tasodifiy tanlaydi.
+ * Tasodifiy — daromad ovoz egalari orasida teng taqsimlanishi uchun.
+ * Bot bir xil ovozni saqlamoqchi bo'lsa, javobdagi voice_id ni keyingi so'rovlarda ishlatadi.
+ */
+function pickAutoVoice(body) {
+  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', 'u.is_blocked = 0'];
+  const params = [];
+  if (['male', 'female'].includes(body.gender)) { where.push('v.gender = ?'); params.push(body.gender); }
+  if (['uz', 'ru'].includes(body.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(body.language); }
+  if (['young', 'adult', 'senior'].includes(body.age_group)) { where.push('v.age_group = ?'); params.push(body.age_group); }
+  if (['regular', 'famous'].includes(body.category)) { where.push('v.category = ?'); params.push(body.category); }
+  const row = get(
+    `SELECT v.id FROM voices v JOIN users u ON u.id = v.owner_id WHERE ${where.join(' AND ')} ORDER BY RANDOM() LIMIT 1`,
+    ...params,
+  );
+  return row ? row.id : null;
+}
+
 router.post('/tts', async (req, res) => {
   const body = req.body || {};
-  if (!body.voice_id || typeof body.text !== 'string') {
-    return apiError(res, 400, 'BAD_REQUEST', 'JSON body must contain "voice_id" (number) and "text" (string)');
+  const auto = body.voice_id === 'auto' || body.voice_id === undefined || body.voice_id === null;
+  const numericId = Number(body.voice_id);
+  if (typeof body.text !== 'string' || (!auto && !(Number.isInteger(numericId) && numericId > 0))) {
+    return apiError(res, 400, 'BAD_REQUEST',
+      'JSON body must contain "text" (string) and "voice_id" (number, or "auto" with optional gender/language/age_group/category)');
   }
+  const voiceId = auto ? pickAutoVoice(body) : numericId;
+  if (!voiceId) return apiError(res, 404, 'NO_MATCHING_VOICE', 'No AI-enabled voice matches the given filters');
   try {
     const job = await tts.generate({
-      userId: req.apiUser.id, voiceId: body.voice_id, text: body.text, source: 'api', apiKeyId: req.apiKeyId,
+      userId: req.apiUser.id, voiceId, text: body.text, source: 'api', apiKeyId: req.apiKeyId,
     });
     const balance = get('SELECT balance_cents FROM users WHERE id = ?', req.apiUser.id).balance_cents;
-    res.status(201).json({ ...jobJson(req, job), balance_usd: usd(balance) });
+    const voice = get('SELECT title FROM voices WHERE id = ?', job.voice_id);
+    res.status(201).json({ ...jobJson(req, job), voice_name: voice.title, auto_selected: auto, balance_usd: usd(balance) });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) throw err;
     const messages = {

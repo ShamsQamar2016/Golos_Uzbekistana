@@ -38,6 +38,12 @@
       <span class="price"><b><%= money(voice.ai_price_cents) %></b> / 1000 <%= t('tts.chars') %></span>
     </div>
     <p class="muted small"><%= t('tts.box_text') %></p>
+    <div class="voice-id">
+      <span class="muted small">Voice ID:</span>
+      <code id="voice-id-<%= voice.id %>"><%= voice.id %></code>
+      <button type="button" class="btn btn-sm btn-ghost" data-copy="#voice-id-<%= voice.id %>">📋 <%= t('keys.copy') %></button>
+      <span class="muted small"><%= t('voice.id_hint') %></span>
+    </div>
     <% if (!user) { %>
       <a class="btn" href="/login?next=/voices/<%= voice.id %>%23ai"><%= t('tts.login') %></a>
     <% } else { %>

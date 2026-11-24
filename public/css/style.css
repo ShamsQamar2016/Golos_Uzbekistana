@@ -347,3 +347,6 @@ details.sub .form { margin-top: 10px; }
 .resolve-options { display: flex; flex-direction: column; gap: 8px; }
 .resolve-options .pct { width: 80px; min-height: 34px; padding: 4px 8px; }
 .dispute-card { border-color: var(--gold); }
+
+.voice-id { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--bg); border-radius: 10px; padding: 8px 12px; }
+.voice-id code { font-size: 1rem; font-weight: 700; }

@@ -87,6 +87,10 @@ curl -X POST http://localhost:3000/api/v1/tts \
   -d '{"voice_id": 1, "text": "Assalomu alaykum!"}'
 ```
 
+Ovoz ID si har bir AI ovoz sahifasida va kartochkasida ko'rsatilgan (nusxalash tugmasi bilan).
+ID ni bilmasangiz — `"voice_id": "auto"` va ixtiyoriy `gender`, `language`, `age_group`, `category`:
+sayt mos AI ovozlardan birini o'zi tanlaydi, javobda `voice_id` qaytaradi.
+
 To'liq hujjat saytning `/api-docs` sahifasida.
 
 Admin tayinlash: avval saytda ro'yxatdan o'ting, keyin:

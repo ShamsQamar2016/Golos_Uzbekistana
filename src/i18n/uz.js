@@ -390,6 +390,12 @@ module.exports = {
   "flash.resolved": "Qaror saqlandi.",
   "flash.order_error": "Bu amalni hozir bajarib bo'lmaydi.",
 
+  "voice.id_hint": "— buni botingiz yoki dasturingiz sozlamasiga yozing",
+  "docs.auto": "Ovozni avtomatik tanlash",
+  "docs.auto_text": "Ovoz ID sini bilmasangiz, \"voice_id\": \"auto\" yuboring va kerakli xususiyatlarni ko'rsating. Sayt AI ga ruxsat berilgan mos ovozlardan birini o'zi tanlaydi.",
+  "docs.auto_note": "Har safar boshqa ovoz tanlanishi mumkin. Bir xil ovozni saqlash uchun javobdagi voice_id ni eslab qoling va keyingi so'rovlarda shu raqamni yuboring.",
+  "docs.e404auto": "Ko'rsatilgan xususiyatlarga mos AI ovoz topilmadi.",
+
   'error.title': 'Xatolik',
   'error.not_found': 'Sahifa topilmadi.',
   'error.forbidden': "Bu sahifaga kirish huquqingiz yo'q.",
