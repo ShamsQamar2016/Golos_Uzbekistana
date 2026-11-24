@@ -333,3 +333,17 @@ code { background: var(--bg); padding: 2px 6px; border-radius: 6px; font-size: .
 @media (prefers-color-scheme: dark) {
   .kind-child:has(input:checked), .note-child, .tag-child, .minor-ok { background: #2a2145; color: #d9ceff; }
 }
+
+/* ---------- Buyurtma: tekshirish va nizo ---------- */
+.note-warn { background: var(--gold-soft); color: var(--text); }
+.review-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+details.sub { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+details.sub > summary { cursor: pointer; font-weight: 600; }
+details.sub .form { margin-top: 10px; }
+.status-completed { background: var(--green-soft); color: var(--green); }
+.status-disputed { background: var(--gold-soft); color: var(--gold); }
+.status-refunded { background: var(--red-soft); color: var(--red); }
+.status-delivered { background: var(--primary-soft); color: var(--primary); }
+.resolve-options { display: flex; flex-direction: column; gap: 8px; }
+.resolve-options .pct { width: 80px; min-height: 34px; padding: 4px 8px; }
+.dispute-card { border-color: var(--gold); }

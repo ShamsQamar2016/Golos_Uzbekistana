@@ -15,6 +15,14 @@ function money(cents) {
   return '$' + (cents / 100).toFixed(2).replace(/\.00$/, '');
 }
 
+/** SQLite UTC vaqtini Toshkent vaqtida ko'rsatadi: 2026-11-24 15:30 */
+function dt(sqlUtc) {
+  if (!sqlUtc) return '';
+  const d = new Date(String(sqlUtc).replace(' ', 'T') + 'Z');
+  if (Number.isNaN(d.getTime())) return String(sqlUtc);
+  return new Date(d.getTime() + 5 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
+}
+
 function translator(locale) {
   const dict = LOCALES[locale].dict;
   const fallback = LOCALES[DEFAULT].dict;
@@ -22,6 +30,8 @@ function translator(locale) {
     share: config.OWNER_SHARE_PERCENT,
     price: money(config.REGULAR_PRICE_CENTS),
     min: money(config.MIN_PAYOUT_CENTS),
+    review: config.REVIEW_DAYS,
+    rev: config.MAX_REVISIONS,
   };
   return function t(key, vars) {
     const v = key in dict ? dict[key] : fallback[key];
@@ -45,6 +55,7 @@ function middleware(req, res, next) {
   res.locals.locales = Object.entries(LOCALES).map(([code, l]) => ({ code, label: l.label }));
   res.locals.t = translator(locale);
   res.locals.money = money;
+  res.locals.dt = dt;
   next();
 }
 

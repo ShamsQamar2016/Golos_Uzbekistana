@@ -11,7 +11,7 @@
     <header class="mod-head">
       <div>
         <a href="/voices/<%= v.id %>" class="vc-name">#<%= v.id %> <%= v.title %></a>
-        <div class="muted small"><%= v.owner_name %> · <%= v.owner_email %> · <%= v.created_at.slice(0, 16) %></div>
+        <div class="muted small"><%= v.owner_name %> · <%= v.owner_email %> · <%= dt(v.created_at) %></div>
       </div>
       <div class="tags">
         <span class="tag"><%= t('gender.' + v.gender) %></span>

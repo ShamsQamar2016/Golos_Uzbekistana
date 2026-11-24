@@ -3,6 +3,7 @@ const { get, all, run, tx, changeBalance } = require('../db');
 const { requireUser, verifyCsrf } = require('../auth');
 const up = require('../uploads');
 const config = require('../config');
+const orders = require('../orders');
 
 const router = express.Router();
 
@@ -19,6 +20,7 @@ function today() {
 /* ---------- Kabinet ---------- */
 
 router.get('/dashboard', requireUser, (req, res) => {
+  orders.autoAccept();
   const uid = req.user.id;
   res.render('dashboard', {
     title: res.locals.t('dash.title'),
@@ -26,12 +28,12 @@ router.get('/dashboard', requireUser, (req, res) => {
     incoming: all(
       `SELECT o.*, v.title AS voice_title, v.is_minor, u.name AS buyer_name FROM orders o
        JOIN voices v ON v.id = o.voice_id JOIN users u ON u.id = o.buyer_id
-       WHERE o.owner_id = ? ORDER BY o.status = 'pending' DESC, o.created_at DESC LIMIT 50`,
+       WHERE o.owner_id = ? ORDER BY o.status IN ('pending', 'disputed') DESC, o.created_at DESC LIMIT 50`,
       uid,
     ),
     orders: all(
       `SELECT o.*, v.title AS voice_title FROM orders o JOIN voices v ON v.id = o.voice_id
-       WHERE o.buyer_id = ? ORDER BY o.created_at DESC LIMIT 50`,
+       WHERE o.buyer_id = ? ORDER BY o.status = 'delivered' DESC, o.created_at DESC LIMIT 50`,
       uid,
     ),
     ttsJobs: all(
@@ -43,6 +45,8 @@ router.get('/dashboard', requireUser, (req, res) => {
       "SELECT COUNT(*) AS n, COALESCE(SUM(owner_share_cents), 0) AS cents FROM tts_jobs WHERE owner_id = ? AND status = 'done'",
       uid,
     ),
+    maxRevisions: config.MAX_REVISIONS,
+    isOverdue: orders.isOverdue,
     history: all('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 30', uid),
     payouts: all('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC LIMIT 20', uid),
   });
@@ -187,9 +191,9 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
   try {
     tx(() => {
       const r = run(
-        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        v.id, req.user.id, v.owner_id, hours, price, ownerShare, price - ownerShare, purpose, script,
+        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
+        v.id, req.user.id, v.owner_id, hours, price, ownerShare, price - ownerShare, purpose, script, `+${config.DELIVERY_DAYS} days`,
       );
       changeBalance(req.user.id, -price, 'order', `#${r.lastInsertRowid} — ${v.title}`);
     });
@@ -204,7 +208,13 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
   res.redirect('/dashboard');
 });
 
-// Ovoz egasi tayyor faylni yuboradi -> daromad egasiga o'tadi
+function orderError(res, err) {
+  if (!(err instanceof orders.OrderError)) throw err;
+  res.flash(err.code === 'NO_REVISIONS' ? 'order.no_revisions' : 'flash.order_error', 'err');
+  return res.redirect('/dashboard');
+}
+
+// Ijrochi natijani topshiradi -> mijoz tekshiradi (pul hali ushlab turiladi)
 router.post(
   '/orders/:id/deliver',
   requireUser,
@@ -212,50 +222,94 @@ router.post(
   verifyCsrf,
   (req, res) => {
     const file = up.fileOf(req, 'result');
-    const o = get("SELECT * FROM orders WHERE id = ? AND owner_id = ? AND status = 'pending'", Number(req.params.id), req.user.id);
-    if (!o || !file) {
+    const o = orders.load(req.params.id);
+    if (!o || o.owner_id !== req.user.id || o.status !== 'pending' || !file) {
       up.removeFiles(req);
       res.flash(req.uploadError || 'flash.deliver_file', 'err');
       return res.redirect('/dashboard');
     }
-    tx(() => {
-      const r = run(
-        `UPDATE orders SET status = 'delivered', result_path = ?, owner_note = ?, closed_at = datetime('now')
-         WHERE id = ? AND status = 'pending'`,
-        up.relPath(file), String(req.body.note || '').trim().slice(0, 1000) || null, o.id,
-      );
-      if (r.changes !== 1) throw new Error('order already closed');
-      changeBalance(o.owner_id, o.owner_share_cents, 'earning', `#${o.id}`);
-    });
+    try {
+      orders.deliver(o, up.relPath(file), String(req.body.note || '').trim().slice(0, 1000));
+    } catch (err) {
+      up.removeFiles(req);
+      return orderError(res, err);
+    }
     res.flash('flash.order_delivered');
     res.redirect('/dashboard');
   },
 );
 
-// Egasi rad etadi yoki buyurtmachi bekor qiladi -> pul to'liq qaytariladi
-router.post('/orders/:id/cancel', requireUser, verifyCsrf, (req, res) => {
-  const o = get(
-    "SELECT * FROM orders WHERE id = ? AND status = 'pending' AND (owner_id = ? OR buyer_id = ?)",
-    Number(req.params.id), req.user.id, req.user.id,
-  );
-  if (o) {
-    tx(() => {
-      const r = run(
-        "UPDATE orders SET status = 'cancelled', owner_note = ?, closed_at = datetime('now') WHERE id = ? AND status = 'pending'",
-        String(req.body.note || '').trim().slice(0, 1000) || null, o.id,
-      );
-      if (r.changes === 1) changeBalance(o.buyer_id, o.price_cents, 'refund', `#${o.id}`);
-    });
-    res.flash('flash.order_cancelled');
-  }
+// Mijoz qabul qiladi -> pul ijrochiga o'tadi, yuklab olish ochiladi
+router.post('/orders/:id/accept', requireUser, verifyCsrf, (req, res) => {
+  const o = orders.load(req.params.id);
+  if (!o || o.buyer_id !== req.user.id) return res.redirect('/dashboard');
+  try { orders.complete(o); } catch (err) { return orderError(res, err); }
+  res.flash('flash.order_accepted');
   res.redirect('/dashboard');
 });
 
+// Mijoz tuzatish so'raydi (bepul, MAX_REVISIONS martagacha)
+router.post('/orders/:id/revision', requireUser, verifyCsrf, (req, res) => {
+  const o = orders.load(req.params.id);
+  const note = String(req.body.note || '').trim().slice(0, 1000);
+  if (!o || o.buyer_id !== req.user.id || !note) {
+    res.flash('auth.err_required', 'err');
+    return res.redirect('/dashboard');
+  }
+  try { orders.requestRevision(o, note); } catch (err) { return orderError(res, err); }
+  res.flash('flash.revision_requested');
+  res.redirect('/dashboard');
+});
+
+// Mijoz nizo ochadi -> admin hal qiladi
+router.post('/orders/:id/dispute', requireUser, verifyCsrf, (req, res) => {
+  const o = orders.load(req.params.id);
+  const reason = String(req.body.reason || '').trim().slice(0, 2000);
+  if (!o || o.buyer_id !== req.user.id || !reason) {
+    res.flash('auth.err_required', 'err');
+    return res.redirect('/dashboard');
+  }
+  try { orders.openDispute(o, reason); } catch (err) { return orderError(res, err); }
+  res.flash('flash.dispute_opened');
+  res.redirect('/dashboard');
+});
+
+// Bekor qilish: ijrochi istalgan vaqtda rad eta oladi; mijoz faqat muddat o'tgan bo'lsa
+router.post('/orders/:id/cancel', requireUser, verifyCsrf, (req, res) => {
+  const o = orders.load(req.params.id);
+  const allowed = o && o.status === 'pending'
+    && (o.owner_id === req.user.id || (o.buyer_id === req.user.id && orders.isOverdue(o)));
+  if (!allowed) {
+    res.flash('flash.order_error', 'err');
+    return res.redirect('/dashboard');
+  }
+  try { orders.cancel(o, String(req.body.note || '').trim().slice(0, 1000)); } catch (err) { return orderError(res, err); }
+  res.flash('flash.order_cancelled');
+  res.redirect('/dashboard');
+});
+
+/**
+ * Natija fayli:
+ *  - ijrochi va admin: har doim
+ *  - mijoz: qabul qilguncha faqat brauzerda tinglash (?listen=1), yuklab olish faqat 'completed' bo'lganda
+ */
 router.get('/orders/:id/result', requireUser, (req, res, next) => {
-  const o = get("SELECT * FROM orders WHERE id = ? AND status = 'delivered'", Number(req.params.id));
+  const o = orders.load(req.params.id);
   if (!o || !o.result_path) return next();
-  if (o.buyer_id !== req.user.id && o.owner_id !== req.user.id && req.user.role !== 'admin') return next();
-  res.download(up.absPath(o.result_path), `golos-order-${o.id}${require('node:path').extname(o.result_path)}`);
+  const isStaff = o.owner_id === req.user.id || req.user.role === 'admin';
+  const isBuyer = o.buyer_id === req.user.id;
+  if (!isStaff && !isBuyer) return next();
+  const file = up.absPath(o.result_path);
+  const name = `golos-order-${o.id}${require('node:path').extname(o.result_path)}`;
+  if (isStaff || o.status === 'completed') {
+    if (req.query.listen) return res.sendFile(file);
+    return res.download(file, name);
+  }
+  if (isBuyer && ['delivered', 'disputed'].includes(o.status) && req.query.listen) {
+    res.set({ 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' });
+    return res.sendFile(file);
+  }
+  return next();
 });
 
 /* ---------- Pul yechib olish ---------- */

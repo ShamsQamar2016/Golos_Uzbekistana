@@ -12,6 +12,6 @@
     <p class="status status-<%= job.status %>"><%= t('tts.status.' + job.status) %></p>
   <% } %>
   <div class="script"><b><%= t('order.script') %>:</b><pre><%= job.text %></pre></div>
-  <p class="muted small"><%= job.chars %> <%= t('tts.chars') %> · <%= money(job.price_cents) %> · <%= job.created_at.slice(0, 16) %></p>
+  <p class="muted small"><%= job.chars %> <%= t('tts.chars') %> · <%= money(job.price_cents) %> · <%= dt(job.created_at) %></p>
 </section>
 <%- include('partials/footer') %>

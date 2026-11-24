@@ -1,6 +1,38 @@
 <%- include('../partials/header') %>
 <%- include('_nav') %>
 <h1><%= t('admin.orders') %></h1>
+<% var disputes = orders.filter(function (o) { return o.status === 'disputed'; }); %>
+<% if (disputes.length) { %>
+  <h2>⚖️ <%= t('admin.disputes') %> (<%= disputes.length %>)</h2>
+  <% disputes.forEach(function (o) { %>
+  <article class="card mod-card dispute-card">
+    <header class="mod-head">
+      <div>
+        <b>#<%= o.id %> · <%= o.voice_title %></b> · <%= money(o.price_cents) %>
+        <div class="muted small"><%= t('order.buyer') %>: <%= o.buyer_name %> · <%= t('voice.owner') %>: <%= o.owner_name %> · <%= dt(o.delivered_at) %></div>
+      </div>
+    </header>
+    <div class="note note-warn"><b><%= t('order.dispute_reason') %>:</b> <%= o.dispute_reason %></div>
+    <div class="grid-2">
+      <div><div class="small muted"><%= t('order.script') %></div><div class="script"><pre><%= o.script || '—' %></pre></div></div>
+      <div><div class="small muted"><%= t('order.result_file') %></div><audio controls preload="none" src="/orders/<%= o.id %>/result?listen=1"></audio>
+        <div class="small muted"><%= t('admin.sample_audio') %></div><audio controls preload="none" src="/audio/<%= o.voice_id %>"></audio></div>
+    </div>
+    <form method="post" action="/admin/orders/<%= o.id %>/resolve" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="resolve-options">
+        <label class="check"><input type="radio" name="mode" value="release" required> <span><%= t('admin.resolve_release') %></span></label>
+        <label class="check"><input type="radio" name="mode" value="refund"> <span><%= t('admin.resolve_refund') %></span></label>
+        <label class="check"><input type="radio" name="mode" value="partial"> <span><%= t('admin.resolve_partial') %></span>
+          <input type="number" name="percent" min="1" max="99" value="50" class="pct"> %</label>
+      </div>
+      <label><%= t('admin.resolve_note') %><input type="text" name="note" maxlength="1000"></label>
+      <button class="btn"><%= t('admin.resolve_btn') %></button>
+    </form>
+  </article>
+  <% }) %>
+  <h2><%= t('admin.orders') %></h2>
+<% } %>
 <% if (!orders.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } else { %>
 <div class="table-wrap"><table>
   <thead><tr><th>#</th><th><%= t('order.voice') %></th><th><%= t('order.buyer') %></th><th><%= t('order.hours') %></th><th><%= t('order.price') %></th><th><%= t('admin.stats_revenue') %></th><th><%= t('common.status') %></th><th><%= t('common.date') %></th></tr></thead>
@@ -12,10 +44,11 @@
       <td><%= o.buyer_name %><div class="muted small"><%= o.purpose %></div></td>
       <td><%= o.hours %></td>
       <td class="num"><%= money(o.price_cents) %></td>
-      <td class="num"><%= money(o.platform_cents) %></td>
+      <td class="num"><%= o.status === 'completed' ? money(o.platform_cents) : '—' %></td>
       <td><span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span>
-        <% if (o.status === 'delivered') { %><a href="/orders/<%= o.id %>/result" class="small">⬇</a><% } %></td>
-      <td class="muted small"><%= o.created_at.slice(0, 16) %></td>
+        <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="small">⬇</a><% } %>
+        <% if (o.revisions_used) { %><div class="muted small">🔁 <%= o.revisions_used %></div><% } %></td>
+      <td class="muted small"><%= dt(o.created_at) %></td>
     </tr>
   <% }) %>
   </tbody>

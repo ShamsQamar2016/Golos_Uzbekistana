@@ -14,6 +14,9 @@ module.exports = {
   OWNER_SHARE_PERCENT: Number(process.env.OWNER_SHARE_PERCENT) || 70,
   MIN_PAYOUT_CENTS: Number(process.env.MIN_PAYOUT_CENTS) || 1000,
   MAX_ORDER_HOURS: 100,
+  DELIVERY_DAYS: Number(process.env.DELIVERY_DAYS) || 3, // ijrochi shu muddatda topshirishi kerak
+  REVIEW_DAYS: Number(process.env.REVIEW_DAYS) || 3,     // mijoz shu muddatda tekshiradi, keyin avtomatik qabul
+  MAX_REVISIONS: Number(process.env.MAX_REVISIONS) || 2, // bepul tuzatishlar soni
 
   // ---- AI ovozlashtirish ----
   // TTS_PROVIDER: demo (kalitsiz sinov), elevenlabs yoki fal

@@ -1,0 +1,104 @@
+/**
+ * Buyurtmalar: pul saytda ushlab turiladi (escrow).
+ *
+ *   pending   — ijrochi ishlayapti (yoki tuzatish so'ralgan)
+ *   delivered — natija topshirildi, mijoz REVIEW_DAYS kun ichida tekshiradi
+ *   disputed  — mijoz nizo ochdi, admin hal qiladi
+ *   completed — qabul qilindi (qo'lda yoki avtomatik), ijrochiga ulush o'tdi
+ *   cancelled — topshirilmasdan bekor qilindi, pul to'liq qaytdi
+ *   refunded  — nizo bo'yicha pul to'liq qaytarildi
+ */
+const { get, all, run, tx, changeBalance } = require('./db');
+const config = require('./config');
+
+class OrderError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
+function load(id) {
+  return get('SELECT * FROM orders WHERE id = ?', Number(id));
+}
+
+/** Holatni faqat kutilgan holatdan o'zgartiradi (ikki marta bosilsa ham pul ikki marta o'tmaydi). */
+function transition(id, from, setSql, ...params) {
+  const r = run(`UPDATE orders SET ${setSql} WHERE id = ? AND status = ?`, ...params, id, from);
+  if (r.changes !== 1) throw new OrderError('BAD_STATE');
+}
+
+function deliver(order, resultPath, note) {
+  tx(() => {
+    transition(order.id, 'pending',
+      `status = 'delivered', result_path = ?, owner_note = ?, delivered_at = datetime('now'),
+       review_until = datetime('now', ?)`,
+      resultPath, note || null, `+${config.REVIEW_DAYS} days`);
+  });
+}
+
+/** Mijoz qabul qiladi yoki muddat o'tadi -> ijrochiga ulush. */
+function complete(order, from = 'delivered', note = null) {
+  tx(() => {
+    transition(order.id, from, "status = 'completed', closed_at = datetime('now'), resolution_note = COALESCE(?, resolution_note)", note);
+    changeBalance(order.owner_id, order.owner_share_cents, 'earning', `#${order.id}`);
+  });
+}
+
+function requestRevision(order, note) {
+  if (order.revisions_used >= config.MAX_REVISIONS) throw new OrderError('NO_REVISIONS');
+  tx(() => {
+    transition(order.id, 'delivered',
+      `status = 'pending', revisions_used = revisions_used + 1, revision_note = ?, due_at = datetime('now', ?)`,
+      note, `+${config.DELIVERY_DAYS} days`);
+  });
+}
+
+function openDispute(order, reason) {
+  tx(() => transition(order.id, 'delivered', "status = 'disputed', dispute_reason = ?", reason));
+}
+
+/** Topshirilmagan buyurtmani bekor qilish -> pul mijozga to'liq qaytadi. */
+function cancel(order, note) {
+  tx(() => {
+    transition(order.id, 'pending', "status = 'cancelled', owner_note = COALESCE(?, owner_note), closed_at = datetime('now')", note || null);
+    changeBalance(order.buyer_id, order.price_cents, 'refund', `#${order.id}`);
+  });
+}
+
+/**
+ * Admin nizoni hal qiladi. refundPercent: 0 — hammasi ijrochiga, 100 — hammasi mijozga.
+ * Qolgan summadan ijrochiga odatdagi ulush (OWNER_SHARE_PERCENT), qolgani saytga.
+ */
+function resolveDispute(order, refundPercent, note) {
+  const pct = Math.min(100, Math.max(0, Math.round(refundPercent)));
+  const refund = Math.round((order.price_cents * pct) / 100);
+  const rest = order.price_cents - refund;
+  const ownerShare = Math.floor((rest * config.OWNER_SHARE_PERCENT) / 100);
+  tx(() => {
+    transition(order.id, 'disputed',
+      `status = ?, refund_cents = ?, owner_share_cents = ?, platform_cents = ?, resolution_note = ?, closed_at = datetime('now')`,
+      pct === 100 ? 'refunded' : 'completed', refund, ownerShare, rest - ownerShare, note || null);
+    if (refund > 0) changeBalance(order.buyer_id, refund, 'refund', `#${order.id}`);
+    if (ownerShare > 0) changeBalance(order.owner_id, ownerShare, 'earning', `#${order.id}`);
+  });
+}
+
+/** Muddati o'tgan topshirilgan ishlarni avtomatik qabul qiladi. */
+function autoAccept() {
+  const due = all("SELECT * FROM orders WHERE status = 'delivered' AND review_until <= datetime('now')");
+  for (const o of due) {
+    try {
+      complete(o, 'delivered', 'auto');
+    } catch (err) {
+      if (err.code !== 'BAD_STATE') console.error('autoAccept', o.id, err.message);
+    }
+  }
+  return due.length;
+}
+
+function isOverdue(order) {
+  return order.status === 'pending' && order.due_at && new Date(order.due_at.replace(' ', 'T') + 'Z') < new Date();
+}
+
+module.exports = { load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };

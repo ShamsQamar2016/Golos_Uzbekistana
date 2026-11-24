@@ -65,16 +65,21 @@
   <h2><%= t('dash.incoming') %></h2>
   <% if (!incoming.length) { %><p class="empty"><%= t('dash.no_incoming') %></p><% } %>
   <% incoming.forEach(function (o) { %>
-    <details class="card order" <%= o.status === 'pending' ? 'open' : '' %>>
+    <details class="card order" <%= ['pending', 'disputed'].includes(o.status) ? 'open' : '' %>>
       <summary>
         <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <%= o.buyer_name %></span>
-        <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> · <%= t('order.your_share') %>: <b><%= money(o.owner_share_cents) %></b>
+        <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> ·
+          <%= o.status === 'completed' ? t('order.your_share') : t('order.pending_share') %>: <b><%= money(o.owner_share_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
       <% if (o.is_minor && o.status === 'pending') { %><p class="note note-child">👨‍👩‍👧 <%= t('dash.minor_order_note') %></p><% } %>
+      <% if (o.status === 'pending' && o.revision_note) { %>
+        <div class="note note-warn"><b>🔁 <%= t('order.revision_note_label') %> (<%= o.revisions_used %>/<%= maxRevisions %>):</b> <%= o.revision_note %></div>
+      <% } %>
       <p><b><%= t('order.purpose') %>:</b> <%= o.purpose %></p>
       <% if (o.script) { %><div class="script"><b><%= t('order.script') %>:</b><pre><%= o.script %></pre></div><% } %>
       <% if (o.status === 'pending') { %>
+        <p class="small <%= isOverdue(o) ? 'neg' : 'muted' %>">⏱ <%= t('order.due', { date: dt(o.due_at) }) %><%= isOverdue(o) ? ' — ' + t('order.overdue') : '' %></p>
         <form method="post" action="/orders/<%= o.id %>/deliver" enctype="multipart/form-data" class="form">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <label><%= t('order.result_file') %><input type="file" name="result" accept="audio/*" required></label>
@@ -86,7 +91,13 @@
           <button class="btn btn-sm btn-ghost danger-text"><%= t('order.cancel') %></button>
         </form>
       <% } else if (o.status === 'delivered') { %>
-        <a href="/orders/<%= o.id %>/result" class="btn btn-sm btn-ghost">⬇ <%= t('order.download') %></a>
+        <p class="note"><%= t('order.auto_accept_owner', { date: dt(o.review_until) }) %></p>
+        <audio controls preload="none" src="/orders/<%= o.id %>/result?listen=1"></audio>
+      <% } else if (o.status === 'disputed') { %>
+        <div class="note note-warn"><b>⚖️ <%= t('order.dispute_reason') %>:</b> <%= o.dispute_reason %><br><span class="small"><%= t('order.dispute_owner') %></span></div>
+      <% } else if (o.status === 'completed' || o.status === 'refunded') { %>
+        <% if (o.resolution_note && o.resolution_note !== 'auto') { %><p class="small"><b><%= t('order.resolution') %>:</b> <%= o.resolution_note %></p><% } %>
+        <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm btn-ghost">⬇ <%= t('order.download') %></a><% } %>
       <% } %>
     </details>
   <% }) %>
@@ -94,32 +105,69 @@
 
 <section>
   <h2><%= t('dash.my_orders') %></h2>
-  <% if (!orders.length) { %><p class="empty"><%= t('dash.no_orders') %> <a href="/voices"><%= t('nav.voices') %> →</a></p><% } else { %>
-  <div class="table-wrap"><table>
-    <thead><tr><th>#</th><th><%= t('order.voice') %></th><th><%= t('order.hours') %></th><th><%= t('order.price') %></th><th><%= t('common.status') %></th><th></th></tr></thead>
-    <tbody>
-    <% orders.forEach(function (o) { %>
-      <tr>
-        <td><%= o.id %></td>
-        <td><a href="/voices/<%= o.voice_id %>"><%= o.voice_title %></a><div class="muted small"><%= o.purpose %></div></td>
-        <td><%= o.hours %></td>
-        <td><%= money(o.price_cents) %></td>
-        <td><span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span>
-          <% if (o.owner_note) { %><div class="muted small"><%= o.owner_note %></div><% } %></td>
-        <td>
-          <% if (o.status === 'delivered') { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm">⬇ <%= t('order.download') %></a><% } %>
-          <% if (o.status === 'pending') { %>
-            <form method="post" action="/orders/<%= o.id %>/cancel" class="inline">
-              <input type="hidden" name="_csrf" value="<%= csrf %>">
-              <button class="btn btn-sm btn-ghost"><%= t('order.cancel_buyer') %></button>
-            </form>
-          <% } %>
-        </td>
-      </tr>
-    <% }) %>
-    </tbody>
-  </table></div>
-  <% } %>
+  <% if (!orders.length) { %><p class="empty"><%= t('dash.no_orders') %> <a href="/voices"><%= t('nav.voices') %> →</a></p><% } %>
+  <% orders.forEach(function (o) { %>
+    <details class="card order" <%= (o.status === 'delivered' || o.status === 'disputed' || isOverdue(o)) ? 'open' : '' %>>
+      <summary>
+        <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <span class="muted"><%= o.purpose %></span></span>
+        <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> · <b><%= money(o.price_cents) %></b>
+          <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
+      </summary>
+      <% if (o.script) { %><div class="script"><b><%= t('order.script') %>:</b><pre><%= o.script %></pre></div><% } %>
+      <% if (o.owner_note) { %><p class="small"><b><%= t('order.note_from_owner') %>:</b> <%= o.owner_note %></p><% } %>
+
+      <% if (o.status === 'pending') { %>
+        <p class="small <%= isOverdue(o) ? 'neg' : 'muted' %>">⏱ <%= t('order.due', { date: dt(o.due_at) }) %><%= isOverdue(o) ? ' — ' + t('order.overdue') : '' %></p>
+        <% if (isOverdue(o)) { %>
+          <form method="post" action="/orders/<%= o.id %>/cancel" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-ghost danger-text"><%= t('order.cancel_overdue') %></button>
+          </form>
+        <% } %>
+
+      <% } else if (o.status === 'delivered') { %>
+        <p class="note">🎧 <%= t('order.listen_only') %></p>
+        <audio controls controlslist="nodownload noplaybackrate" preload="none" src="/orders/<%= o.id %>/result?listen=1" oncontextmenu="return false"></audio>
+        <p class="small muted"><%= t('order.auto_accept', { date: dt(o.review_until) }) %></p>
+        <div class="review-actions">
+          <form method="post" action="/orders/<%= o.id %>/accept" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn">✓ <%= t('order.accept') %></button>
+          </form>
+        </div>
+        <details class="sub">
+          <summary>🔁 <%= t('order.revision') %> <span class="muted small">(<%= t('order.revision_left', { n: Math.max(0, maxRevisions - o.revisions_used) }) %>)</span></summary>
+          <% if (o.revisions_used < maxRevisions) { %>
+          <form method="post" action="/orders/<%= o.id %>/revision" class="form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <textarea name="note" rows="3" maxlength="1000" required placeholder="<%= t('order.revision_note_ph') %>"></textarea>
+            <button class="btn btn-ghost"><%= t('order.revision_send') %></button>
+          </form>
+          <% } else { %><p class="small muted"><%= t('order.no_revisions') %></p><% } %>
+        </details>
+        <details class="sub">
+          <summary>⚖️ <%= t('order.dispute') %></summary>
+          <p class="small muted"><%= t('order.dispute_hint') %></p>
+          <form method="post" action="/orders/<%= o.id %>/dispute" class="form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <textarea name="reason" rows="3" maxlength="2000" required placeholder="<%= t('order.dispute_ph') %>"></textarea>
+            <button class="btn btn-danger"><%= t('order.dispute_send') %></button>
+          </form>
+        </details>
+
+      <% } else if (o.status === 'disputed') { %>
+        <div class="note note-warn">⚖️ <%= t('order.dispute_wait') %></div>
+        <audio controls controlslist="nodownload noplaybackrate" preload="none" src="/orders/<%= o.id %>/result?listen=1" oncontextmenu="return false"></audio>
+
+      <% } else if (o.status === 'completed') { %>
+        <% if (o.refund_cents > 0) { %><p class="small"><b><%= t('order.resolution') %>:</b> <%= t('order.partial_refund', { sum: money(o.refund_cents) }) %><%= o.resolution_note ? ' — ' + o.resolution_note : '' %></p><% } %>
+        <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm">⬇ <%= t('order.download') %></a><% } %>
+
+      <% } else if (o.status === 'refunded') { %>
+        <p class="small"><b><%= t('order.resolution') %>:</b> <%= t('order.full_refund') %><%= o.resolution_note ? ' — ' + o.resolution_note : '' %></p>
+      <% } %>
+    </details>
+  <% }) %>
 </section>
 
 <section>
@@ -150,7 +198,7 @@
     <div class="table-wrap"><table>
       <tbody>
       <% history.forEach(function (h) { %>
-        <tr><td class="muted small"><%= h.created_at.slice(0, 16) %></td><td><%= t('tx.' + h.type) %> <span class="muted small"><%= h.note || '' %></span></td>
+        <tr><td class="muted small"><%= dt(h.created_at) %></td><td><%= t('tx.' + h.type) %> <span class="muted small"><%= h.note || '' %></span></td>
           <td class="num <%= h.amount_cents < 0 ? 'neg' : 'pos' %>"><%= h.amount_cents < 0 ? '−' : '+' %><%= money(Math.abs(h.amount_cents)) %></td></tr>
       <% }) %>
       </tbody>
@@ -163,7 +211,7 @@
     <div class="table-wrap"><table>
       <tbody>
       <% payouts.forEach(function (p) { %>
-        <tr><td class="muted small"><%= p.created_at.slice(0, 16) %></td><td><%= money(p.amount_cents) %></td>
+        <tr><td class="muted small"><%= dt(p.created_at) %></td><td><%= money(p.amount_cents) %></td>
           <td><span class="status status-<%= p.status %>"><%= t('payout.status.' + p.status) %></span></td></tr>
       <% }) %>
       </tbody>

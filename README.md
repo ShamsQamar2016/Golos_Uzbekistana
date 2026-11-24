@@ -14,9 +14,12 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
 - Moderatsiya: admin rozilik yozuvi va namunani tinglab, tasdiqlaydi yoki rad etadi
 - «Taniqli ovozlar» uchun ariza: kasb, portfolio, pasport/shartnoma surati (faqat adminga ko'rinadi)
 - Katalog: jinsi, yoshi, tili bo'yicha filtr va qidiruv
-- Buyurtma: xaridor matn yozadi, ovoz egasi tayyor audiofaylni yuklaydi
-  - Pul buyurtma berilganda ushlab qolinadi, natija topshirilganda egasiga 70% o'tadi
-  - Ovoz egasi rad etsa yoki xaridor bekor qilsa, pul to'liq qaytariladi
+- Buyurtma: xaridor matn yozadi, ovoz egasi tayyor audiofaylni yuklaydi (escrow tartibi)
+  - Pul saytda ushlab turiladi; ijrochi 3 kun ichida topshiradi
+  - Mijoz 3 kun ichida: qabul qiladi, tuzatish so'raydi (2 martagacha bepul) yoki nizo ochadi; javob bermasa — avtomatik qabul
+  - Qabul qilingunga qadar natijani faqat sayt ichida tinglash mumkin, yuklab olish qabul qilingandan keyin
+  - Nizolarni admin hal qiladi: ijrochiga, to'liq qaytarish yoki qisman (%) qaytarish
+  - Ijrochi rad etsa yoki muddat o'tsa, pul to'liq qaytariladi
 - Balans, tarix, pul yechib olish so'rovi (karta / Click / Payme raqami)
 - Admin panel: statistika, moderatsiya, foydalanuvchilar (balans to'ldirish, bloklash), buyurtmalar, to'lovlar
 
@@ -108,6 +111,9 @@ npm run make-admin -- sizning@email.uz
 | `AI_MAX_CHARS` | `5000` | Bitta so'rovdagi maksimal belgilar |
 | `API_RATE_PER_MIN` | `30` | Har bir API kalit uchun daqiqasiga so'rovlar |
 | `PUBLIC_URL` | | Sayt manzili (API javobidagi havolalar uchun), masalan `https://golos.uz` |
+| `DELIVERY_DAYS` | `3` | Ijrochi topshirish muddati (kun) |
+| `REVIEW_DAYS` | `3` | Mijoz tekshirish muddati, keyin avtomatik qabul |
+| `MAX_REVISIONS` | `2` | Bepul tuzatishlar soni |
 | `NODE_ENV` | | `production` bo'lsa cookie'lar faqat HTTPS orqali |
 
 `data/` va `uploads/` papkalarini muntazam zaxiralang: ular foydalanuvchilar, pullar va ovozlarni saqlaydi.

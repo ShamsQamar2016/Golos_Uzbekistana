@@ -2,6 +2,7 @@ const express = require('express');
 const { get, all, run, tx, changeBalance } = require('../db');
 const { requireAdmin, verifyCsrf } = require('../auth');
 const { absPath } = require('../uploads');
+const orders = require('../orders');
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -19,12 +20,13 @@ router.get('/', (req, res) => {
       voices: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'approved'").n,
       pending: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'pending'").n,
       orders: get('SELECT COUNT(*) AS n FROM orders').n,
-      revenue: get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM orders WHERE status = 'delivered'").n
+      revenue: get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM orders WHERE status = 'completed'").n
         + get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsJobs: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsFailed: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'failed'").n,
       provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
+      disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
     },
   });
 });
@@ -140,9 +142,23 @@ router.get('/orders', (req, res) => {
     orders: all(
       `SELECT o.*, v.title AS voice_title, b.name AS buyer_name, w.name AS owner_name FROM orders o
        JOIN voices v ON v.id = o.voice_id JOIN users b ON b.id = o.buyer_id JOIN users w ON w.id = o.owner_id
-       ORDER BY o.id DESC LIMIT 200`,
+       ORDER BY o.status = 'disputed' DESC, o.id DESC LIMIT 200`,
     ),
   });
+});
+
+// Nizoni hal qilish: mode = release (ijrochiga) | refund (to'liq mijozga) | partial (foiz)
+router.post('/orders/:id/resolve', verifyCsrf, (req, res) => {
+  const o = orders.load(req.params.id);
+  const mode = req.body.mode;
+  let pct = mode === 'refund' ? 100 : mode === 'release' ? 0 : Number(req.body.percent);
+  if (!o || o.status !== 'disputed' || !Number.isFinite(pct) || pct < 0 || pct > 100) {
+    res.flash('auth.err_required', 'err');
+    return res.redirect('/admin/orders');
+  }
+  orders.resolveDispute(o, pct, String(req.body.note || '').trim().slice(0, 1000));
+  res.flash('flash.resolved');
+  res.redirect('/admin/orders');
 });
 
 /* ---------- Pul yechib olish so'rovlari ---------- */

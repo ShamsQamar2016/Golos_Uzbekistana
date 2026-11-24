@@ -69,9 +69,17 @@ CREATE TABLE IF NOT EXISTS orders (
   platform_cents INTEGER NOT NULL,
   purpose TEXT NOT NULL,
   script TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'pending',     -- pending | delivered | cancelled
+  status TEXT NOT NULL DEFAULT 'pending',     -- pending | delivered | disputed | completed | cancelled | refunded
   result_path TEXT,
   owner_note TEXT,
+  due_at TEXT,                                -- ijrochi topshirishi kerak bo'lgan muddat
+  delivered_at TEXT,
+  review_until TEXT,                          -- mijoz shu vaqtgacha tekshiradi, keyin avtomatik qabul
+  revisions_used INTEGER NOT NULL DEFAULT 0,
+  revision_note TEXT,
+  dispute_reason TEXT,
+  resolution_note TEXT,
+  refund_cents INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   closed_at TEXT
 );
@@ -143,6 +151,24 @@ addColumn('voices', 'provider', 'TEXT');
 addColumn('voices', 'provider_voice_id', 'TEXT');
 addColumn('voices', 'is_minor', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('voices', 'doc2_path', 'TEXT');
+
+// Buyurtmalar: escrow tartibi. Eski tartibda 'delivered' buyurtmalar puli egasiga allaqachon o'tgan,
+// shuning uchun ularni 'completed' qilamiz (ikki marta to'lanmasligi uchun).
+{
+  const cols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+  if (!cols.includes('review_until')) {
+    addColumn('orders', 'due_at', 'TEXT');
+    addColumn('orders', 'delivered_at', 'TEXT');
+    addColumn('orders', 'review_until', 'TEXT');
+    addColumn('orders', 'revisions_used', 'INTEGER NOT NULL DEFAULT 0');
+    addColumn('orders', 'revision_note', 'TEXT');
+    addColumn('orders', 'dispute_reason', 'TEXT');
+    addColumn('orders', 'resolution_note', 'TEXT');
+    addColumn('orders', 'refund_cents', 'INTEGER NOT NULL DEFAULT 0');
+    db.exec("UPDATE orders SET status = 'completed', delivered_at = closed_at WHERE status = 'delivered'");
+    db.exec("UPDATE orders SET due_at = datetime(created_at, '+3 days') WHERE status = 'pending'");
+  }
+}
 
 function get(sql, ...params) {
   return db.prepare(sql).get(...params);

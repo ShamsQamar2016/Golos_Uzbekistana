@@ -63,6 +63,10 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
+  // Mijoz muddatida javob bermagan ishlarni avtomatik qabul qilish (har 10 daqiqada)
+  const orders = require('./orders');
+  orders.autoAccept();
+  setInterval(() => orders.autoAccept(), 10 * 60 * 1000).unref();
   app.listen(config.PORT, () => {
     console.log(`Golos Uzbekistana ishga tushdi: http://localhost:${config.PORT}`);
   });
