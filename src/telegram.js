@@ -1,0 +1,126 @@
+/**
+ * Telegram bot: adminga xabarnomalar + foydalanuvchilar bilan yozishma ko'prigi.
+ *
+ *  - Sayt voqealari (yangi ariza, nizo, pul yechish...) adminga yuboriladi: notifyAdmin()
+ *  - Kimdir botga yozsa, xabar adminga yetkaziladi; admin Telegramda "Reply" qilsa,
+ *    javob o'sha odamga qaytadi.
+ *  - /myid — chat ID ni ko'rsatadi (admin o'z ID sini .env ga yozishi uchun).
+ *
+ * Sozlamalar (.env): TELEGRAM_BOT_TOKEN, TELEGRAM_ADMIN_CHAT_ID, TELEGRAM_BOT_USERNAME
+ * Token bo'lmasa — modul jim turadi, sayt odatdagidek ishlaydi.
+ */
+const { get, run } = require('./db');
+const config = require('./config');
+
+const enabled = () => Boolean(config.TELEGRAM_BOT_TOKEN);
+const adminChat = () => config.TELEGRAM_ADMIN_CHAT_ID;
+
+async function api(method, body) {
+  const res = await fetch(`${config.TELEGRAM_API_BASE}/bot${config.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+    signal: AbortSignal.timeout(method === 'getUpdates' ? 40000 : 15000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!json.ok) throw new Error(`Telegram ${method}: ${json.description || res.status}`);
+  return json.result;
+}
+
+function send(chatId, text, extra) {
+  return api('sendMessage', { chat_id: chatId, text: String(text).slice(0, 4000), disable_web_page_preview: true, ...extra });
+}
+
+/** Adminga xabar. Hech qachon xato tashlamaydi — sayt ishi to'xtamasligi kerak. */
+function notifyAdmin(text) {
+  if (!enabled() || !adminChat()) return;
+  send(adminChat(), text).catch((err) => console.error('Telegram notify:', err.message));
+}
+
+const WELCOME = [
+  "Assalomu alaykum! Bu «Golos Uzbekistana» bilan aloqa boti.",
+  "Savolingiz yoki murojaatingizni shu yerga yozing — administrator javob beradi.",
+  '',
+  'Здравствуйте! Это бот связи с «Golos Uzbekistana».',
+  'Напишите ваш вопрос или обращение — администратор ответит.',
+].join('\n');
+
+const WELCOME_LEGEND = [
+  "Assalomu alaykum! Afsonaviy ovozlar bo'yicha murojaat.",
+  "Iltimos, yozing: marhumning ismi, siz unga kim bo'lasiz va telefon raqamingiz. Administrator siz bilan bog'lanadi.",
+  '',
+  'Здравствуйте! Обращение по легендарным голосам.',
+  'Пожалуйста, напишите: имя покойного, кем вы ему приходитесь, и ваш телефон. Администратор свяжется с вами.',
+].join('\n');
+
+const RECEIVED = "✓ Xabaringiz yetkazildi, tez orada javob beramiz.\n✓ Сообщение доставлено, скоро ответим.";
+const lastAck = new Map(); // foydalanuvchiga "yetkazildi" ni tez-tez yubormaslik uchun
+
+function who(from) {
+  const name = [from.first_name, from.last_name].filter(Boolean).join(' ') || '—';
+  return `${name}${from.username ? ' (@' + from.username + ')' : ''} · id ${from.id}`;
+}
+
+async function handleUpdate(u) {
+  const msg = u.message;
+  if (!msg || !msg.chat || msg.chat.type !== 'private') return;
+  const chatId = String(msg.chat.id);
+  const text = msg.text || '';
+
+  if (text === '/myid') return send(chatId, `Chat ID: ${chatId}`);
+
+  // Admin javobi: forward qilingan xabarga "Reply"
+  if (adminChat() && chatId === String(adminChat())) {
+    const replyTo = msg.reply_to_message && msg.reply_to_message.message_id;
+    if (!replyTo) return;
+    const thread = get('SELECT user_chat_id FROM tg_threads WHERE admin_message_id = ?', replyTo);
+    if (!thread) return send(chatId, "⚠️ Bu xabar kimga tegishli ekanini topa olmadim. Foydalanuvchi xabariga «Reply» qiling.");
+    await api('copyMessage', { chat_id: thread.user_chat_id, from_chat_id: chatId, message_id: msg.message_id });
+    return send(chatId, '✓ Javob yuborildi', { reply_to_message_id: msg.message_id });
+  }
+
+  if (text.startsWith('/start')) {
+    return send(chatId, text.includes('legend') ? WELCOME_LEGEND : WELCOME);
+  }
+
+  // Oddiy foydalanuvchi xabari -> adminga
+  if (!adminChat()) return send(chatId, RECEIVED);
+  const head = await send(adminChat(), `✉️ Botga murojaat\n${who(msg.from || {})}\n↩️ Javob berish uchun shu yoki keyingi xabarga «Reply» qiling.`);
+  const copy = await api('copyMessage', { chat_id: adminChat(), from_chat_id: chatId, message_id: msg.message_id });
+  run('INSERT INTO tg_threads (admin_message_id, user_chat_id) VALUES (?, ?)', head.message_id, chatId);
+  run('INSERT INTO tg_threads (admin_message_id, user_chat_id) VALUES (?, ?)', copy.message_id, chatId);
+  const now = Date.now();
+  if (!lastAck.has(chatId) || now - lastAck.get(chatId) > 10 * 60 * 1000) {
+    lastAck.set(chatId, now);
+    await send(chatId, RECEIVED);
+  }
+}
+
+let polling = false;
+async function poll() {
+  let offset = 0;
+  let delay = 1000;
+  while (polling) {
+    try {
+      const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] });
+      for (const u of updates) {
+        offset = u.update_id + 1;
+        await handleUpdate(u).catch((err) => console.error('Telegram update:', err.message));
+      }
+      delay = 1000;
+    } catch (err) {
+      console.error('Telegram polling:', err.message);
+      await new Promise((r) => setTimeout(r, delay));
+      delay = Math.min(delay * 2, 60000);
+    }
+  }
+}
+
+function start() {
+  if (!enabled() || polling) return;
+  polling = true;
+  poll();
+  console.log('Telegram bot ishga tushdi' + (adminChat() ? '' : " (TELEGRAM_ADMIN_CHAT_ID yo'q: botga /myid yozing)"));
+}
+
+module.exports = { start, notifyAdmin, botUsername: () => config.TELEGRAM_BOT_USERNAME };

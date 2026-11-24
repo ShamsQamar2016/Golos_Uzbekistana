@@ -127,6 +127,7 @@ router.post(
     }
     if (!error && minor && !form.child_age_ok) error = 'new.err_child_age';
     if (!error && minor && (!pdoc || !bdoc)) error = 'new.err_child_docs';
+    if (!error && legend && !config.LEGEND_ENABLED) error = 'new.err_legend_off';
     if (!error && legend && (!form.legend_name || !form.heir_relation || !PROFESSIONS.includes(form.profession))) error = 'new.err_legend_fields';
     if (!error && legend && (!ddoc || !idoc || !ndoc)) error = 'new.err_legend_docs';
     if (!error && legend && (!form.archive_rights || (form.archive_rights === 'licensed' && !rdoc))) error = 'new.err_legend_rights';
@@ -171,6 +172,8 @@ router.post(
     const fs = require('node:fs');
     const kept = new Set(docs.filter(Boolean));
     for (const x of [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc]) if (x && !kept.has(rel(x))) fs.rm(x.path, { force: true }, () => {});
+    const tag = legend ? " (🏛️ afsonaviy, merosxo'r)" : minor ? ' (👶 bola)' : famous ? ' (★ taniqli)' : form.kind === 'retro' ? ' (📻 retro)' : '';
+    require('../telegram').notifyAdmin(`🎙️ Yangi ovoz moderatsiyaga: «${form.title}» — ${req.user.name}${tag}\n${config.PUBLIC_URL || ''}/admin/voices`);
     res.flash('flash.voice_submitted');
     res.redirect('/dashboard');
   },
@@ -303,6 +306,7 @@ router.post('/orders/:id/dispute', requireUser, verifyCsrf, (req, res) => {
     return res.redirect('/dashboard');
   }
   try { orders.openDispute(o, reason); } catch (err) { return orderError(res, err); }
+  require('../telegram').notifyAdmin(`⚖️ Nizo ochildi: buyurtma #${o.id}\nSabab: ${reason}\n${config.PUBLIC_URL || ''}/admin/orders`);
   res.flash('flash.dispute_opened');
   res.redirect('/dashboard');
 });
@@ -366,6 +370,8 @@ router.post('/payouts', requireUser, verifyCsrf, (req, res) => {
     }
     throw err;
   }
+  const sum = (cents / 100).toFixed(2);
+  require('../telegram').notifyAdmin(`💳 Pul yechish so'rovi: ${req.user.name} — ${sum} USD\n${config.PUBLIC_URL || ''}/admin/payouts`);
   res.flash('flash.payout_requested');
   res.redirect('/dashboard');
 });

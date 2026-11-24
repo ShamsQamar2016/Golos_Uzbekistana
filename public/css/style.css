@@ -402,3 +402,20 @@ details.sub .form { margin-top: 10px; }
 }
 .tag-legend { background: #f6eedd; color: #8a6a2f; border-color: transparent; font-weight: 600; }
 .tag-retro { background: #fbe9df; color: #b5562a; border-color: transparent; font-weight: 600; }
+
+/* ---------- Merosxo'r bilan bog'lanish ---------- */
+.lead-card { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; border-color: #8a6a2f; }
+.lead-intro h3 { margin-top: 0; }
+.lead-intro .btn-tg { margin: 4px 0 12px; }
+@media (max-width: 760px) { .lead-card { grid-template-columns: 1fr; } }
+.btn-tg { background: #229ed9; }
+.btn-tg:hover { background: #1c88bb; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .row-2 { grid-template-columns: 1fr; } }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.status-lead-new { background: var(--gold-soft); color: var(--gold); }
+.status-lead-contacted { background: var(--primary-soft); color: var(--primary); }
+.status-lead-agreed { background: var(--green-soft); color: var(--green); }
+.status-lead-rejected { background: var(--red-soft); color: var(--red); }
+.setup-notes .note { margin-bottom: 8px; }
+.setup-notes { margin-top: 16px; }

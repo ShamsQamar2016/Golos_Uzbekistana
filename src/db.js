@@ -135,6 +135,27 @@ CREATE TABLE IF NOT EXISTS tts_jobs (
 
 CREATE INDEX IF NOT EXISTS idx_tts_user ON tts_jobs(user_id, id);
 
+-- Telegram: admin javobini to'g'ri foydalanuvchiga yetkazish uchun
+CREATE TABLE IF NOT EXISTS tg_threads (
+  admin_message_id INTEGER PRIMARY KEY,
+  user_chat_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Merosxo'rlarning qisqa arizalari (hujjatsiz, faqat bog'lanish uchun)
+CREATE TABLE IF NOT EXISTS heir_leads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  deceased_name TEXT NOT NULL,
+  relation TEXT NOT NULL,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'new',         -- new | contacted | agreed | rejected
+  admin_note TEXT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Namunalar: bitta video, bir nechta ovoz varianti (jonli / AI / bola)
 CREATE TABLE IF NOT EXISTS showcases (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

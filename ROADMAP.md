@@ -9,6 +9,8 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
       (`eleven_multilingual_v2` va `eleven_v3` modellarini solishtirish)
 - [ ] Buyurtma jarayoni: topshirish → tuzatish → qabul / nizo
 
+- [ ] Telegram botni ulash: BotFather tokeni → `.env` → botga /myid → TELEGRAM_ADMIN_CHAT_ID
+
 ## 2. Domen va internetga chiqarish
 - [ ] `sonovox.uz` domenini sotib olish (TCLOUD / Turon Media, 30 000 so'm/yil)
       — DNS yozuvlarini (A, CNAME) o'zimiz qo'sha olishimizni so'raganmiz, javob kutilmoqda
@@ -39,6 +41,7 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 - [ ] Taniqli ovozlar bilan shartnoma namunasi
 - [ ] **Afsonaviy ovozlar:** merosxo'rlar bilan litsenziya shartnomasi namunasi (yurist bilan);
       birinchi afsonaviy ovozni faqat shu shartnoma imzolangandan keyin e'lon qilish
+      (shundan keyin `.env` da `LEGEND_ENABLED=true`)
 - [ ] Arxiv yozuvlari egalari (O'zbekfilm, MTRK va boshqalar) bilan hamkorlik imkoniyatini o'rganish
 
 ## 7. Kichik ishlar

@@ -30,6 +30,13 @@ module.exports = {
   AI_MIN_CHARGE_CENTS: Number(process.env.AI_MIN_CHARGE_CENTS) || 5,
   AI_MAX_CHARS: Number(process.env.AI_MAX_CHARS) || 5000,
   API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
+  // Afsonaviy ovozlar bo'limi: yurist shartnomasi tayyor bo'lmaguncha o'chiq (faqat "bog'lanish" formasi)
+  LEGEND_ENABLED: process.env.LEGEND_ENABLED === 'true',
+  // Telegram bot: adminga xabarnomalar va yozishma
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
+  TELEGRAM_ADMIN_CHAT_ID: process.env.TELEGRAM_ADMIN_CHAT_ID || '',
+  TELEGRAM_BOT_USERNAME: (process.env.TELEGRAM_BOT_USERNAME || 'golos_uz_admin_bot').replace(/^@/, ''),
+  TELEGRAM_API_BASE: process.env.TELEGRAM_API_BASE || 'https://api.telegram.org',
   PUBLIC_URL: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
   SESSION_DAYS: 30,
   MAX_AUDIO_MB: 20,

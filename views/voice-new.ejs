@@ -11,7 +11,7 @@
       <div class="kind-choice" role="radiogroup" aria-label="<%= t('new.who') %>">
         <label class="kind"><input type="radio" name="who" value="self" <%= form.who !== 'child' ? 'checked' : '' %>> <span>🙋 <%= t('new.who_self') %></span></label>
         <label class="kind kind-child"><input type="radio" name="who" value="child" <%= form.who === 'child' ? 'checked' : '' %>> <span>👶 <%= t('new.who_child') %></span></label>
-        <label class="kind kind-legend"><input type="radio" name="who" value="legend" <%= form.who === 'legend' ? 'checked' : '' %>> <span>🏛️ <%= t('new.who_legend') %></span></label>
+        <% if (legendEnabled) { %><label class="kind kind-legend"><input type="radio" name="who" value="legend" <%= form.who === 'legend' ? 'checked' : '' %>> <span>🏛️ <%= t('new.who_legend') %></span></label><% } %>
       </div>
       <div class="legend-fields" <%= form.who === 'legend' ? '' : 'hidden' %>>
         <div class="note note-legend">

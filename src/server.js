@@ -43,6 +43,8 @@ app.use((req, res, next) => {
   res.flash = (key, type = 'ok') => res.cookie('gu_flash', `${type}:${key}`, { httpOnly: true, sameSite: 'lax' });
   res.locals.path = req.path;
   res.locals.v = ASSET_VERSION;
+  res.locals.legendEnabled = config.LEGEND_ENABLED;
+  res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
   next();
 });
 
@@ -69,6 +71,7 @@ if (require.main === module) {
   const orders = require('./orders');
   orders.autoAccept();
   setInterval(() => orders.autoAccept(), 10 * 60 * 1000).unref();
+  require('./telegram').start();
   app.listen(config.PORT, () => {
     console.log(`Golos Uzbekistana ishga tushdi: http://localhost:${config.PORT}`);
   });

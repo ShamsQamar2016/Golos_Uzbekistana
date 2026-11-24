@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🤝 <%= t('lead.admin_title') %></h1>
+<p class="note note-legend"><%= t('lead.admin_hint') %></p>
+<% if (!leads.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+<% leads.forEach(function (l) { %>
+  <article class="card mod-card <%= l.status === 'new' ? 'is-legend' : '' %>">
+    <header class="mod-head">
+      <div>
+        <b>#<%= l.id %> · <%= l.name %></b> — <%= l.relation %>
+        <span class="status status-lead-<%= l.status %>"><%= t('lead.status.' + l.status) %></span>
+        <div class="muted small"><%= dt(l.created_at) %><%= l.user_id ? ' · user #' + l.user_id : '' %></div>
+      </div>
+    </header>
+    <p><b><%= t('legend.f_name') %>:</b> <%= l.deceased_name %></p>
+    <p><b><%= t('lead.f_contact') %>:</b> <code><%= l.contact %></code></p>
+    <% if (l.note) { %><p class="small"><%= l.note %></p><% } %>
+    <form method="post" action="/admin/leads/<%= l.id %>" class="form form-inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label><%= t('common.status') %>
+        <select name="status"><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= l.status === s ? 'selected' : '' %>><%= t('lead.status.' + s) %></option><% }) %></select></label>
+      <label class="grow"><%= t('lead.admin_note') %><input type="text" name="admin_note" maxlength="1000" value="<%= l.admin_note || '' %>"></label>
+      <button class="btn"><%= t('common.save') %></button>
+    </form>
+  </article>
+<% }) %>
+<%- include('../partials/footer') %>

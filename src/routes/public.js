@@ -17,6 +17,8 @@ const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.langu
 
 function listVoices({ category, gender, age, language, q, limit = 60 }) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0'];
+  // Afsonaviy bo'lim o'chiq bo'lsa, bunday ovozlar hech qayerda ko'rinmaydi
+  if (!config.LEGEND_ENABLED) where.push("v.category != 'legend'");
   const params = [];
   if (category) { where.push('v.category = ?'); params.push(category); }
   if (GENDERS.includes(gender)) { where.push('v.gender = ?'); params.push(gender); }
@@ -73,7 +75,7 @@ router.get('/voices', catalog(null));
 router.get('/retro', (req, res) => {
   res.render('retro', {
     title: res.locals.t('retro.title'),
-    legends: listVoices({ category: 'legend' }),
+    legends: config.LEGEND_ENABLED ? listVoices({ category: 'legend' }) : [],
     styles: listVoices({ category: 'retro' }),
   });
 });
@@ -90,6 +92,7 @@ function loadVisibleVoice(req) {
   if (!v) return null;
   const isOwner = req.user && req.user.id === v.owner_id;
   const isAdmin = req.user && req.user.role === 'admin';
+  if (v.category === 'legend' && !config.LEGEND_ENABLED && !isAdmin) return null;
   const isPublic = v.status === 'approved' && !v.owner_blocked;
   if (!isPublic && !isOwner && !isAdmin) return null;
   return { v, isOwner, isAdmin, isPublic };
@@ -121,6 +124,42 @@ router.get('/audio/:id', (req, res, next) => {
 router.post('/voices/:id/play', verifyCsrf, (req, res) => {
   run("UPDATE voices SET plays = plays + 1 WHERE id = ? AND status = 'approved'", Number(req.params.id));
   res.status(204).end();
+});
+
+// Merosxo'rning qisqa arizasi (hujjatsiz): adminga Telegram orqali xabar boradi
+const leadHits = new Map();
+router.post('/retro/contact', verifyCsrf, (req, res) => {
+  const str = (v, n) => String(v || '').trim().slice(0, n);
+  const lead = {
+    name: str(req.body.name, 100), contact: str(req.body.contact, 100),
+    deceased: str(req.body.deceased_name, 120), relation: str(req.body.relation, 100), note: str(req.body.note, 1000),
+  };
+  // Spam: yashirin maydon to'ldirilgan bo'lsa — qabul qilgandek ko'rsatamiz, lekin saqlamaymiz
+  if (req.body.website) { res.flash('lead.sent'); return res.redirect('/retro#legend'); }
+  const ip = req.ip || 'x';
+  const now = Date.now();
+  const hits = (leadHits.get(ip) || []).filter((t) => now - t < 3600 * 1000);
+  if (hits.length >= 5) { res.flash('lead.err_limit', 'err'); return res.redirect('/retro#legend'); }
+  if (!lead.name || !lead.contact || !lead.deceased || !lead.relation) {
+    res.flash('auth.err_required', 'err');
+    return res.redirect('/retro#legend');
+  }
+  hits.push(now); leadHits.set(ip, hits);
+  const r = run(
+    'INSERT INTO heir_leads (name, contact, deceased_name, relation, note, user_id) VALUES (?, ?, ?, ?, ?, ?)',
+    lead.name, lead.contact, lead.deceased, lead.relation, lead.note || null, req.user ? req.user.id : null,
+  );
+  const lines = [
+    `🏛️ Yangi merosxo'r arizasi #${r.lastInsertRowid}`,
+    `${lead.name} — ${lead.relation}`,
+    `Marhum: ${lead.deceased}`,
+    `Aloqa: ${lead.contact}`,
+  ];
+  if (lead.note) lines.push(`Izoh: ${lead.note}`);
+  lines.push(`${config.PUBLIC_URL || ''}/admin/leads`);
+  require('../telegram').notifyAdmin(lines.join('\n'));
+  res.flash('lead.sent');
+  res.redirect('/retro#legend');
 });
 
 router.get('/rules', (req, res) => {

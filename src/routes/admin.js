@@ -25,6 +25,10 @@ router.get('/', (req, res) => {
       ttsJobs: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsFailed: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'failed'").n,
       ttsReview: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'review'").n,
+      leads: get("SELECT COUNT(*) AS n FROM heir_leads WHERE status = 'new'").n,
+      legendEnabled: require('../config').LEGEND_ENABLED,
+      tgOn: Boolean(require('../config').TELEGRAM_BOT_TOKEN),
+      tgAdmin: Boolean(require('../config').TELEGRAM_ADMIN_CHAT_ID),
       provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
@@ -108,6 +112,27 @@ router.get('/ai-review', (req, res) => {
        WHERE j.status = 'review' ORDER BY j.id`,
     ),
   });
+});
+
+/* ---------- Merosxo'rlar arizalari ---------- */
+
+const LEAD_STATUSES = ['new', 'contacted', 'agreed', 'rejected'];
+
+router.get('/leads', (req, res) => {
+  res.render('admin/leads', {
+    title: res.locals.t('lead.admin_title'),
+    statuses: LEAD_STATUSES,
+    leads: all("SELECT * FROM heir_leads ORDER BY status = 'new' DESC, id DESC LIMIT 300"),
+  });
+});
+
+router.post('/leads/:id', verifyCsrf, (req, res) => {
+  if (LEAD_STATUSES.includes(req.body.status)) {
+    run('UPDATE heir_leads SET status = ?, admin_note = ? WHERE id = ?',
+      req.body.status, String(req.body.admin_note || '').trim().slice(0, 1000) || null, Number(req.params.id));
+    res.flash('flash.saved');
+  }
+  res.redirect('/admin/leads');
 });
 
 /* ---------- Foydalanuvchilar ---------- */

@@ -10,8 +10,14 @@
   <a class="card stat <%= stats.payouts ? 'attention' : '' %>" href="/admin/payouts"><span><%= t('admin.payouts') %></span><b><%= stats.payouts %></b></a>
   <div class="card stat"><span><%= t('admin.stats_revenue') %></span><b><%= money(stats.revenue) %></b></div>
   <div class="card stat"><span>✨ <%= t('admin.stats_tts') %></span><b><%= stats.ttsJobs %></b></div>
+  <a class="card stat <%= stats.leads ? 'attention' : '' %>" href="/admin/leads"><span>🤝 <%= t('lead.admin_short') %></span><b><%= stats.leads %></b></a>
   <a class="card stat <%= stats.ttsReview ? 'attention' : '' %>" href="/admin/ai-review"><span>🏛️ <%= t('legend.review_short') %></span><b><%= stats.ttsReview %></b></a>
   <div class="card stat <%= stats.ttsFailed ? 'attention' : '' %>"><span><%= t('admin.stats_tts_failed') %></span><b><%= stats.ttsFailed %></b></div>
+</div>
+<div class="setup-notes">
+  <p class="note"><%= t('admin.legend_switch') %>: <b><%= stats.legendEnabled ? t('admin.on') : t('admin.off') %></b> — <span class="small"><%= t('admin.legend_switch_hint') %></span></p>
+  <p class="note">✈️ Telegram: <b><%= !stats.tgOn ? t('admin.tg_off') : !stats.tgAdmin ? t('admin.tg_no_admin') : t('admin.tg_ok') %></b>
+    <% if (!stats.tgOn || !stats.tgAdmin) { %><br><span class="small"><%= t('admin.tg_hint', { bot: tgBot }) %></span><% } %></p>
 </div>
 <p class="note"><%= t('admin.provider') %>: <b><%= stats.provider %></b><% if (stats.provider === 'demo') { %> — <%= t('admin.provider_demo') %><% } %></p>
 <%- include('../partials/footer') %>

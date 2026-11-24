@@ -86,6 +86,24 @@ Standart holatda sayt **demo** rejimda ishlaydi: haqiqiy ovoz o'rniga signal cha
 O'zbek tilini qaysi model yaxshi o'qishini sinab ko'ring (`ELEVENLABS_MODEL`, `FAL_TTS_MODEL`).
 `.env` GitHub'ga yuklanmaydi — kalitlaringiz maxfiy qoladi.
 
+## Telegram bot (`@golos_uz_admin_bot`)
+
+Bot ikki ish qiladi:
+1. **Adminga xabarnomalar:** yangi ovoz moderatsiyaga tushdi, merosxo'r arizasi keldi, nizo ochildi,
+   pul yechish so'rovi, afsonaviy ovoz natijasi tekshiruv kutmoqda.
+2. **Yozishma ko'prigi:** kimdir botga yozsa, xabar adminga keladi; admin Telegramda o'sha xabarga
+   **Reply** qilsa, javob o'sha odamga yetadi. Saytdagi "Telegram orqali yozish" tugmalari shu botga olib boradi.
+
+Sozlash: `.env` ga `TELEGRAM_BOT_TOKEN` (BotFather'dan) yozing → `start.bat` → botga `/myid` yozing →
+chiqqan raqamni `TELEGRAM_ADMIN_CHAT_ID` ga yozing → saytni qayta ishga tushiring.
+Admin panel bosh sahifasida bot holati ko'rinadi.
+
+## Afsonaviy ovozlar kaliti
+
+`LEGEND_ENABLED=false` (standart): afsonaviy bo'lim yopiq — "Retro" sahifasida faqat "Tez orada",
+hujjatsiz qisqa ariza (admin → "Arizalar") va Telegram tugmasi. Yurist shartnomasi tayyor bo'lgach
+`LEGEND_ENABLED=true` qilinadi va to'liq ariza (hujjatlar bilan) ochiladi.
+
 ## API (bot va agentlar uchun)
 
 Kabinet → **API kalitlar** → kalit yarating. Keyin:
@@ -127,6 +145,10 @@ npm run make-admin -- sizning@email.uz
 | `DELIVERY_DAYS` | `3` | Ijrochi topshirish muddati (kun) |
 | `REVIEW_DAYS` | `3` | Mijoz tekshirish muddati, keyin avtomatik qabul |
 | `MAX_REVISIONS` | `2` | Bepul tuzatishlar soni |
+| `LEGEND_ENABLED` | `false` | Afsonaviy ovozlar bo'limi (true — ochiq) |
+| `TELEGRAM_BOT_TOKEN` | | Telegram bot tokeni (BotFather) |
+| `TELEGRAM_ADMIN_CHAT_ID` | | Admin chat ID (botga /myid yozib bilinadi) |
+| `TELEGRAM_BOT_USERNAME` | `golos_uz_admin_bot` | Saytdagi Telegram tugmalari uchun |
 | `NODE_ENV` | | `production` bo'lsa cookie'lar faqat HTTPS orqali |
 
 `data/` va `uploads/` papkalarini muntazam zaxiralang: ular foydalanuvchilar, pullar va ovozlarni saqlaydi.

@@ -44,7 +44,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
   if (!voice) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
   // Afsonaviy ovozlar: faqat saytda, maqsad ko'rsatilgan holda, har bir natija tekshiruvdan o'tadi
   const legend = voice.category === 'legend';
-  if (legend && source !== 'web') throw new TtsError('VOICE_NOT_AVAILABLE', 404);
+  if (legend && (source !== 'web' || !config.LEGEND_ENABLED)) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
   if (legend && !String(purpose || '').trim()) throw new TtsError('PURPOSE_REQUIRED');
   const clean = normalizeText(text);
   if (!clean) throw new TtsError('TEXT_REQUIRED');
@@ -88,6 +88,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
       if (legend) {
         // Pul ushlab turiladi: merosxo'r yoki admin tasdiqlagach egasiga o'tadi
         run("UPDATE tts_jobs SET status = 'review', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
+        require('../telegram').notifyAdmin(`🏛️ Afsonaviy ovoz: AI #${jobId} tekshiruv kutmoqda\n${config.PUBLIC_URL || ''}/admin/ai-review`);
       } else {
         run("UPDATE tts_jobs SET status = 'done', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
         if (ownerShare > 0) changeBalance(voice.owner_id, ownerShare, 'tts_earning', `AI #${jobId}`);
