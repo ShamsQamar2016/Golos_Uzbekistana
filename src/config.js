@@ -37,6 +37,11 @@ module.exports = {
   TELEGRAM_ADMIN_CHAT_ID: process.env.TELEGRAM_ADMIN_CHAT_ID || '',
   TELEGRAM_BOT_USERNAME: (process.env.TELEGRAM_BOT_USERNAME || 'golos_uz_admin_bot').replace(/^@/, ''),
   TELEGRAM_API_BASE: process.env.TELEGRAM_API_BASE || 'https://api.telegram.org',
+  // Zaxira nusxalar
+  BACKUP_DIR: process.env.BACKUP_DIR || path.join(ROOT, 'backups'),
+  BACKUP_KEEP: Number(process.env.BACKUP_KEEP) || 14,              // nechta oxirgi nusxa saqlanadi
+  AUTO_BACKUP: process.env.AUTO_BACKUP !== 'false',                 // sayt ishlayotganda avtomatik
+  BACKUP_EVERY_HOURS: Number(process.env.BACKUP_EVERY_HOURS) || 24,
   PUBLIC_URL: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
   SESSION_DAYS: 30,
   MAX_AUDIO_MB: 20,

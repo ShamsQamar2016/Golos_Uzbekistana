@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>💾 <%= t('backup.title') %></h1>
+<p class="note"><%= t('backup.hint', { keep: keep }) %><br><span class="small"><%= t('backup.folder') %>: <code><%= dir %></code></span></p>
+<p class="note note-warn small">☁️ <%= t('backup.offsite') %></p>
+<form method="post" action="/admin/backups" class="inline" style="display:block;margin-bottom:20px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <button class="btn">💾 <%= t('backup.create') %></button>
+</form>
+<% if (!backups.length) { %><p class="empty"><%= t('backup.none') %></p><% } else { %>
+<div class="table-wrap"><table>
+  <thead><tr><th><%= t('backup.col_name') %></th><th><%= t('backup.col_type') %></th><th><%= t('admin.stats_users') %></th><th><%= t('nav.voices') %></th><th><%= t('admin.orders') %></th><th><%= t('backup.col_size') %></th></tr></thead>
+  <tbody>
+  <% backups.forEach(function (b) { %>
+    <tr>
+      <td><code><%= b.name %></code></td>
+      <td><%= b.reason === 'auto' ? t('backup.auto') : t('backup.manual') %></td>
+      <td class="num"><%= b.users == null ? '—' : b.users %></td>
+      <td class="num"><%= b.voices == null ? '—' : b.voices %></td>
+      <td class="num"><%= b.orders == null ? '—' : b.orders %></td>
+      <td class="num"><%= b.size_bytes ? (b.size_bytes / 1048576).toFixed(1) + ' MB' : '—' %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<h2 class="h3" style="margin-top:28px"><%= t('backup.restore_title') %></h2>
+<ol class="small"><% t('backup.restore_steps').forEach(function (s) { %><li><%= s %></li><% }) %></ol>
+<%- include('../partials/footer') %>

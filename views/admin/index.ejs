@@ -15,9 +15,20 @@
   <div class="card stat <%= stats.ttsFailed ? 'attention' : '' %>"><span><%= t('admin.stats_tts_failed') %></span><b><%= stats.ttsFailed %></b></div>
 </div>
 <div class="setup-notes">
+  <p class="note">💾 <%= t('backup.last') %>: <b><%= stats.lastBackup ? stats.lastBackup.name : t('backup.never') %></b> — <a href="/admin/backups"><%= t('backup.short') %> →</a></p>
   <p class="note"><%= t('admin.legend_switch') %>: <b><%= stats.legendEnabled ? t('admin.on') : t('admin.off') %></b> — <span class="small"><%= t('admin.legend_switch_hint') %></span></p>
   <p class="note">✈️ Telegram: <b><%= !stats.tgOn ? t('admin.tg_off') : !stats.tgAdmin ? t('admin.tg_no_admin') : t('admin.tg_ok') %></b>
-    <% if (!stats.tgOn || !stats.tgAdmin) { %><br><span class="small"><%= t('admin.tg_hint', { bot: tgBot }) %></span><% } %></p>
+    <% if (!stats.tgOn) { %><br><span class="small"><%= t('tg.need_token') %></span><% } %>
+    <% if (stats.tgOn) { %>
+      <span class="tg-actions">
+        <form method="post" action="/admin/telegram/link" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-tg">✈️ <%= stats.tgAdmin ? t('tg.relink') : t('tg.link_btn') %></button></form>
+        <% if (stats.tgAdmin) { %>
+        <form method="post" action="/admin/telegram/unlink" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost"><%= t('tg.unlink') %></button></form>
+        <% } %>
+      </span>
+    <% } %></p>
 </div>
 <p class="note"><%= t('admin.provider') %>: <b><%= stats.provider %></b><% if (stats.provider === 'demo') { %> — <%= t('admin.provider_demo') %><% } %></p>
 <%- include('../partials/footer') %>

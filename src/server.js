@@ -72,6 +72,11 @@ if (require.main === module) {
   orders.autoAccept();
   setInterval(() => orders.autoAccept(), 10 * 60 * 1000).unref();
   require('./telegram').start();
+  // Avtomatik zaxira: ishga tushganda (oxirgisidan 24 soat o'tgan bo'lsa) va keyin har soatda tekshiriladi
+  const backup = require('./backup');
+  const { db } = require('./db');
+  backup.autoBackup(db);
+  setInterval(() => backup.autoBackup(db), 3600 * 1000).unref();
   app.listen(config.PORT, () => {
     console.log(`Golos Uzbekistana ishga tushdi: http://localhost:${config.PORT}`);
   });

@@ -419,3 +419,7 @@ details.sub .form { margin-top: 10px; }
 .status-lead-rejected { background: var(--red-soft); color: var(--red); }
 .setup-notes .note { margin-bottom: 8px; }
 .setup-notes { margin-top: 16px; }
+
+.tg-actions { display: inline-flex; gap: 8px; margin-left: 8px; vertical-align: middle; flex-wrap: wrap; }
+.tg-link-card { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.tg-link-card p { margin: 0; }

@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<section class="narrow">
+  <h1>✈️ <%= t('tg.link_title') %></h1>
+  <div class="card tg-link-card">
+    <p><%= t('tg.link_step1') %></p>
+    <a class="btn btn-lg btn-tg" href="https://t.me/<%= bot %>?start=link_<%= code %>" target="_blank" rel="noopener">✈️ <%= t('tg.open_bot') %></a>
+    <p class="muted small"><%= t('tg.link_step2') %></p>
+    <p class="muted small"><%= t('tg.link_manual') %> <code>/link <%= code %></code></p>
+    <p class="note small">⏱ <%= t('tg.link_expires') %></p>
+    <a class="btn btn-ghost" href="/admin"><%= t('tg.done') %></a>
+  </div>
+</section>
+<%- include('../partials/footer') %>

@@ -13,7 +13,23 @@ const { get, run } = require('./db');
 const config = require('./config');
 
 const enabled = () => Boolean(config.TELEGRAM_BOT_TOKEN);
-const adminChat = () => config.TELEGRAM_ADMIN_CHAT_ID;
+const crypto = require('node:crypto');
+
+// Admin chat: avval admin panel orqali ulangani (bazada), bo'lmasa .env dagisi
+function adminChat() {
+  const row = get("SELECT value FROM settings WHERE key = 'tg_admin_chat_id'");
+  return (row && row.value) || config.TELEGRAM_ADMIN_CHAT_ID;
+}
+
+// Bir martalik ulash kodi: admin panel yaratadi, admin uni botga yuboradi (10 daqiqa amal qiladi)
+let linkCode = null;
+function createLinkCode() {
+  linkCode = { code: crypto.randomBytes(4).toString('hex'), expires: Date.now() + 10 * 60 * 1000 };
+  return linkCode.code;
+}
+function unlink() {
+  run("DELETE FROM settings WHERE key = 'tg_admin_chat_id'");
+}
 
 async function api(method, body) {
   const res = await fetch(`${config.TELEGRAM_API_BASE}/bot${config.TELEGRAM_BOT_TOKEN}/${method}`, {
@@ -82,6 +98,16 @@ async function handleUpdate(u) {
   const text = msg.text || '';
 
   if (text === '/myid') return send(chatId, `Chat ID: ${chatId}`);
+
+  // Admin panel orqali ulash: "/start link_<kod>" (havola orqali) yoki "/link <kod>"
+  const m = text.match(/^\/(?:start\s+link_|link\s+)([0-9a-f]{8})$/i);
+  if (m) {
+    const ok = linkCode && linkCode.code === m[1].toLowerCase() && Date.now() < linkCode.expires;
+    if (!ok) return send(chatId, "⚠️ Kod noto'g'ri yoki muddati o'tgan. Admin panelda yangi kod oling.");
+    linkCode = null;
+    run("INSERT INTO settings (key, value) VALUES ('tg_admin_chat_id', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", chatId);
+    return send(chatId, ADMIN_HELP);
+  }
 
   // Admin javobi: forward qilingan xabarga "Reply"
   if (adminChat() && chatId === String(adminChat())) {
@@ -155,4 +181,8 @@ function start() {
   console.log('Telegram bot ishga tushdi' + (adminChat() ? '' : " (TELEGRAM_ADMIN_CHAT_ID yo'q: botga /myid yozing)"));
 }
 
-module.exports = { start, notifyAdmin, botUsername: () => config.TELEGRAM_BOT_USERNAME };
+module.exports = {
+  start, notifyAdmin, createLinkCode, unlink, adminChat,
+  isEnabled: enabled,
+  botUsername: () => config.TELEGRAM_BOT_USERNAME,
+};

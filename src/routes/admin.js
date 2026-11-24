@@ -27,8 +27,9 @@ router.get('/', (req, res) => {
       ttsReview: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'review'").n,
       leads: get("SELECT COUNT(*) AS n FROM heir_leads WHERE status = 'new'").n,
       legendEnabled: require('../config').LEGEND_ENABLED,
+      lastBackup: (require('../backup').list()[0] || null),
       tgOn: Boolean(require('../config').TELEGRAM_BOT_TOKEN),
-      tgAdmin: Boolean(require('../config').TELEGRAM_ADMIN_CHAT_ID),
+      tgAdmin: Boolean(require('../telegram').adminChat()),
       provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
@@ -112,6 +113,42 @@ router.get('/ai-review', (req, res) => {
        WHERE j.status = 'review' ORDER BY j.id`,
     ),
   });
+});
+
+/* ---------- Telegram'ni ulash (Chat ID ni qo'lda yozmasdan) ---------- */
+
+router.post('/telegram/link', verifyCsrf, (req, res) => {
+  const tg = require('../telegram');
+  if (!tg.isEnabled()) { res.flash('tg.err_no_token', 'err'); return res.redirect('/admin'); }
+  res.render('admin/tg-link', { title: res.locals.t('tg.link_title'), code: tg.createLinkCode(), bot: tg.botUsername() });
+});
+
+router.post('/telegram/unlink', verifyCsrf, (req, res) => {
+  require('../telegram').unlink();
+  res.flash('flash.saved');
+  res.redirect('/admin');
+});
+
+/* ---------- Zaxira nusxalar ---------- */
+
+router.get('/backups', (req, res) => {
+  res.render('admin/backups', {
+    title: res.locals.t('backup.title'),
+    backups: require('../backup').list(),
+    dir: require('../config').BACKUP_DIR,
+    keep: require('../config').BACKUP_KEEP,
+  });
+});
+
+router.post('/backups', verifyCsrf, (req, res) => {
+  try {
+    require('../backup').create(require('../db').db, 'manual');
+    res.flash('backup.created');
+  } catch (err) {
+    console.error('backup', err);
+    res.flash('backup.failed', 'err');
+  }
+  res.redirect('/admin/backups');
 });
 
 /* ---------- Merosxo'rlar arizalari ---------- */

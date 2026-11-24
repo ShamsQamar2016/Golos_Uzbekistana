@@ -135,6 +135,12 @@ CREATE TABLE IF NOT EXISTS tts_jobs (
 
 CREATE INDEX IF NOT EXISTS idx_tts_user ON tts_jobs(user_id, id);
 
+-- Sozlamalar (kalit-qiymat): masalan, admin panel orqali ulangan Telegram chat ID
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+
 -- Telegram: admin javobini to'g'ri foydalanuvchiga yetkazish uchun
 CREATE TABLE IF NOT EXISTS tg_threads (
   admin_message_id INTEGER PRIMARY KEY,
