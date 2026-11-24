@@ -9,7 +9,7 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
       (`eleven_multilingual_v2` va `eleven_v3` modellarini solishtirish)
 - [ ] Buyurtma jarayoni: topshirish → tuzatish → qabul / nizo
 
-- [ ] Telegram botni ulash: BotFather tokeni → `.env` → admin panel → «Telegram'ni ulash»
+- [x] Telegram botni ulash: BotFather tokeni → `.env` → admin panel → «Telegram'ni ulash» (ishlayapti)
 
 ## 2. Domen va internetga chiqarish
 - [ ] `sonovox.uz` domenini sotib olish (TCLOUD / Turon Media, 30 000 so'm/yil)
