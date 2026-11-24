@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>💬 <%= t('chat.admin_title') %></h1>
+<p class="note"><%= t('chat.admin_hint') %></p>
+<% if (!items.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+<% items.forEach(function (s) { %>
+  <article class="card mod-card <%= s.status === 'new' ? 'is-legend' : '' %>">
+    <header class="mod-head">
+      <div>
+        <b>#<%= s.id %><%= s.name ? ' · ' + s.name : '' %></b>
+        <span class="status <%= s.status === 'new' ? 'status-pending' : 'status-approved' %>"><%= s.status === 'new' ? t('lead.status.new') : t('chat.done') %></span>
+        <div class="muted small"><%= dt(s.created_at) %><%= s.page ? ' · ' + s.page : '' %><%= s.user_id ? ' · user #' + s.user_id : '' %></div>
+      </div>
+    </header>
+    <p><%= s.summary %></p>
+    <p><b><%= t('lead.f_contact') %>:</b> <code><%= s.contact %></code></p>
+    <form method="post" action="/admin/support/<%= s.id %>" class="form form-inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label><%= t('common.status') %>
+        <select name="status"><option value="new" <%= s.status === 'new' ? 'selected' : '' %>><%= t('lead.status.new') %></option>
+          <option value="done" <%= s.status === 'done' ? 'selected' : '' %>><%= t('chat.done') %></option></select></label>
+      <label class="grow"><%= t('lead.admin_note') %><input type="text" name="admin_note" maxlength="1000" value="<%= s.admin_note || '' %>"></label>
+      <button class="btn"><%= t('common.save') %></button>
+    </form>
+  </article>
+<% }) %>
+<%- include('../partials/footer') %>

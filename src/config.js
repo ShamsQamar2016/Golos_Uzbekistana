@@ -33,6 +33,11 @@ module.exports = {
   FREE_TRY_CHARS: Number(process.env.FREE_TRY_CHARS) || 200,
   FREE_TRY_PER_IP_DAY: Number(process.env.FREE_TRY_PER_IP_DAY) || 3,
   FREE_TRY_DAILY_TOTAL: Number(process.env.FREE_TRY_DAILY_TOTAL) || 100,
+  // AI yordamchi (Claude). Kalit: ANTHROPIC_API_KEY. Kalit bo'lmasa — demo rejim
+  CHAT_MODEL: process.env.CHAT_MODEL || 'claude-haiku-5-5',
+  CHAT_EFFORT: ['low', 'medium', 'high'].includes(process.env.CHAT_EFFORT) ? process.env.CHAT_EFFORT : 'low',
+  CHAT_PER_IP_DAY: Number(process.env.CHAT_PER_IP_DAY) || 30,
+  CHAT_DAILY_TOTAL: Number(process.env.CHAT_DAILY_TOTAL) || 500,
   API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
   // Afsonaviy ovozlar bo'limi: yurist shartnomasi tayyor bo'lmaguncha o'chiq (faqat "bog'lanish" formasi)
   LEGEND_ENABLED: process.env.LEGEND_ENABLED === 'true',

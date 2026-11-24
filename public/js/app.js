@@ -196,6 +196,79 @@
     });
   }
 
+  /* ---------- AI yordamchi ---------- */
+  var chatPanel = document.getElementById('chat-panel');
+  if (chatPanel) {
+    var fab = document.querySelector('.chat-fab');
+    var log = chatPanel.querySelector('.chat-log');
+    var chatForm = chatPanel.querySelector('.chat-form');
+    var sugg = chatPanel.querySelector('.chat-sugg');
+    var KEY = 'gu_chat';
+    var history = [];
+    try { history = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { history = []; }
+    var save = function () { try { sessionStorage.setItem(KEY, JSON.stringify(history.slice(-20))); } catch (e) {} };
+
+    // Matnni xavfsiz chiqarish: /voices/12 kabi yo'llar havolaga aylanadi
+    var renderText = function (el, text) {
+      var re = /(\/(?:voices|ovoz|retro|famous|namunalar|api-docs|api-keys|rules|dashboard|register|login)(?:\/[\w-]+)?)/g;
+      var last = 0, m;
+      while ((m = re.exec(text))) {
+        el.appendChild(document.createTextNode(text.slice(last, m.index)));
+        var a = document.createElement('a'); a.href = m[1]; a.textContent = m[1]; el.appendChild(a);
+        last = m.index + m[1].length;
+      }
+      el.appendChild(document.createTextNode(text.slice(last)));
+    };
+    var addMsg = function (role, text, cls) {
+      var d = document.createElement('div');
+      d.className = 'chat-msg chat-' + role + (cls ? ' ' + cls : '');
+      renderText(d, text);
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+      return d;
+    };
+    var renderAll = function () {
+      log.textContent = '';
+      addMsg('assistant', chatPanel.dataset.hello);
+      history.forEach(function (m) { addMsg(m.role, m.text); });
+      sugg.hidden = history.length > 0;
+    };
+    var open = function (v) {
+      chatPanel.hidden = !v; fab.setAttribute('aria-expanded', String(v)); fab.hidden = v;
+      if (v) { renderAll(); chatForm.message.focus(); }
+    };
+    fab.addEventListener('click', function () { open(true); });
+    chatPanel.querySelector('.chat-close').addEventListener('click', function () { open(false); });
+    chatPanel.querySelector('.chat-clear').addEventListener('click', function () { history = []; save(); renderAll(); });
+
+    var busy = false;
+    var send = function (text) {
+      text = text.trim();
+      if (!text || busy) return;
+      busy = true; sugg.hidden = true;
+      var prev = history.slice(-12);
+      history.push({ role: 'user', text: text }); save();
+      addMsg('user', text);
+      chatForm.message.value = '';
+      var typing = addMsg('assistant', chatPanel.dataset.typing, 'chat-typing');
+      var body = new URLSearchParams({ message: text, history: JSON.stringify(prev), page: location.pathname });
+      fetch('/assistant', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || chatPanel.dataset.err); return j; }); })
+        .then(function (j) {
+          typing.remove();
+          history.push({ role: 'assistant', text: j.reply }); save();
+          addMsg('assistant', j.reply);
+        })
+        .catch(function (err) { typing.remove(); addMsg('assistant', err.message || chatPanel.dataset.err, 'chat-error'); })
+        .finally(function () { busy = false; });
+    };
+    chatForm.addEventListener('submit', function (e) { e.preventDefault(); send(chatForm.message.value); });
+    chatForm.message.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(chatForm.message.value); }
+    });
+    chatPanel.querySelectorAll('.chat-chip').forEach(function (b) { b.addEventListener('click', function () { send(b.textContent); }); });
+  }
+
   /* ---------- Nusxalash tugmasi ---------- */
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {

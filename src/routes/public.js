@@ -193,6 +193,28 @@ router.post('/retro/contact', verifyCsrf, (req, res) => {
   res.redirect('/retro#legend');
 });
 
+/* ---------- AI yordamchi ---------- */
+router.post('/assistant', verifyCsrf, async (req, res) => {
+  const assistant = require('../assistant');
+  const t = res.locals.t;
+  let history = [];
+  try { history = JSON.parse(req.body.history || '[]'); } catch { history = []; }
+  try {
+    const out = await assistant.chat({
+      history,
+      message: req.body.message,
+      ctx: { user: req.user, ip: req.ip, page: String(req.body.page || '/').slice(0, 200), locale: req.locale },
+    });
+    if (out.demo) return res.json({ reply: t('chat.demo', { bot: config.TELEGRAM_BOT_USERNAME }), demo: true });
+    res.json({ reply: out.reply || t('chat.no_answer'), admin: Boolean(out.adminContacted) });
+  } catch (err) {
+    if (!(err instanceof assistant.ChatError)) throw err;
+    const msg = { LIMIT: t('chat.err_limit'), DAILY_LIMIT: t('chat.err_daily'), TOO_LONG: t('chat.err_long'),
+      EMPTY: t('tts.err_text'), AI_FAILED: t('chat.err_ai') }[err.code] || t('error.server');
+    res.status(err.status).json({ error: msg });
+  }
+});
+
 /* ---------- Foydalanish sohalari (SEO) ---------- */
 const USE_CASES = require('../usecases');
 

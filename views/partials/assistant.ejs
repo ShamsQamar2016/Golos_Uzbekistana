@@ -1,0 +1,20 @@
+<button type="button" class="chat-fab" aria-controls="chat-panel" aria-expanded="false">💬 <span><%= t('chat.fab') %></span></button>
+<section class="chat-panel" id="chat-panel" role="dialog" aria-label="<%= t('chat.title') %>" hidden
+  data-hello="<%= t('chat.hello') %>" data-typing="<%= t('chat.typing') %>" data-err="<%= t('error.server') %>">
+  <header class="chat-head">
+    <b>🤖 <%= t('chat.title') %></b>
+    <span class="chat-head-btns">
+      <button type="button" class="chat-clear" title="<%= t('chat.clear') %>">↺</button>
+      <button type="button" class="chat-close" aria-label="×">✕</button>
+    </span>
+  </header>
+  <div class="chat-log" aria-live="polite"></div>
+  <div class="chat-sugg">
+    <% t('chat.suggestions').forEach(function (s) { %><button type="button" class="chat-chip"><%= s %></button><% }) %>
+  </div>
+  <form class="chat-form">
+    <textarea name="message" rows="2" maxlength="1000" required placeholder="<%= t('chat.placeholder') %>"></textarea>
+    <button class="btn btn-sm" aria-label="<%= t('chat.send') %>">➤</button>
+  </form>
+  <p class="chat-note">ℹ️ <%= t('chat.disclaimer') %></p>
+</section>

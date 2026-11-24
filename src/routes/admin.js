@@ -28,6 +28,10 @@ router.get('/', (req, res) => {
       leads: get("SELECT COUNT(*) AS n FROM heir_leads WHERE status = 'new'").n,
       legendEnabled: require('../config').LEGEND_ENABLED,
       lastBackup: (require('../backup').list()[0] || null),
+      support: get("SELECT COUNT(*) AS n FROM support_requests WHERE status = 'new'").n,
+      chat: require('../assistant').todayStats(),
+      chatOn: require('../assistant').enabled(),
+      chatModel: require('../config').CHAT_MODEL,
       tgOn: Boolean(require('../config').TELEGRAM_BOT_TOKEN),
       tgAdmin: Boolean(require('../telegram').adminChat()),
       provider: require('../config').TTS_PROVIDER,
@@ -149,6 +153,22 @@ router.post('/backups', verifyCsrf, (req, res) => {
     res.flash('backup.failed', 'err');
   }
   res.redirect('/admin/backups');
+});
+
+/* ---------- AI yordamchi orqali kelgan murojaatlar ---------- */
+
+router.get('/support', (req, res) => {
+  res.render('admin/support', {
+    title: res.locals.t('chat.admin_title'),
+    items: all("SELECT * FROM support_requests ORDER BY status = 'new' DESC, id DESC LIMIT 300"),
+  });
+});
+
+router.post('/support/:id', verifyCsrf, (req, res) => {
+  run("UPDATE support_requests SET status = ?, admin_note = ? WHERE id = ?",
+    req.body.status === 'done' ? 'done' : 'new', String(req.body.admin_note || '').trim().slice(0, 1000) || null, Number(req.params.id));
+  res.flash('flash.saved');
+  res.redirect('/admin/support');
 });
 
 /* ---------- Merosxo'rlar arizalari ---------- */

@@ -105,6 +105,17 @@ Admin panel bosh sahifasida bot holati ko'rinadi.
 hujjatsiz qisqa ariza (admin → "Arizalar") va Telegram tugmasi. Yurist shartnomasi tayyor bo'lgach
 `LEGEND_ENABLED=true` qilinadi va to'liq ariza (hujjatlar bilan) ochiladi.
 
+## AI yordamchi (Claude)
+
+Har bir sahifaning pastki o'ng burchagida **💬 Yordamchi**: sayt haqidagi savollarga 3 tilda javob beradi,
+katalogdan mos ovoz topadi (`search_voices`), kerak bo'lsa savolni administratorga Telegram orqali yuboradi
+(`contact_admin` → admin panel → **Murojaatlar**). Hech qanday pul yoki buyurtma amalini bajarmaydi.
+
+- `.env`: `ANTHROPIC_API_KEY` (console.anthropic.com), `CHAT_MODEL=claude-haiku-5-5`, `CHAT_EFFORT=low`
+- Cheklovlar: IP bo'yicha kuniga `CHAT_PER_IP_DAY` (30), sayt bo'yicha `CHAT_DAILY_TOTAL` (500)
+- Sayt bilimlari tizim matnida va keshlanadi; xabar matnlari saqlanmaydi, faqat token hisobi
+- Kalit bo'lmasa — demo rejim (Telegram'ga yo'naltiradi). Model `.env` da almashtiriladi (masalan, `claude-sonnet-5-5`)
+
 ## Zaxira nusxalar
 
 Sayt ishlab turganda har 24 soatda `backups/` papkasiga avtomatik nusxa olinadi (baza + barcha fayllar),

@@ -33,6 +33,11 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 - [x] Bosh sahifada ro'yxatdan o'tmasdan bepul sinash (200 belgi, kuniga 3 marta)
 - [ ] Keyinchalik: reklama sayti va ishchi dastur (`/app`) ni ajratish
 
+## 5b. AI yordamchi
+- [x] Saytda AI yordamchi (Claude Haiku 5.5): savol-javob, ovoz topish, administratorga yuborish
+- [ ] console.anthropic.com da API kalit olish (Anthropic API O'zbekistonda ishlashini tekshirish) va `.env` ga yozish
+- [ ] O'zbekcha javoblar sifatini sinash; yetmasa CHAT_MODEL ni claude-sonnet-5-5 ga almashtirish
+
 ## 6. Huquqiy masalalar (rasmiy ishga tushirishdan oldin)
 - [ ] Yurist bilan: foydalanish shartlari, ovoz litsenziyasi, nizolar tartibi
 - [ ] Shaxsiy ma'lumotlar qonuni: ma'lumotlarni O'zbekistondagi serverda saqlash talabi

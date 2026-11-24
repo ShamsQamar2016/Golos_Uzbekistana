@@ -145,6 +145,32 @@ CREATE TABLE IF NOT EXISTS free_tries (
 );
 CREATE INDEX IF NOT EXISTS idx_free_tries ON free_tries(ip_hash, created_at);
 
+-- AI yordamchi: kunlik cheklov va sarf hisobi (IP o'zi saqlanmaydi, faqat xeshi; xabar matni saqlanmaydi)
+CREATE TABLE IF NOT EXISTS chat_usage (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip_hash TEXT NOT NULL,
+  model TEXT NOT NULL,
+  input_tokens INTEGER NOT NULL DEFAULT 0,
+  output_tokens INTEGER NOT NULL DEFAULT 0,
+  cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_chat_usage ON chat_usage(ip_hash, created_at);
+
+-- Yordamchi orqali administratorga yuborilgan murojaatlar
+CREATE TABLE IF NOT EXISTS support_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name TEXT,
+  contact TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  page TEXT,
+  ip_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',        -- new | done
+  admin_note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Sozlamalar (kalit-qiymat): masalan, admin panel orqali ulangan Telegram chat ID
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
