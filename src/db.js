@@ -171,6 +171,32 @@ CREATE TABLE IF NOT EXISTS support_requests (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Video loyihalar: g'oya yoki tayyor ssenariy -> sahnalar -> rasm + ovoz -> video
+CREATE TABLE IF NOT EXISTS video_projects (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  title TEXT NOT NULL,
+  idea TEXT,                                  -- mijozning g'oyasi (AI ssenariy uchun)
+  own_script INTEGER NOT NULL DEFAULT 0,      -- 1: ssenariy mijozniki (bepul)
+  scenes TEXT,                                -- JSON: [{narration, visual, image}]
+  tier TEXT NOT NULL,                         -- economy | standard | pro
+  aspect TEXT NOT NULL,                       -- 9:16 | 16:9 | 1:1
+  duration_s INTEGER NOT NULL,                -- 15 | 30 | 60
+  language TEXT NOT NULL,                     -- uz | ru
+  voice_id INTEGER REFERENCES voices(id),     -- AI ovoz (bo'lmasa — ovozsiz)
+  subtitles INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'draft',       -- draft | script_ready | queued | rendering | done | failed
+  progress TEXT,                              -- hozirgi bosqich
+  script_cents INTEGER NOT NULL DEFAULT 0,    -- AI ssenariy uchun to'langan
+  render_cents INTEGER NOT NULL DEFAULT 0,    -- rasm + ovoz + video uchun to'langan
+  voice_cents INTEGER NOT NULL DEFAULT 0,     -- shundan ovoz qismi (egasiga ulush shundan)
+  result_path TEXT,
+  error TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_video_user ON video_projects(user_id, id);
+
 -- Sozlamalar (kalit-qiymat): masalan, admin panel orqali ulangan Telegram chat ID
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,

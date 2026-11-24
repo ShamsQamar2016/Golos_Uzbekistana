@@ -57,6 +57,7 @@ app.use(require('./routes/auth'));
 app.use(require('./routes/account'));
 app.use(require('./routes/tts'));
 app.use(require('./routes/showcase'));
+app.use(require('./routes/video'));
 app.use('/admin', require('./routes/admin-showcase'));
 app.use('/admin', require('./routes/admin'));
 
@@ -80,6 +81,8 @@ if (require.main === module) {
   orders.autoAccept();
   setInterval(() => orders.autoAccept(), 10 * 60 * 1000).unref();
   require('./telegram').start();
+  // Yarim qolgan videolarni davom ettirish
+  require('./video/service').resume();
   // Avtomatik zaxira: ishga tushganda (oxirgisidan 24 soat o'tgan bo'lsa) va keyin har soatda tekshiriladi
   const backup = require('./backup');
   const { db } = require('./db');

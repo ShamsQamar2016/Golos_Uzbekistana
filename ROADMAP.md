@@ -38,6 +38,12 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 - [ ] console.anthropic.com da API kalit olish (Anthropic API O'zbekistonda ishlashini tekshirish) va `.env` ga yozish
 - [ ] O'zbekcha javoblar sifatini sinash; yetmasa CHAT_MODEL ni claude-sonnet-5-5 ga almashtirish
 
+## 5b. Video yaratish
+- [x] 3 sifat darajasi (arzon / o'rta / professional), AI ssenariy, AI rasm, ovoz, subtitr
+- [ ] FAL_KEY bilan haqiqiy rasm va Kling video sifatini sinash; narxlarni fal.ai xarajatiga moslash
+- [ ] Fon musiqasi qo'shish (litsenziyasi toza musiqalar kutubxonasi)
+- [ ] Bir xil personajni barcha sahnalarda saqlash (reference image)
+
 ## 6. Huquqiy masalalar (rasmiy ishga tushirishdan oldin)
 - [ ] Yurist bilan: foydalanish shartlari, ovoz litsenziyasi, nizolar tartibi
 - [ ] Shaxsiy ma'lumotlar qonuni: ma'lumotlarni O'zbekistondagi serverda saqlash talabi

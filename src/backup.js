@@ -66,7 +66,12 @@ function create(db, reason = 'manual') {
   // VACUUM INTO — sayt ishlab turganda ham bazaning izchil (buzilmagan) nusxasini oladi
   db.exec(`VACUUM INTO '${dbFile.replace(/'/g, "''")}'`);
   if (fs.existsSync(config.UPLOAD_DIR)) {
-    fs.cpSync(config.UPLOAD_DIR, path.join(dir, 'uploads'), { recursive: true });
+    // Videolarning oraliq fayllari (AI rasm/klip) zaxiraga kirmaydi — faqat tayyor video va mijoz rasmlari
+    const videoDir = path.join(config.UPLOAD_DIR, 'video') + path.sep;
+    fs.cpSync(config.UPLOAD_DIR, path.join(dir, 'uploads'), {
+      recursive: true,
+      filter: (src) => !src.startsWith(videoDir) || fs.statSync(src).isDirectory() || /(^|[\\/])(result\.mp4|own_[^\\/]+)$/.test(src),
+    });
   }
   const count = (sql) => { try { return db.prepare(sql).get().n; } catch { return null; } };
   const info = {

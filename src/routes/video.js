@@ -1,0 +1,174 @@
+/** Video yaratish sahifalari: g'oya/ssenariy -> sahnalarni tahrirlash -> tayyorlash -> natija. */
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const multer = require('multer');
+const { all } = require('../db');
+const { requireUser, verifyCsrf } = require('../auth');
+const config = require('../config');
+const video = require('../video/service');
+const ai = require('../video/ai');
+
+const router = express.Router();
+
+const FLASH_BY_CODE = {
+  IDEA_REQUIRED: 'video.err_idea',
+  SCRIPT_REQUIRED: 'video.err_script',
+  INSUFFICIENT_FUNDS: 'flash.insufficient',
+  AI_FAILED: 'video.err_ai',
+  REFUSED: 'video.err_refused',
+  BAD_STATE: 'video.err_state',
+  BAD_IMAGE: 'video.err_image',
+};
+
+function prices() {
+  return {
+    script: config.VIDEO_SCRIPT_PRICE_CENTS,
+    image: config.VIDEO_IMAGE_PRICE_CENTS,
+    tiers: Object.fromEntries(video.TIERS.map((t) => [t, video.perSec(t)])),
+  };
+}
+
+router.get('/video', (req, res) => {
+  res.render('video-home', {
+    title: res.locals.t('video.title'),
+    prices: prices(),
+    durations: video.DURATIONS,
+    projects: req.user ? all('SELECT * FROM video_projects WHERE user_id = ? ORDER BY id DESC LIMIT 50', req.user.id) : [],
+  });
+});
+
+router.get('/video/new', requireUser, (req, res) => {
+  res.render('video-new', {
+    title: res.locals.t('video.new_title'),
+    prices: prices(),
+    voices: video.narratorVoices(),
+    durations: video.DURATIONS,
+    scenesFor: video.SCENES_FOR,
+    form: { mode: req.query.mode === 'own' ? 'own' : 'ai', tier: video.TIERS.includes(req.query.tier) ? req.query.tier : 'economy' },
+    demo: { claude: !ai.hasClaude(), fal: !ai.hasFal() },
+  });
+});
+
+router.post('/video/new', requireUser, verifyCsrf, async (req, res, next) => {
+  const b = req.body;
+  if (b.agree !== '1') {
+    res.flash('video.err_agree', 'err');
+    return res.redirect('/video/new?mode=' + (b.mode === 'own' ? 'own' : 'ai'));
+  }
+  try {
+    const id = await video.create({
+      userId: req.user.id, mode: b.mode, idea: b.idea, script: b.script, title: b.title, tier: b.tier,
+      aspect: b.aspect, duration: b.duration, language: b.language, voiceId: b.voice_id, subtitles: b.subtitles === '1',
+    });
+    res.redirect('/video/' + id);
+  } catch (err) {
+    if (!(err instanceof video.VideoError)) return next(err);
+    if (err.projectId) return res.redirect('/video/' + err.projectId);
+    res.flash(FLASH_BY_CODE[err.code] || 'error.server', 'err');
+    res.redirect('/video/new?mode=' + (b.mode === 'own' ? 'own' : 'ai'));
+  }
+});
+
+function loadProject(req, res, next) {
+  const p = video.forUser(req.params.id, req.user);
+  if (!p) return next('route');
+  req.project = p;
+  next();
+}
+
+router.get('/video/:id', requireUser, loadProject, (req, res) => {
+  const p = req.project;
+  res.render('video-project', {
+    title: p.title,
+    p,
+    scenes: video.scenesOf(p),
+    q: video.quote(p),
+    voices: video.narratorVoices(),
+    prices: prices(),
+    progress: p.progress ? JSON.parse(p.progress) : null,
+    maxScenes: config.VIDEO_MAX_IMAGES,
+    demo: { fal: !ai.hasFal() },
+  });
+});
+
+// Sahnalar uchun o'z rasmlari (JPG/PNG/WEBP, 10 MB gacha)
+const IMG_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+const imgUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, video.dirOf(req.project.id)),
+    filename: (req, file, cb) => cb(null, 'own_' + crypto.randomBytes(6).toString('hex') + IMG_EXT[file.mimetype]),
+  }),
+  limits: { fileSize: 10 * 1024 * 1024, files: config.VIDEO_MAX_IMAGES, fields: 80 },
+  fileFilter(req, file, cb) {
+    if (!/^img_\d+$/.test(file.fieldname) || !IMG_EXT[file.mimetype]) { req.badImage = true; return cb(null, false); }
+    cb(null, true);
+  },
+});
+function handleImages(req, res, next) {
+  fs.mkdirSync(video.dirOf(req.project.id), { recursive: true });
+  imgUpload.any()(req, res, (err) => {
+    if (err && err.code === 'LIMIT_FILE_SIZE') req.badImage = true;
+    else if (err) return next(err);
+    req.body = req.body || {};
+    next();
+  });
+}
+function dropUploads(req) {
+  for (const f of req.files || []) fs.rm(f.path, { force: true }, () => {});
+}
+
+router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (req, res, next) => {
+  const p = req.project;
+  if (p.user_id !== req.user.id) { dropUploads(req); return next('route'); }
+  const b = req.body;
+  const files = Object.fromEntries((req.files || []).map((f) => [f.fieldname, path.basename(f.path)]));
+  const n = Math.min(Number(b.count) || 0, config.VIDEO_MAX_IMAGES);
+  const edited = [];
+  for (let i = 0; i < n; i++) {
+    if (b['del_' + i] === '1') continue;
+    edited.push({
+      index: i, narration: b['narration_' + i], visual: b['visual_' + i],
+      image: files['img_' + i], removeImage: b['noimg_' + i] === '1',
+    });
+  }
+  try {
+    video.saveScenes(p, edited, { tier: b.tier, voiceId: b.voice_id, subtitles: b.subtitles === '1' });
+    if (req.badImage) {
+      res.flash('video.err_image', 'err');
+      return res.redirect('/video/' + p.id);
+    }
+    if (b.action === 'render') {
+      video.startRender(p.id, req.user.id);
+      return res.redirect('/video/' + p.id);
+    }
+    res.flash('video.saved');
+    res.redirect('/video/' + p.id + '#scenes');
+  } catch (err) {
+    dropUploads(req);
+    if (!(err instanceof video.VideoError)) return next(err);
+    res.flash(FLASH_BY_CODE[err.code] || 'error.server', 'err');
+    res.redirect('/video/' + p.id);
+  }
+});
+
+// Sahna rasmi (ko'rib chiqish uchun) va tayyor video
+router.get('/video/:id/img/:name', requireUser, loadProject, (req, res, next) => {
+  const name = path.basename(req.params.name);
+  if (!video.isImageName(name)) return next();
+  const file = path.join(video.dirOf(req.project.id), name);
+  if (!fs.existsSync(file)) return next();
+  res.sendFile(file);
+});
+
+router.get('/video/:id/file', requireUser, loadProject, (req, res, next) => {
+  const p = req.project;
+  if (p.status !== 'done') return next();
+  const file = path.join(video.dirOf(p.id), 'result.mp4');
+  if (!fs.existsSync(file)) return next();
+  if (req.query.download) return res.download(file, `golos-video-${p.id}.mp4`);
+  res.sendFile(file);
+});
+
+module.exports = router;

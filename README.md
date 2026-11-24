@@ -116,6 +116,25 @@ katalogdan mos ovoz topadi (`search_voices`), kerak bo'lsa savolni administrator
 - Sayt bilimlari tizim matnida va keshlanadi; xabar matnlari saqlanmaydi, faqat token hisobi
 - Kalit bo'lmasa — demo rejim (Telegram'ga yo'naltiradi). Model `.env` da almashtiriladi (masalan, `claude-sonnet-5-5`)
 
+## Video yaratish (`/video`)
+
+Mijoz g'oyani yozadi (masalan, «3–5 yoshli bolalar uchun multfilm») yoki o'z ssenariysini beradi,
+sifatni tanlaydi va tayyor video oladi: rasmlar + diktor ovozi + subtitr.
+
+| Sifat | Qanday yasaladi | Narx (standart) |
+|---|---|---|
+| Arzon (`economy`) | Rasmlardan jonli slayd (sekin kattalashish), saytning o'zida ffmpeg bilan | 5 sent / soniya |
+| O'rta (`standard`) | Har sahna AI video klip (fal.ai Kling standard), 720p | 25 sent / soniya |
+| Professional (`pro`) | AI video klip (Kling pro), 1080p | 60 sent / soniya |
+
+- O'z ssenariysi va o'z rasmlari — bepul. AI ssenariy (Claude) — 50 sent, AI rasm (FLUX) — har biri 10 sent.
+- Ovoz — tanlangan ovozning AI narxi bo'yicha; egasi 70% ulush oladi.
+- Pul oldindan ushlanadi; video tayyorlanmasa to'liq qaytadi. Tayyor bo'lganda adminga Telegram xabar keladi.
+- Kalitlar: `ANTHROPIC_API_KEY` (ssenariy), `FAL_KEY` (rasm va AI video). Kalitsiz — sinov rejimi
+  (namunaviy ssenariy, rangli fon, jonli slayd), lekin butun jarayon va to'lov ishlaydi.
+- ffmpeg `npm install` bilan o'zi o'rnatiladi (`ffmpeg-static`). Boshqasini ishlatish uchun: `FFMPEG_PATH`.
+- Admin: `/admin/videos`. Fayllar: `uploads/video/<id>/`.
+
 ## Zaxira nusxalar
 
 Sayt ishlab turganda har 24 soatda `backups/` papkasiga avtomatik nusxa olinadi (baza + barcha fayllar),

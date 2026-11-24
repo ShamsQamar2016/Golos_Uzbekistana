@@ -30,6 +30,7 @@
       <a href="/voices" class="<%= path.startsWith('/voices') && path !== '/voices/new' ? 'active' : '' %>"><%= t('nav.voices') %></a>
       <a href="/famous" class="<%= path === '/famous' ? 'active' : '' %>">★ <%= t('nav.famous') %></a>
       <a href="/retro" class="<%= path === '/retro' ? 'active' : '' %>">📻 <%= t('nav.retro') %></a>
+      <a href="/video" class="<%= path.startsWith('/video') ? 'active' : '' %>">🎥 <%= t('nav.video') %></a>
       <a href="/namunalar" class="<%= path === '/namunalar' ? 'active' : '' %>">🎬 <%= t('nav.showcase') %></a>
       <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
       <% if (user) { %>

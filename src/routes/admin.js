@@ -37,6 +37,8 @@ router.get('/', (req, res) => {
       provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
+      videos: get("SELECT COUNT(*) AS n FROM video_projects WHERE status = 'done'").n,
+      videosActive: get("SELECT COUNT(*) AS n FROM video_projects WHERE status IN ('queued', 'rendering')").n,
     },
   });
 });
@@ -153,6 +155,16 @@ router.post('/backups', verifyCsrf, (req, res) => {
     res.flash('backup.failed', 'err');
   }
   res.redirect('/admin/backups');
+});
+
+/* ---------- Videolar ---------- */
+
+router.get('/videos', (req, res) => {
+  res.render('admin/videos', {
+    title: res.locals.t('video.admin_title'),
+    items: all(`SELECT p.*, u.name AS user_name, u.email AS user_email FROM video_projects p
+                JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 300`),
+  });
 });
 
 /* ---------- AI yordamchi orqali kelgan murojaatlar ---------- */

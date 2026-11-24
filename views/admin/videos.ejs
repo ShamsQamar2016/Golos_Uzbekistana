@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🎥 <%= t('video.admin_title') %></h1>
+<% if (!items.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+<% if (items.length) { %>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th><%= t('video.f_title') %></th><th><%= t('admin.users') %></th><th><%= t('video.f_tier') %></th><th><%= t('common.status') %></th><th>$</th><th></th></tr></thead>
+  <tbody>
+  <% items.forEach(function (p) { %>
+    <tr>
+      <td><%= p.id %></td>
+      <td><b><%= p.title %></b><div class="muted small"><%= p.own_script ? t('video.mode_own') : t('video.mode_ai') %> · <%= p.aspect %> · <%= p.duration_s %>s · <%= dt(p.created_at) %></div>
+        <% if (p.idea) { %><div class="small"><%= p.idea.slice(0, 200) %></div><% } %>
+        <% if (p.error) { %><div class="small" style="color:var(--red)"><%= p.error.slice(0, 200) %></div><% } %></td>
+      <td><%= p.user_name %><div class="muted small"><%= p.user_email %></div></td>
+      <td><%= t('video.tier.' + p.tier) %></td>
+      <td><span class="status status-v-<%= p.status %>"><%= t('video.status.' + p.status) %></span></td>
+      <td><%= money(p.script_cents + p.render_cents + p.voice_cents) %></td>
+      <td><a class="btn btn-sm btn-ghost" href="/video/<%= p.id %>">→</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<%- include('../partials/footer') %>

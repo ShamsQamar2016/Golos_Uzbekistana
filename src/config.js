@@ -33,6 +33,21 @@ module.exports = {
   FREE_TRY_CHARS: Number(process.env.FREE_TRY_CHARS) || 200,
   FREE_TRY_PER_IP_DAY: Number(process.env.FREE_TRY_PER_IP_DAY) || 3,
   FREE_TRY_DAILY_TOTAL: Number(process.env.FREE_TRY_DAILY_TOTAL) || 100,
+  // ---- Video yaratish ----
+  // Narxlar sentda. Sifat darajalari: economy (jonli slayd, saytning o'zida), standard va pro (AI video)
+  VIDEO_SCRIPT_PRICE_CENTS: Number(process.env.VIDEO_SCRIPT_PRICE_CENTS) || 50,     // AI ssenariy
+  VIDEO_IMAGE_PRICE_CENTS: Number(process.env.VIDEO_IMAGE_PRICE_CENTS) || 10,       // AI rasm (har biri)
+  VIDEO_ECONOMY_CENTS_PER_SEC: Number(process.env.VIDEO_ECONOMY_CENTS_PER_SEC) || 5,
+  VIDEO_STANDARD_CENTS_PER_SEC: Number(process.env.VIDEO_STANDARD_CENTS_PER_SEC) || 25,
+  VIDEO_PRO_CENTS_PER_SEC: Number(process.env.VIDEO_PRO_CENTS_PER_SEC) || 60,
+  // Modellar (fal.ai). Kalit: FAL_KEY. Bo'lmasa — demo (rasm va video sohta, lekin butun jarayon ishlaydi)
+  VIDEO_SCRIPT_MODEL: process.env.VIDEO_SCRIPT_MODEL || 'claude-opus-5-5',
+  VIDEO_IMAGE_MODEL: process.env.VIDEO_IMAGE_MODEL || 'fal-ai/flux/schnell',
+  VIDEO_STANDARD_MODEL: process.env.VIDEO_STANDARD_MODEL || 'fal-ai/kling-video/v1.6/standard/image-to-video',
+  VIDEO_PRO_MODEL: process.env.VIDEO_PRO_MODEL || 'fal-ai/kling-video/v1.6/pro/image-to-video',
+  VIDEO_MAX_IMAGES: 12,
+  FFMPEG_PATH: process.env.FFMPEG_PATH || '',
+
   // AI yordamchi (Claude). Kalit: ANTHROPIC_API_KEY. Kalit bo'lmasa — demo rejim
   CHAT_MODEL: process.env.CHAT_MODEL || 'claude-haiku-5-5',
   CHAT_EFFORT: ['low', 'medium', 'high'].includes(process.env.CHAT_EFFORT) ? process.env.CHAT_EFFORT : 'low',
