@@ -23,7 +23,13 @@ async function api(method, body) {
     signal: AbortSignal.timeout(method === 'getUpdates' ? 40000 : 15000),
   });
   const json = await res.json().catch(() => ({}));
-  if (!json.ok) throw new Error(`Telegram ${method}: ${json.description || res.status}`);
+  if (!json.ok) {
+    const err = new Error(`Telegram ${method}: ${json.description || res.status}`);
+    err.status = json.error_code || res.status;
+    // Telegram "shuncha soniya kuting" desa — aynan shuncha kutamiz
+    err.retryAfter = json.parameters && json.parameters.retry_after;
+    throw err;
+  }
   return json.result;
 }
 
@@ -109,9 +115,23 @@ async function poll() {
       }
       delay = 1000;
     } catch (err) {
-      console.error('Telegram polling:', err.message);
-      await new Promise((r) => setTimeout(r, delay));
-      delay = Math.min(delay * 2, 60000);
+      let wait = delay;
+      if (err.retryAfter) {
+        wait = (err.retryAfter + 1) * 1000;
+        console.error(`Telegram: juda ko'p so'rov — ${err.retryAfter + 1} soniya kutamiz`);
+      } else if (err.status === 409) {
+        // Shu bot boshqa joyda ham ishlayapti (boshqa dastur yoki ikkinchi start.bat oynasi) yoki webhook o'rnatilgan
+        wait = 30000;
+        console.error("Telegram: bu bot boshqa joyda ham ishlatilyapti (409 Conflict). Ikkinchi start.bat oynasini yoping "
+          + "yoki bu botni boshqa dasturdan uzing. Kerak bo'lsa sayt uchun alohida bot yarating. " + err.message);
+      } else if (err.status === 401 || err.status === 404) {
+        wait = 5 * 60000;
+        console.error("Telegram: token noto'g'ri (401). .env dagi TELEGRAM_BOT_TOKEN ni tekshiring.");
+      } else {
+        console.error('Telegram polling:', err.message);
+      }
+      await new Promise((r) => setTimeout(r, wait));
+      delay = err.retryAfter ? 1000 : Math.min(delay * 2, 60000);
     }
   }
 }
