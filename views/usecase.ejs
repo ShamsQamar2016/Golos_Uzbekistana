@@ -1,0 +1,48 @@
+<%- include('partials/header') %>
+<section class="uc-hero">
+  <p class="eyebrow"><%= uc.icon %> <%= t('uc.' + uc.slug + '.short') %></p>
+  <h1><%= t('uc.' + uc.slug + '.h1') %></h1>
+  <p class="lead"><%= t('uc.' + uc.slug + '.intro') %></p>
+  <ul class="uc-points"><% t('uc.' + uc.slug + '.points').forEach(function (p) { %><li>✓ <%= p %></li><% }) %></ul>
+  <div class="actions">
+    <a class="btn btn-lg" href="#try">🎧 <%= t('try.title') %></a>
+    <a class="btn btn-lg btn-ghost" href="/voices"><%= t('home.cta_listen') %></a>
+  </div>
+</section>
+
+<%- include('partials/try-box') %>
+
+<section>
+  <div class="section-head">
+    <h2><%= t('uc.voices_title') %></h2>
+    <a href="/voices" class="more"><%= t('home.see_all') %> →</a>
+  </div>
+  <% if (voices.length) { %>
+    <div class="grid-cards"><% voices.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
+  <% } else { %><p class="empty"><%= t('home.empty') %></p><% } %>
+</section>
+
+<section class="uc-how">
+  <h2><%= t('uc.how_title') %></h2>
+  <div class="grid-3">
+    <div class="step"><span class="step-ico">🎧</span><h3><%= t('uc.how1_t') %></h3><p><%= t('uc.how1_d') %></p></div>
+    <div class="step"><span class="step-ico">✍️</span><h3><%= t('uc.how2_t') %></h3><p><%= t('uc.how2_d') %></p></div>
+    <div class="step"><span class="step-ico">⬇️</span><h3><%= t('uc.how3_t') %></h3><p><%= t('uc.how3_d') %></p></div>
+  </div>
+</section>
+
+<section class="faq">
+  <h2><%= t('uc.faq_title') %></h2>
+  <% var qs = t('uc.' + uc.slug + '.faq_q'), as = t('uc.' + uc.slug + '.faq_a'); %>
+  <% qs.forEach(function (q, i) { %><details class="card faq-item"><summary><%= q %></summary><p><%= as[i] %></p></details><% }) %>
+</section>
+
+<section>
+  <h2 class="h3"><%= t('uc.other') %></h2>
+  <div class="uses-grid">
+    <% useCases.filter(function (u) { return u.slug !== uc.slug; }).forEach(function (u) { %>
+      <a class="card use-card" href="/ovoz/<%= u.slug %>"><span class="use-ico"><%= u.icon %></span><b><%= t('uc.' + u.slug + '.short') %></b></a>
+    <% }) %>
+  </div>
+</section>
+<%- include('partials/footer') %>

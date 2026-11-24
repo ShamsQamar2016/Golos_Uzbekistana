@@ -1,0 +1,25 @@
+<% if (typeof tryList !== 'undefined' && tryList.length) { %>
+<section class="card try-box" id="try">
+  <div class="try-head">
+    <h2 class="h3">🎧 <%= t('try.title') %></h2>
+    <span class="tag tag-ai"><%= t('try.free') %></span>
+  </div>
+  <p class="muted small"><%= t('try.text') %></p>
+  <form class="form" id="try-form" data-max="<%= tryChars %>">
+    <div class="try-voices" role="radiogroup" aria-label="<%= t('try.voice') %>">
+      <% tryList.forEach(function (v, i) { %>
+        <label class="try-voice"><input type="radio" name="voice_id" value="<%= v.id %>" <%= i === 0 ? 'checked' : '' %>>
+          <span><%= v.gender === 'female' ? '👩' : '👨' %> <%= v.title %></span></label>
+      <% }) %>
+    </div>
+    <textarea name="text" rows="3" maxlength="<%= tryChars %>" required><%= typeof tryText !== 'undefined' ? tryText : t('try.sample') %></textarea>
+    <div class="try-foot">
+      <span class="muted small"><span id="try-count">0</span> / <%= tryChars %> · <%= t('try.limit_note', { n: tryPerDay }) %></span>
+      <button class="btn" data-busy="<%= t('tts.busy') %>">▶ <%= t('try.btn') %></button>
+    </div>
+    <p class="flash flash-err try-error" hidden></p>
+    <audio class="try-audio" controls hidden></audio>
+    <p class="small try-cta" hidden>✨ <%= t('try.cta') %> <a href="<%= user ? '/voices' : '/register' %>"><%= user ? t('nav.voices') : t('nav.register') %> →</a></p>
+  </form>
+</section>
+<% } %>

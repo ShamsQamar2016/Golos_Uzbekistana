@@ -165,6 +165,37 @@
     f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
 
+  /* ---------- Bepul sinov ---------- */
+  var tryForm = document.getElementById('try-form');
+  if (tryForm) {
+    var tryCount = document.getElementById('try-count');
+    var tryErr = tryForm.querySelector('.try-error');
+    var tryAudio = tryForm.querySelector('.try-audio');
+    var tryCta = tryForm.querySelector('.try-cta');
+    var tryBtn = tryForm.querySelector('button');
+    var updCount = function () { tryCount.textContent = tryForm.text.value.length; };
+    tryForm.text.addEventListener('input', updCount); updCount();
+    tryForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var label = tryBtn.textContent;
+      tryBtn.disabled = true; tryBtn.textContent = tryBtn.dataset.busy; tryErr.hidden = true;
+      var body = new URLSearchParams({ voice_id: tryForm.voice_id.value, text: tryForm.text.value });
+      fetch('/try', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) {
+          if (!r.ok) return r.json().then(function (j) { throw new Error(j.error || 'Error'); });
+          return r.blob();
+        })
+        .then(function (blob) {
+          if (tryAudio.src) URL.revokeObjectURL(tryAudio.src);
+          tryAudio.src = URL.createObjectURL(blob);
+          tryAudio.hidden = false; tryCta.hidden = false;
+          tryAudio.play().catch(function () {});
+        })
+        .catch(function (err) { tryErr.textContent = err.message; tryErr.hidden = false; })
+        .finally(function () { tryBtn.disabled = false; tryBtn.textContent = label; });
+    });
+  }
+
   /* ---------- Nusxalash tugmasi ---------- */
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {

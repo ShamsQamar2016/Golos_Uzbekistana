@@ -29,6 +29,10 @@ module.exports = {
   AI_PRICE_CENTS_PER_1K: Number(process.env.AI_PRICE_CENTS_PER_1K) || 100,
   AI_MIN_CHARGE_CENTS: Number(process.env.AI_MIN_CHARGE_CENTS) || 5,
   AI_MAX_CHARS: Number(process.env.AI_MAX_CHARS) || 5000,
+  // Bosh sahifada ro'yxatdan o'tmasdan bepul sinash (AI xizmati pulli — cheklov bilan)
+  FREE_TRY_CHARS: Number(process.env.FREE_TRY_CHARS) || 200,
+  FREE_TRY_PER_IP_DAY: Number(process.env.FREE_TRY_PER_IP_DAY) || 3,
+  FREE_TRY_DAILY_TOTAL: Number(process.env.FREE_TRY_DAILY_TOTAL) || 100,
   API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
   // Afsonaviy ovozlar bo'limi: yurist shartnomasi tayyor bo'lmaguncha o'chiq (faqat "bog'lanish" formasi)
   LEGEND_ENABLED: process.env.LEGEND_ENABLED === 'true',

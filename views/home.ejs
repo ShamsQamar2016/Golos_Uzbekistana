@@ -15,6 +15,8 @@
   </div>
 </section>
 
+<%- include('partials/try-box') %>
+
 <% if (showcases.length) { %>
 <section class="show-home">
   <div class="section-head">
@@ -29,6 +31,15 @@
   </div>
 </section>
 <% } %>
+
+<section class="uses">
+  <h2><%= t('uc.home_title') %></h2>
+  <div class="uses-grid">
+    <% useCases.forEach(function (u) { %>
+      <a class="card use-card" href="/ovoz/<%= u.slug %>"><span class="use-ico"><%= u.icon %></span><b><%= t('uc.' + u.slug + '.short') %></b><span class="muted small"><%= t('uc.' + u.slug + '.tagline') %></span></a>
+    <% }) %>
+  </div>
+</section>
 
 <section class="steps">
   <h2><%= t('home.how_title') %></h2>

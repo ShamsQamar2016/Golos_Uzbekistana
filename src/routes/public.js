@@ -42,12 +42,43 @@ function listVoices({ category, gender, age, language, q, limit = 60 }) {
   );
 }
 
+/** Bepul sinov uchun ovozlar: AI ruxsati bor, bola va afsonaviy emas, eng ko'p tinglanganlari. */
+function tryVoices({ gender, minorOk = false, limit = 6 } = {}) {
+  const where = ["v.status = 'approved'", 'u.is_blocked = 0', 'v.ai_consent = 1', 'v.ai_enabled = 1', "v.category != 'legend'", 'v.is_minor = 0'];
+  const params = [];
+  if (GENDERS.includes(gender)) { where.push('v.gender = ?'); params.push(gender); }
+  params.push(limit);
+  return all(
+    `SELECT v.id, v.title, v.gender, v.language, v.category FROM voices v JOIN users u ON u.id = v.owner_id
+     WHERE ${where.join(' AND ')} ORDER BY v.plays DESC, v.id LIMIT ?`,
+    ...params,
+  );
+}
+
+router.post('/try', verifyCsrf, async (req, res) => {
+  const tts = require('../tts/service');
+  const t = res.locals.t;
+  try {
+    const out = await tts.freeTry({ voiceId: req.body.voice_id, text: req.body.text, ip: req.ip });
+    res.set({ 'Content-Type': out.mime, 'Cache-Control': 'no-store', 'X-Tries-Left': String(out.left) });
+    res.send(out.buffer);
+  } catch (err) {
+    if (!(err instanceof tts.TtsError)) throw err;
+    const msg = {
+      TRY_LIMIT: t('try.err_limit'), TRY_DAILY_LIMIT: t('try.err_daily'), TEXT_TOO_LONG: t('try.err_long'),
+      TEXT_REQUIRED: t('tts.err_text'), VOICE_NOT_AVAILABLE: t('tts.err_voice'), PROVIDER_FAILED: t('tts.err_provider'),
+    }[err.code] || t('error.server');
+    res.status(err.status || 400).json({ error: msg });
+  }
+});
+
 router.get('/', (req, res) => {
   res.render('home', {
     title: res.locals.t('site.tagline'),
     famous: listVoices({ category: 'famous', limit: 6 }),
     latest: listVoices({ category: 'regular', limit: 6 }),
     showcases: require('../showcase').listPublished({ limit: 3 }),
+    tryList: tryVoices(),
   });
 });
 
@@ -162,8 +193,61 @@ router.post('/retro/contact', verifyCsrf, (req, res) => {
   res.redirect('/retro#legend');
 });
 
+/* ---------- Foydalanish sohalari (SEO) ---------- */
+const USE_CASES = require('../usecases');
+
+router.get('/ovoz/:slug', (req, res, next) => {
+  const uc = USE_CASES.find((u) => u.slug === req.params.slug);
+  if (!uc) return next();
+  const t = res.locals.t;
+  // Mos yoshdagi ovozlar, eng ko'p tinglanganlari
+  const seen = new Set();
+  const voices = uc.ages.flatMap((age) => listVoices({ age, limit: 12 }))
+    .filter((v) => (seen.has(v.id) ? false : seen.add(v.id)))
+    .sort((a, b) => b.plays - a.plays)
+    .slice(0, 6);
+  res.render('usecase', {
+    title: t(`uc.${uc.slug}.title`),
+    description: t(`uc.${uc.slug}.desc`),
+    uc,
+    useCases: USE_CASES,
+    voices,
+    tryList: tryVoices(),
+    tryText: t(`uc.${uc.slug}.sample`),
+  });
+});
+
+function baseUrl(req) {
+  return config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+}
+
+router.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send([
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin', 'Disallow: /dashboard', 'Disallow: /api/', 'Disallow: /tts/', 'Disallow: /orders/',
+    'Disallow: /api-keys', 'Disallow: /login', 'Disallow: /register', 'Disallow: /voices/new',
+    `Sitemap: ${baseUrl(req)}/sitemap.xml`,
+  ].join('\n') + '\n');
+});
+
+router.get('/sitemap.xml', (req, res) => {
+  const base = baseUrl(req);
+  const pages = ['/', '/voices', '/famous', '/retro', '/namunalar', '/api-docs', '/rules']
+    .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
+    .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id));
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  res.type('application/xml').send(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + pages.map((p) => `  <url><loc>${esc(base + p)}</loc></url>`).join('\n')
+    + '\n</urlset>\n',
+  );
+});
+
 router.get('/rules', (req, res) => {
   res.render('rules', { title: res.locals.t('rules.title') });
 });
 
+router.tryVoices = tryVoices;
+router.listVoices = listVoices;
 module.exports = router;

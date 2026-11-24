@@ -128,4 +128,37 @@ function rejectReview(jobId, note) {
   if (file) fs.rm(path.join(config.UPLOAD_DIR, file), { force: true }, () => {});
 }
 
-module.exports = { generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };
+/**
+ * Bepul sinov: ro'yxatdan o'tmasdan qisqa matnni ovozlashtirish.
+ * Pul yechilmaydi va egasiga ulush tushmaydi (bu — reklama); natija saqlanmaydi.
+ */
+async function freeTry({ voiceId, text, ip }) {
+  const voice = aiVoice(voiceId);
+  if (!voice || voice.category === 'legend') throw new TtsError('VOICE_NOT_AVAILABLE', 404);
+  const clean = normalizeText(text);
+  if (!clean) throw new TtsError('TEXT_REQUIRED');
+  if (clean.length > config.FREE_TRY_CHARS) throw new TtsError('TEXT_TOO_LONG');
+  const ipHash = crypto.createHash('sha256').update('gu-try:' + String(ip || '')).digest('hex').slice(0, 32);
+  const mine = get("SELECT COUNT(*) AS n FROM free_tries WHERE ip_hash = ? AND created_at > datetime('now', '-1 day')", ipHash).n;
+  if (mine >= config.FREE_TRY_PER_IP_DAY) throw new TtsError('TRY_LIMIT', 429);
+  const total = get("SELECT COUNT(*) AS n FROM free_tries WHERE created_at > datetime('now', '-1 day')").n;
+  if (total >= config.FREE_TRY_DAILY_TOTAL) throw new TtsError('TRY_DAILY_LIMIT', 429);
+  run('INSERT INTO free_tries (ip_hash, voice_id, chars) VALUES (?, ?, ?)', ipHash, voice.id, clean.length);
+  const provider = providers.current();
+  try {
+    let providerVoiceId = voice.provider === provider.name ? voice.provider_voice_id : null;
+    if (!providerVoiceId) {
+      providerVoiceId = await provider.ensureVoice({ ...voice, provider_voice_id: null });
+      run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, providerVoiceId, voice.id);
+    }
+    const out = await provider.synthesize(voice, providerVoiceId, clean);
+    return { ...out, left: Math.max(0, config.FREE_TRY_PER_IP_DAY - mine - 1) };
+  } catch (err) {
+    console.error('Free try failed:', err.message);
+    // Xato bo'lsa — urinish hisobga olinmaydi
+    run('DELETE FROM free_tries WHERE id = (SELECT MAX(id) FROM free_tries WHERE ip_hash = ?)', ipHash);
+    throw new TtsError('PROVIDER_FAILED', 502);
+  }
+}
+
+module.exports = { freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };

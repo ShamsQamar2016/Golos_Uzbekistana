@@ -94,8 +94,9 @@ Bot ikki ish qiladi:
 2. **Yozishma ko'prigi:** kimdir botga yozsa, xabar adminga keladi; admin Telegramda o'sha xabarga
    **Reply** qilsa, javob o'sha odamga yetadi. Saytdagi "Telegram orqali yozish" tugmalari shu botga olib boradi.
 
-Sozlash: `.env` ga `TELEGRAM_BOT_TOKEN` (BotFather'dan) yozing → `start.bat` → botga `/myid` yozing →
-chiqqan raqamni `TELEGRAM_ADMIN_CHAT_ID` ga yozing → saytni qayta ishga tushiring.
+Sozlash: `.env` ga `TELEGRAM_BOT_TOKEN` (BotFather'dan) yozing → `start.bat` → admin panel →
+**«Telegram'ni ulash»** → botda START. Chat ID ni qo'lda yozish shart emas
+(xohlasangiz `TELEGRAM_ADMIN_CHAT_ID` ga ham yozish mumkin).
 Admin panel bosh sahifasida bot holati ko'rinadi.
 
 ## Afsonaviy ovozlar kaliti
@@ -103,6 +104,23 @@ Admin panel bosh sahifasida bot holati ko'rinadi.
 `LEGEND_ENABLED=false` (standart): afsonaviy bo'lim yopiq — "Retro" sahifasida faqat "Tez orada",
 hujjatsiz qisqa ariza (admin → "Arizalar") va Telegram tugmasi. Yurist shartnomasi tayyor bo'lgach
 `LEGEND_ENABLED=true` qilinadi va to'liq ariza (hujjatlar bilan) ochiladi.
+
+## Zaxira nusxalar
+
+Sayt ishlab turganda har 24 soatda `backups/` papkasiga avtomatik nusxa olinadi (baza + barcha fayllar),
+oxirgi 14 tasi saqlanadi. Qo'lda: `backup.bat` yoki admin panel → **Zaxira**.
+Tiklash: saytni to'xtating → `restore.bat` → nusxa nomi (yoki `latest`) → `HA`. Hozirgi holat
+o'chirilmaydi, `backups/before-restore_...` ga ko'chiriladi.
+**`backups` papkasini vaqti-vaqti bilan fleshka yoki bulutga ham ko'chiring.**
+
+## Bepul sinov va Google sahifalari
+
+- Bosh sahifada ro'yxatdan o'tmasdan AI ovozni sinash: 200 belgigacha, har bir IP uchun kuniga 3 marta,
+  butun sayt bo'yicha kuniga 100 marta (`FREE_TRY_*` sozlamalari). Audio saqlanmaydi.
+- Foydalanish sohalari sahifalari: `/ovoz/reklama`, `/ovoz/audiokitob`, `/ovoz/multfilm`, `/ovoz/video`,
+  `/ovoz/avtojavob` — Google uchun sarlavha va tavsif, mos ovozlar, bepul sinov, savol-javoblar.
+- `sitemap.xml` va `robots.txt` avtomatik. Domen ulangach `.env` da `PUBLIC_URL=https://sonovox.uz` qiling
+  va saytni Google Search Console'ga qo'shing.
 
 ## API (bot va agentlar uchun)
 

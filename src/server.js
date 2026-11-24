@@ -45,6 +45,10 @@ app.use((req, res, next) => {
   res.locals.v = ASSET_VERSION;
   res.locals.legendEnabled = config.LEGEND_ENABLED;
   res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
+  res.locals.tryChars = config.FREE_TRY_CHARS;
+  res.locals.publicUrl = config.PUBLIC_URL;
+  res.locals.useCases = require('./usecases');
+  res.locals.tryPerDay = config.FREE_TRY_PER_IP_DAY;
   next();
 });
 

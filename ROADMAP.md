@@ -9,14 +9,14 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
       (`eleven_multilingual_v2` va `eleven_v3` modellarini solishtirish)
 - [ ] Buyurtma jarayoni: topshirish → tuzatish → qabul / nizo
 
-- [ ] Telegram botni ulash: BotFather tokeni → `.env` → botga /myid → TELEGRAM_ADMIN_CHAT_ID
+- [ ] Telegram botni ulash: BotFather tokeni → `.env` → admin panel → «Telegram'ni ulash»
 
 ## 2. Domen va internetga chiqarish
 - [ ] `sonovox.uz` domenini sotib olish (TCLOUD / Turon Media, 30 000 so'm/yil)
-      — DNS yozuvlarini (A, CNAME) o'zimiz qo'sha olishimizni so'raganmiz, javob kutilmoqda
+      — DNS ni to'liq boshqarish mumkin (javob keldi); verifikatsiya (ID karta) kutilmoqda, balans to'ldirilgan
 - [ ] Render.com uchun sozlash fayli (doimiy disk bilan: baza va audio fayllar uchun)
 - [ ] Domenni Render'ga ulash, HTTPS, `PUBLIC_URL=https://sonovox.uz`
-- [ ] Ma'lumotlar zaxirasi (backup) tartibi
+- [x] Ma'lumotlar zaxirasi (backup) tartibi — avtomatik, backup.bat / restore.bat
 - [ ] Sayt nomi "Golos Uzbekistana" bo'lib qoladi, domen — sonovox.uz
 
 ## 3. To'lovlar
@@ -28,9 +28,9 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 - [ ] O'zbekcha uchun eng yaxshi provayder/modelni tanlash
 
 ## 5. Mijozlar oqimi (ElevenLabs tajribasidan)
-- [ ] Google uchun maxsus sahifalar: "Reklama uchun o'zbekcha ovoz", "Audiokitob ovozi",
-      "Multfilm dublyaji uchun bolalar ovozi" va h.k. — har birida mos ovozlar va "Sinab ko'ring"
-- [ ] Bosh sahifada ro'yxatdan o'tmasdan bepul sinash (100–200 belgi chegarasi bilan)
+- [x] Google uchun maxsus sahifalar: /ovoz/reklama, audiokitob, multfilm, video, avtojavob + sitemap.xml
+- [ ] Domen ulangach: PUBLIC_URL, Google Search Console'ga sayt va sitemap.xml ni qo'shish
+- [x] Bosh sahifada ro'yxatdan o'tmasdan bepul sinash (200 belgi, kuniga 3 marta)
 - [ ] Keyinchalik: reklama sayti va ishchi dastur (`/app`) ni ajratish
 
 ## 6. Huquqiy masalalar (rasmiy ishga tushirishdan oldin)

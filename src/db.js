@@ -135,6 +135,16 @@ CREATE TABLE IF NOT EXISTS tts_jobs (
 
 CREATE INDEX IF NOT EXISTS idx_tts_user ON tts_jobs(user_id, id);
 
+-- Bepul sinovlar (cheklov uchun): IP o'zi saqlanmaydi, faqat uning xeshi
+CREATE TABLE IF NOT EXISTS free_tries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip_hash TEXT NOT NULL,
+  voice_id INTEGER NOT NULL,
+  chars INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_free_tries ON free_tries(ip_hash, created_at);
+
 -- Sozlamalar (kalit-qiymat): masalan, admin panel orqali ulangan Telegram chat ID
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
