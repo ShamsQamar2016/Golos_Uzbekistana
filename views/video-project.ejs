@@ -17,6 +17,14 @@
       </div>
       <p class="muted small"><%= t('video.paid') %>: <b><%= money(p.render_cents) %></b> · <%= dt(p.finished_at) %></p>
     </div>
+  <% } else if (p.status === 'waiting_voice') { %>
+    <div class="card video-wait">
+      <div class="tier-icon">🎙</div>
+      <h2 class="h3"><%= t('video.live_wait_title') %></h2>
+      <p><%= order && order.status === 'delivered' ? t('video.live_delivered') : t('video.live_wait', { days: dt(order && order.due_at) }) %></p>
+      <a class="btn" href="/dashboard#orders"><%= order && order.status === 'delivered' ? '▶ ' + t('video.live_listen') : t('video.live_order') %></a>
+      <p class="muted small"><%= t('video.live_wait_hint') %></p>
+    </div>
   <% } else if (p.status === 'queued' || p.status === 'rendering') { %>
     <div class="card video-wait" id="video-wait" data-refresh="5">
       <div class="spinner" aria-hidden="true"></div>
@@ -41,7 +49,7 @@
         <li><% if (s.image) { %><img src="/video/<%= p.id %>/img/<%= s.image %>" alt=""><% } %><span><%= s.narration %></span></li>
       <% }) %>
     </ol>
-    <p class="muted small">🎙 <%= q.voice ? q.voice.title : t('video.no_voice') %> · <%= p.subtitles ? t('video.f_subtitles') : '' %><%= p.music ? ' · 🎵 ' + t('video.mood.' + (p.mood || 'happy')) : '' %></p>
+    <p class="muted small">🎙 <%= q.live ? (q.live.is_minor ? '👶 ' : '') + q.live.title + ' — ' + t('video.live_short') : q.voice ? q.voice.title : t('video.no_voice') %> · <%= p.subtitles ? t('video.f_subtitles') : '' %><%= p.music ? ' · 🎵 ' + t('video.mood.' + (p.mood || 'happy')) : '' %></p>
     <% if (!p.own_script && regenLeft > 0) { %>
       <form method="post" action="/video/<%= p.id %>/regen" class="inline-form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -57,6 +65,7 @@
         <div class="muted small"><%= t('video.tier.' + p.tier) %> · <%= p.duration_s %> <%= t('video.sec') %> · <%= p.aspect %></div>
         <div class="price-big"><b><%= money(q.total) %></b></div>
         <% if (q.discount > 0) { %><div class="small" style="color:var(--green)"><%= t('video.discount', { sum: money(q.discount) }) %></div><% } %>
+        <% if (q.live) { %><div class="small muted"><%= t('video.live_price', { pkg: money(q.pkg), live: money(q.liveCents), n: q.words }) %></div><% } %>
         <% if (q.voiceExtra > 0) { %><div class="small muted"><%= t('video.voice_extra', { sum: money(q.voiceExtra) }) %></div><% } %>
         <div class="muted small"><%= t('dash.balance') %>: <b><%= money(user.balance_cents) %></b></div>
       </div>
@@ -101,9 +110,13 @@
         <label><%= t('video.f_voice') %>
           <select name="voice_id">
             <option value=""><%= t('video.no_voice') %></option>
-            <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= p.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
+            <% if (voices.length) { %><optgroup label="✨ <%= t('video.voice_ai_group') %>">
+              <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= !p.live_voice_id && p.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %></optgroup><% } %>
+            <% if (liveVoices.length) { %><optgroup label="🎙 <%= t('video.voice_live_group') %>">
+              <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>" <%= p.live_voice_id === v.id ? 'selected' : '' %>><%= v.is_minor ? '👶 ' : '' %><%= v.title %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
           </select></label>
       </div>
+      <p class="muted small">🎙 <%= t('video.live_hint') %></p>
       <label class="check"><input type="checkbox" name="subtitles" value="1" <%= p.subtitles ? 'checked' : '' %>> <span><%= t('video.f_subtitles') %></span></label>
       <label class="check"><input type="checkbox" name="music" value="1" <%= p.music ? 'checked' : '' %>> <span><%= t('video.f_music') %></span></label>
       <button class="btn btn-ghost" name="action" value="save"><%= t('video.save_recalc') %></button>

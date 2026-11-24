@@ -18,6 +18,12 @@ class OrderError extends Error {
   }
 }
 
+// Video uchun tirik diktor buyurtmasi yopilganda videoni davom ettirish yoki pulni qaytarish
+function videoHook(order) {
+  if (!order.video_id) return;
+  try { require('./video/service').onOrderClosed(order.id); } catch (err) { console.error('video hook', order.id, err.message); }
+}
+
 function load(id) {
   return get('SELECT * FROM orders WHERE id = ?', Number(id));
 }
@@ -43,6 +49,7 @@ function complete(order, from = 'delivered', note = null) {
     transition(order.id, from, "status = 'completed', closed_at = datetime('now'), resolution_note = COALESCE(?, resolution_note)", note);
     changeBalance(order.owner_id, order.owner_share_cents, 'earning', `#${order.id}`);
   });
+  videoHook(order);
 }
 
 function requestRevision(order, note) {
@@ -64,6 +71,7 @@ function cancel(order, note) {
     transition(order.id, 'pending', "status = 'cancelled', owner_note = COALESCE(?, owner_note), closed_at = datetime('now')", note || null);
     changeBalance(order.buyer_id, order.price_cents, 'refund', `#${order.id}`);
   });
+  videoHook(order);
 }
 
 /**
@@ -82,6 +90,7 @@ function resolveDispute(order, refundPercent, note) {
     if (refund > 0) changeBalance(order.buyer_id, refund, 'refund', `#${order.id}`);
     if (ownerShare > 0) changeBalance(order.owner_id, ownerShare, 'earning', `#${order.id}`);
   });
+  videoHook(order);
 }
 
 /** Muddati o'tgan topshirilgan ishlarni avtomatik qabul qiladi. */

@@ -70,6 +70,39 @@ function autoVoice(want) {
   return (list.find((v) => v.gender === g && v.age_group === a) || list.find((v) => v.gender === g) || list[0]).id;
 }
 
+/* ---------- Tirik diktor ---------- */
+
+/** Tirik yozuv uchun ovozlar: tasdiqlangan (bolalar ovozi ham), afsonaviy emas, o'zining ovozi emas. */
+function liveVoices(userId) {
+  return all(
+    `SELECT v.id, v.title, v.gender, v.age_group, v.is_minor, v.category, v.price_cents, v.video_rate_cents FROM voices v
+     JOIN users u ON u.id = v.owner_id
+     WHERE v.status = 'approved' AND v.category != 'legend' AND u.is_blocked = 0 AND v.owner_id != ?
+     ORDER BY v.is_minor DESC, v.category = 'famous' DESC, v.title`,
+    Number(userId) || 0,
+  ).map((v) => ({ ...v, rate: liveRate(v) }));
+}
+function liveVoice(voiceId, userId) {
+  const v = get(
+    `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
+     WHERE v.id = ? AND v.status = 'approved' AND v.category != 'legend' AND u.is_blocked = 0 AND v.owner_id != ?`,
+    Number(voiceId), Number(userId) || 0,
+  );
+  return v || null;
+}
+/** 100 so'z narxi: egasi belgilagani, bo'lmasa standart (bola — biroz qimmat, taniqli — soatlik narxning 1/4). */
+function liveRate(v) {
+  if (v.video_rate_cents) return v.video_rate_cents;
+  if (v.is_minor) return config.VIDEO_LIVE_RATE_CHILD;
+  if (v.category === 'famous') return Math.max(config.VIDEO_LIVE_RATE, Math.round(v.price_cents / 4));
+  return config.VIDEO_LIVE_RATE;
+}
+const wordsOf = (scenes) => scenes.reduce((n, s) => n + String(s.narration || '').split(/\s+/).filter(Boolean).length, 0);
+function livePrice(v, words) {
+  const min = v.is_minor ? config.VIDEO_LIVE_MIN_CHILD : config.VIDEO_LIVE_MIN;
+  return Math.max(min, Math.ceil((words * liveRate(v)) / 100));
+}
+
 function dirOf(id) {
   return path.join(VIDEO_DIR, String(Number(id)));
 }
@@ -88,15 +121,21 @@ function quote(p) {
   const scenes = scenesOf(p);
   const ownImages = scenes.filter((s) => s.image).length;
   const chars = scenes.reduce((n, s) => n + String(s.narration || '').length, 0);
-  const voice = narrator(p.voice_id);
+  const live = p.live_voice_id ? liveVoice(p.live_voice_id, p.user_id) : null;
+  const voice = live ? null : narrator(p.voice_id);
   const base = packagePrice(p.tier, p.duration_s);
   const voiceCents = voice && chars ? tts.priceFor(voice, chars) : 0;
   const voiceExtra = voice ? Math.max(0, voiceCents - stdVoicePrice(chars)) : 0;
   const discount = (p.own_script ? config.VIDEO_OWN_SCRIPT_DISCOUNT[p.tier] : 0)
     + ownImages * config.VIDEO_OWN_IMAGE_DISCOUNT[p.tier]
     + (voice ? 0 : stdVoicePrice(chars));
-  const total = Math.max(Math.ceil(base * 0.5), base - discount) + voiceExtra;
-  return { base, discount: base + voiceExtra - total, voiceExtra, voice, voiceCents, chars, ownImages, total };
+  const words = wordsOf(scenes);
+  const liveCents = live && words ? livePrice(live, words) : 0;
+  const pkg = Math.max(Math.ceil(base * 0.5), base - discount) + voiceExtra;
+  return {
+    base, discount: base + voiceExtra - pkg, voiceExtra, voice, voiceCents, chars, ownImages,
+    live, liveCents, words, pkg, total: pkg + liveCents,
+  };
 }
 
 function parseOwnScript(text) {
@@ -144,14 +183,16 @@ async function create({ userId, mode, idea, script, title, tier, aspect, duratio
   const bal = get('SELECT balance_cents FROM users WHERE id = ?', userId).balance_cents;
   if (bal < Math.ceil(packagePrice(p.tier, p.duration_s) * 0.5)) throw new VideoError('INSUFFICIENT_FUNDS', 402);
 
-  const auto = voiceId === 'auto' || voiceId === undefined;
-  const voice = auto ? null : narrator(voiceId) ? Number(voiceId) : null;
+  const liveM = String(voiceId || '').match(/^live:(\d+)$/);
+  const live = liveM ? liveVoice(liveM[1], userId) : null;
+  const auto = !live && (voiceId === 'auto' || voiceId === undefined);
+  const voice = auto || live ? null : narrator(voiceId) ? Number(voiceId) : null;
   const name = String(title || '').trim().slice(0, 120) || (own ? scenes[0].narration : ideaText).slice(0, 60);
   const r = run(
-    `INSERT INTO video_projects (user_id, title, idea, own_script, scenes, tier, aspect, duration_s, language, voice_id, subtitles, music, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO video_projects (user_id, title, idea, own_script, scenes, tier, aspect, duration_s, language, voice_id, subtitles, music, status, live_voice_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     userId, name, ideaText || null, own ? 1 : 0, JSON.stringify(scenes), p.tier, p.aspect, p.duration_s, p.language,
-    own && auto ? autoVoice(null) : voice, subtitles ? 1 : 0, music ? 1 : 0, own ? 'script_ready' : 'draft',
+    own && auto ? autoVoice(null) : voice, subtitles ? 1 : 0, music ? 1 : 0, own ? 'script_ready' : 'draft', live ? live.id : null,
   );
   const id = Number(r.lastInsertRowid);
   fs.mkdirSync(dirOf(id), { recursive: true });
@@ -218,31 +259,75 @@ function saveScenes(project, edited, opts = {}) {
   }
   const fields = { scenes: JSON.stringify(scenes) };
   if (opts.tier) fields.tier = pick(TIERS, opts.tier, project.tier);
-  if (opts.voiceId !== undefined) fields.voice_id = narrator(opts.voiceId) ? Number(opts.voiceId) : null;
+  if (opts.voiceId !== undefined) {
+    // "live:12" — tirik diktor, raqam — AI ovoz, bo'sh — ovozsiz
+    const m = String(opts.voiceId).match(/^live:(\d+)$/);
+    const live = m && liveVoice(m[1], project.user_id);
+    fields.live_voice_id = live ? live.id : null;
+    fields.voice_id = !live && narrator(opts.voiceId) ? Number(opts.voiceId) : null;
+  }
   if (opts.subtitles !== undefined) fields.subtitles = opts.subtitles ? 1 : 0;
   if (opts.music !== undefined) fields.music = opts.music ? 1 : 0;
   const sets = Object.keys(fields).map((k) => `${k} = ?`).join(', ');
   run(`UPDATE video_projects SET ${sets} WHERE id = ?`, ...Object.values(fields), project.id);
 }
 
-/** "Tasdiqlash": paket narxini yechib, navbatga qo'yadi. */
+/**
+ * "Tasdiqlash": paket narxini yechadi.
+ * AI ovoz — darhol navbatga. Tirik diktor — ovoz egasiga buyurtma (escrow), mijoz ovozni qabul qilgach video yig'iladi.
+ */
 function startRender(projectId, userId) {
+  let liveOrder = null;
   tx(() => {
     const p = get('SELECT * FROM video_projects WHERE id = ? AND user_id = ?', Number(projectId), userId);
     if (!p || p.status !== 'script_ready') throw new VideoError('BAD_STATE');
-    if (!scenesOf(p).length) throw new VideoError('SCRIPT_REQUIRED');
+    const scenes = scenesOf(p);
+    if (!scenes.length) throw new VideoError('SCRIPT_REQUIRED');
     const q = quote(p);
+    if (p.live_voice_id && !q.live) throw new VideoError('BAD_STATE');
     try {
-      changeBalance(userId, -q.total, 'video', `Video #${p.id} — ${p.tier}, ${p.duration_s}s`);
+      changeBalance(userId, -q.pkg, 'video', `Video #${p.id} — ${p.tier}, ${p.duration_s}s`);
+      if (q.live) {
+        const share = Math.floor((q.liveCents * config.OWNER_SHARE_PERCENT) / 100);
+        const script = scenes.map((s, i) => `${i + 1}) ${s.narration}`).join('\n\n');
+        const r = run(
+          `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at, video_id)
+           VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, datetime('now', ?), ?)`,
+          q.live.id, userId, q.live.owner_id, q.liveCents, share, q.liveCents - share,
+          `Video #${p.id}: ${p.title} (${p.duration_s}s, ${q.words} so'z)`.slice(0, 300), script, `+${config.DELIVERY_DAYS} days`, p.id,
+        );
+        liveOrder = Number(r.lastInsertRowid);
+        changeBalance(userId, -q.liveCents, 'order', `#${liveOrder} — ${q.live.title} (video #${p.id})`);
+      }
     } catch (err) {
       if (err.code === 'INSUFFICIENT_FUNDS') throw new VideoError('INSUFFICIENT_FUNDS', 402);
       throw err;
     }
-    // render_cents — mijoz to'lagani (xato bo'lsa shu qaytadi); voice_cents — ovoz egasi ulushini hisoblash uchun
-    run("UPDATE video_projects SET status = 'queued', progress = NULL, error = NULL, render_cents = ?, voice_cents = ? WHERE id = ?",
-      q.total, q.voiceCents, p.id);
+    run(`UPDATE video_projects SET status = ?, progress = NULL, error = NULL, render_cents = ?, voice_cents = ?, order_id = ? WHERE id = ?`,
+      liveOrder ? 'waiting_voice' : 'queued', q.pkg, q.voiceCents, liveOrder, p.id);
   });
-  kick();
+  if (liveOrder) {
+    require('../telegram').notifyAdmin(`🎙 Video #${projectId} uchun tirik diktor buyurtmasi #${liveOrder}\n${config.PUBLIC_URL || ''}/admin/orders`);
+  } else {
+    kick();
+  }
+}
+
+/**
+ * Buyurtma yopilganda (orders.js chaqiradi): ovoz qabul qilingan bo'lsa — video yig'iladi,
+ * bekor qilingan / pul qaytarilgan bo'lsa — video paketi puli ham qaytadi.
+ */
+function onOrderClosed(orderId) {
+  const o = get('SELECT * FROM orders WHERE id = ?', Number(orderId));
+  if (!o || !o.video_id) return;
+  const p = get("SELECT * FROM video_projects WHERE id = ? AND status = 'waiting_voice'", o.video_id);
+  if (!p) return;
+  if (o.status === 'completed' && o.result_path) {
+    run("UPDATE video_projects SET status = 'queued' WHERE id = ?", p.id);
+    setImmediate(kick);
+  } else if (o.status === 'cancelled' || o.status === 'refunded') {
+    failAndRefund(p.id, 'live voice order #' + o.id + ' ' + o.status, p.render_cents);
+  }
 }
 
 /** Fon musiqasi: uploads/music/<kayfiyat>/ dan tasodifiy fayl (bo'lmasa — istalgan papkadan). */
@@ -342,7 +427,23 @@ async function render(id) {
         run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, providerVoiceId, voice.id);
       }
     }
-    for (let i = 0; i < scenes.length; i++) {
+    const order = p.order_id ? get('SELECT * FROM orders WHERE id = ?', p.order_id) : null;
+    if (order && order.result_path) {
+      // Tirik diktor: bitta audio fayl. Sahnalar uzunligi matn uzunligiga qarab taqsimlanadi.
+      progress(id, 'video.p_voice', { n: 1, of: 1 });
+      const src = require('../uploads').absPath(order.result_path);
+      const liveFile = 'live' + path.extname(src).toLowerCase();
+      fs.copyFileSync(src, path.join(cwd, liveFile));
+      const total = (await ff.duration(liveFile, cwd)) || p.duration_s;
+      const lens = scenes.map((s) => Math.max(1, String(s.narration || '').length));
+      const sum = lens.reduce((a, b) => a + b, 0);
+      scenes.forEach((s, i) => { s.seconds = Math.max(2, (total * lens[i]) / sum); });
+      scenes[scenes.length - 1].seconds += 0.6;
+      const all = scenes.reduce((n, s) => n + s.seconds, 0);
+      await ff.normAudio(liveFile, 'a_all.wav', all, cwd);
+      scenes.forEach((s, i) => { s.audio = i === 0 ? 'a_all.wav' : null; });
+    }
+    for (let i = 0; i < scenes.length && !(order && order.result_path); i++) {
       const s = scenes[i];
       let speech = 0;
       if (voice && s.narration) {
@@ -393,11 +494,11 @@ async function render(id) {
     }
     const music = p.music ? pickMusic(p.mood) : null;
     const total = scenes.reduce((n, s) => n + s.seconds, 0);
-    await ff.assemble({ cwd, videoParts: scenes.map((s) => s.part), audioParts: scenes.map((s) => s.audio), assFile, music, total, out: 'result.mp4' });
+    await ff.assemble({ cwd, videoParts: scenes.map((s) => s.part), audioParts: scenes.map((s) => s.audio).filter(Boolean), assFile, music, total, out: 'result.mp4' });
 
     // Oraliq fayllarni tozalash (rasmlar va AI klipler qoladi — qayta tayyorlash kerak bo'lsa)
     for (const f of fs.readdirSync(cwd)) {
-      if (/^(v_|a_|voice_)\d+\.|^(video_only\.mp4|audio_all\.wav|v\.txt|a\.txt|subs\.ass)$/.test(f)) fs.rmSync(path.join(cwd, f), { force: true });
+      if (/^(v_|a_|voice_)\d+\.|^live\.|^(a_all\.wav|video_only\.mp4|audio_all\.wav|v\.txt|a\.txt|subs\.ass)$/.test(f)) fs.rmSync(path.join(cwd, f), { force: true });
     }
     fs.rmSync(path.join(cwd, 'fonts'), { recursive: true, force: true });
 
@@ -430,6 +531,6 @@ function isImageName(name) {
 
 module.exports = {
   TIERS, ASPECTS, DURATIONS, LANGS, MOODS, SCENES_FOR, VIDEO_DIR, MUSIC_DIR, MUSIC_EXT, VideoError,
-  create, regenerate, saveScenes, startRender, quote, scenesOf, narratorVoices, packagePrice, priceTable,
+  create, regenerate, saveScenes, startRender, onOrderClosed, liveVoices, liveVoice, liveRate, livePrice, quote, scenesOf, narratorVoices, packagePrice, priceTable,
   resume, kick, forUser, dirOf, isImageName, musicFiles, samples, setSample,
 };

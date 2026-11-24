@@ -35,7 +35,13 @@
       <tr>
         <td><a href="/voices/<%= v.id %>"><%= v.title %></a><% if (v.category === 'famous') { %> <span class="badge-famous">★</span><% } %>
           <% if ((v.requested_category || v.category) === 'legend') { %> <span class="badge-legend">🏛️</span><% } %><% if (v.category === 'retro') { %> <span class="badge-retro">📻</span><% } %></td>
-        <td><%= v.category === 'legend' || v.requested_category === 'legend' ? '—' : money(v.price_cents) + t('voices.per_hour') %></td>
+        <td><%= v.category === 'legend' || v.requested_category === 'legend' ? '—' : money(v.price_cents) + t('voices.per_hour') %>
+          <% if (v.status === 'approved' && v.category !== 'legend') { %>
+          <form method="post" action="/voices/<%= v.id %>/video-rate" class="form-inline tight video-rate" title="<%= t('video.rate_hint') %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <span class="small">🎥 $</span><input type="number" name="rate" min="0.5" max="50" step="0.1" placeholder="<%= (videoRates[v.id] / 100).toFixed(2) %>" value="<%= v.video_rate_cents ? (v.video_rate_cents / 100).toFixed(2) : '' %>">
+            <span class="small">/ 100 <%= t('video.words') %></span><button class="btn btn-sm btn-ghost">✓</button>
+          </form><% } %></td>
         <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>
           <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
         <td><%= v.plays %></td>
@@ -78,7 +84,7 @@
     <details class="card order" <%= ['pending', 'disputed'].includes(o.status) ? 'open' : '' %>>
       <summary>
         <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <%= o.buyer_name %></span>
-        <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> ·
+        <span><% if (o.video_id) { %>🎥 <%= t('video.live_order_label') %> ·<% } else { %><%= o.hours %> <%= t('order.hours').toLowerCase() %> ·<% } %>
           <%= o.status === 'completed' ? t('order.your_share') : t('order.pending_share') %>: <b><%= money(o.owner_share_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
@@ -114,13 +120,13 @@
 </section>
 
 <section>
-  <h2><%= t('dash.my_orders') %></h2>
+  <h2 id="orders"><%= t('dash.my_orders') %></h2>
   <% if (!orders.length) { %><p class="empty"><%= t('dash.no_orders') %> <a href="/voices"><%= t('nav.voices') %> →</a></p><% } %>
   <% orders.forEach(function (o) { %>
     <details class="card order" <%= (o.status === 'delivered' || o.status === 'disputed' || isOverdue(o)) ? 'open' : '' %>>
       <summary>
         <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <span class="muted"><%= o.purpose %></span></span>
-        <span><%= o.hours %> <%= t('order.hours').toLowerCase() %> · <b><%= money(o.price_cents) %></b>
+        <span><% if (o.video_id) { %>🎥 <a href="/video/<%= o.video_id %>"><%= t('video.live_order_label') %></a><% } else { %><%= o.hours %> <%= t('order.hours').toLowerCase() %><% } %> · <b><%= money(o.price_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
       <% if (o.script) { %><div class="script"><b><%= t('order.script') %>:</b><pre><%= o.script %></pre></div><% } %>

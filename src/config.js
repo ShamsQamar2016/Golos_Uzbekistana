@@ -50,7 +50,12 @@ module.exports = {
   VIDEO_OWN_SCRIPT_DISCOUNT: { economy: 5, standard: 10, pro: 20 },
   VIDEO_OWN_IMAGE_DISCOUNT: { economy: 2, standard: 5, pro: 8 },
   VIDEO_DRAFTS_PER_DAY: Number(process.env.VIDEO_DRAFTS_PER_DAY) || 10, // bepul ssenariy qoralamalari (suiiste'moldan himoya)
-  VIDEO_MAX_REGEN: 3, // "Boshqa variant" necha marta
+  VIDEO_MAX_REGEN: 3,
+  // Tirik diktor (video uchun qisqa yozuv): narx 100 so'z uchun, sentda. Taniqli ovoz: soatlik narxning 1/4 qismi
+  VIDEO_LIVE_RATE: Number(process.env.VIDEO_LIVE_RATE) || 200,
+  VIDEO_LIVE_RATE_CHILD: Number(process.env.VIDEO_LIVE_RATE_CHILD) || 300,
+  VIDEO_LIVE_MIN: Number(process.env.VIDEO_LIVE_MIN) || 150,
+  VIDEO_LIVE_MIN_CHILD: Number(process.env.VIDEO_LIVE_MIN_CHILD) || 200, // "Boshqa variant" necha marta
   // Har daraja uchun modellar (.env orqali almashtirsa bo'ladi)
   VIDEO_SCRIPT_MODELS: {
     economy: process.env.VIDEO_SCRIPT_MODEL_ECONOMY || 'claude-haiku-5-5',

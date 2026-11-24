@@ -138,6 +138,10 @@ o'z kalitlari bilan ishlaydi, mijoz balansidan yagona paket narxi yechiladi.
 - **Fon musiqasi:** `/admin/videos` da kayfiyat bo'yicha yuklanadi (faqat litsenziyasi toza: Pixabay Music,
   YouTube Audio Library). Musiqa bo'lmasa video musiqasiz chiqadi.
 - **Namuna videolar:** `/admin/videos` da tayyor videoni «Namuna qilish» — u `/video` sahifasida shu paket kartasida ko'rinadi.
+- **Tirik diktor** (bolalar ovozi faqat shu usulda): mijoz ovozni «🎙 Tirik diktor» guruhidan tanlaydi, ssenariy
+  ovoz egasiga (bola ovozida — ota-onasiga) oddiy buyurtma bo'lib boradi. Narx 100 so'z uchun: oddiy $2, bola $3
+  (kamida $1.50 / $2), taniqli — soatlik narxning 1/4; egasi kabinetda o'z narxini belgilashi mumkin.
+  Mijoz yozuvni qabul qilgach video avtomatik yig'iladi; buyurtma bekor bo'lsa — video puli ham qaytadi.
 - Kalitlar: `ANTHROPIC_API_KEY`, `FAL_KEY`. Kalitsiz — sinov rejimi (butun jarayon ishlaydi).
 
 ## Zaxira nusxalar

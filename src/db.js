@@ -300,6 +300,11 @@ addColumn('video_projects', 'music', 'INTEGER NOT NULL DEFAULT 1');
 addColumn('video_projects', 'mood', 'TEXT');
 addColumn('video_projects', 'character', 'TEXT');
 addColumn('video_projects', 'regen_count', 'INTEGER NOT NULL DEFAULT 0');
+// Tirik diktor: video uchun buyurtma (bolalar ovozi ham), narx 100 so'z uchun
+addColumn('video_projects', 'live_voice_id', 'INTEGER');
+addColumn('video_projects', 'order_id', 'INTEGER');
+addColumn('orders', 'video_id', 'INTEGER');
+addColumn('voices', 'video_rate_cents', 'INTEGER'); // egasi belgilagan narx (100 so'z), bo'sh bo'lsa — standart
 
 function get(sql, ...params) {
   return db.prepare(sql).get(...params);

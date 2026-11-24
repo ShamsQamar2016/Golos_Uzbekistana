@@ -25,6 +25,7 @@ router.get('/dashboard', requireUser, (req, res) => {
   res.render('dashboard', {
     title: res.locals.t('dash.title'),
     voices: all('SELECT * FROM voices WHERE owner_id = ? ORDER BY created_at DESC', uid),
+    videoRates: Object.fromEntries(all('SELECT * FROM voices WHERE owner_id = ?', uid).map((v) => [v.id, require('../video/service').liveRate({ ...v, video_rate_cents: null })])),
     incoming: all(
       `SELECT o.*, v.title AS voice_title, v.is_minor, u.name AS buyer_name FROM orders o
        JOIN voices v ON v.id = o.voice_id JOIN users u ON u.id = o.buyer_id
@@ -195,6 +196,22 @@ router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
   if (v && v.ai_consent && !v.is_minor) {
     run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
     res.flash('flash.saved');
+  }
+  res.redirect('/dashboard');
+});
+
+// Egasi video uchun tirik yozuv narxini belgilaydi (100 so'z uchun). Bo'sh — standart narx.
+router.post('/voices/:id/video-rate', requireUser, verifyCsrf, (req, res) => {
+  const v = get('SELECT id FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
+  if (v) {
+    const raw = String(req.body.rate || '').trim().replace(',', '.');
+    const cents = raw ? Math.round(Number(raw) * 100) : null;
+    if (cents === null || (Number.isFinite(cents) && cents >= 50 && cents <= 5000)) {
+      run('UPDATE voices SET video_rate_cents = ? WHERE id = ?', cents, v.id);
+      res.flash('flash.saved');
+    } else {
+      res.flash('video.err_rate', 'err');
+    }
   }
   res.redirect('/dashboard');
 });

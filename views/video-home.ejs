@@ -76,11 +76,15 @@
       <label><%= t('video.f_voice') %>
         <select name="voice_id">
           <option value="auto">🤖 <%= t('video.voice_auto') %></option>
-          <% voices.forEach(function (v) { %><option value="<%= v.id %>"><%= v.title %></option><% }) %>
+          <% if (voices.length) { %><optgroup label="✨ <%= t('video.voice_ai_group') %>">
+            <% voices.forEach(function (v) { %><option value="<%= v.id %>"><%= v.title %></option><% }) %></optgroup><% } %>
+          <% if (liveVoices.length) { %><optgroup label="🎙 <%= t('video.voice_live_group') %>">
+            <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>"><%= v.is_minor ? '👶 ' : '' %><%= v.title %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
           <option value=""><%= t('video.no_voice') %></option>
         </select></label>
     </div>
     <label><%= t('video.f_title') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="text" name="title" maxlength="120"></label>
+    <p class="muted small">🎙 <%= t('video.live_hint') %></p>
     <label class="check"><input type="checkbox" name="subtitles" value="1" checked> <span><%= t('video.f_subtitles') %></span></label>
     <label class="check"><input type="checkbox" name="music" value="1" checked> <span><%= t('video.f_music') %></span></label>
   </details>
