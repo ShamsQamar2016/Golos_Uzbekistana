@@ -112,6 +112,59 @@
     p2.addEventListener('input', check);
   }
 
+  /* ---------- Namunalar: bitta video, turli ovozlar ---------- */
+  document.querySelectorAll('[data-show]').forEach(function (card) {
+    var stage = card.querySelector('.show-stage');
+    var order = card.querySelector('.show-order');
+    var orderTitle = card.querySelector('.show-voice-title');
+    function makeVideo(src) {
+      var v = document.createElement('video');
+      v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = src;
+      return v;
+    }
+    function makeYt(id) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1';
+      f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      return f;
+    }
+    card.querySelectorAll('.show-var').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.classList.contains('on')) return;
+        card.querySelectorAll('.show-var').forEach(function (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+        btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+        var cur = stage.querySelector('video');
+        if (btn.dataset.src) {
+          var time = cur ? cur.currentTime : 0;
+          var playing = cur ? !cur.paused : false;
+          if (cur) {
+            // Xuddi shu joydan davom etadi: video bir xil, faqat ovoz boshqa
+            cur.src = btn.dataset.src;
+            cur.addEventListener('loadedmetadata', function () {
+              try { cur.currentTime = Math.min(time, cur.duration || time); } catch (e) {}
+              if (playing) cur.play().catch(function () {});
+            }, { once: true });
+          } else {
+            stage.replaceChildren(makeVideo(btn.dataset.src));
+          }
+        } else if (btn.dataset.yt) {
+          stage.replaceChildren(makeYt(btn.dataset.yt));
+        }
+        if (btn.dataset.voice) {
+          order.href = btn.dataset.voice; orderTitle.textContent = btn.dataset.voiceTitle; order.hidden = false;
+        } else {
+          order.hidden = true;
+        }
+      });
+    });
+  });
+
+  /* ---------- O'chirishdan oldin so'rash ---------- */
+  document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+  });
+
   /* ---------- Nusxalash tugmasi ---------- */
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {

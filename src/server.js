@@ -50,6 +50,8 @@ app.use(require('./routes/public'));
 app.use(require('./routes/auth'));
 app.use(require('./routes/account'));
 app.use(require('./routes/tts'));
+app.use(require('./routes/showcase'));
+app.use('/admin', require('./routes/admin-showcase'));
 app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => {

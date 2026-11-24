@@ -8,6 +8,7 @@ const DIRS = {
   audio: path.join(config.UPLOAD_DIR, 'audio'),     // namunalar va rozilik yozuvlari
   docs: path.join(config.UPLOAD_DIR, 'docs'),       // pasport/shartnoma (faqat admin)
   results: path.join(config.UPLOAD_DIR, 'results'), // buyurtma natijalari
+  showcase: path.join(config.UPLOAD_DIR, 'showcase'), // namunalar videolari
 };
 for (const d of Object.values(DIRS)) fs.mkdirSync(d, { recursive: true });
 
@@ -73,7 +74,35 @@ function handle(fields) {
   };
 }
 
+// ---- Namunalar uchun video (faqat admin) ----
+const VIDEO_EXT = { 'video/mp4': '.mp4', 'video/webm': '.webm' };
+const videoUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, DIRS.showcase),
+    filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + VIDEO_EXT[baseMime(file.mimetype)]),
+  }),
+  limits: { fileSize: config.MAX_VIDEO_MB * 1024 * 1024, files: 1, fields: 20 },
+  fileFilter(req, file, cb) {
+    if (!(baseMime(file.mimetype) in VIDEO_EXT)) { req.badFileType = true; return cb(null, false); }
+    cb(null, true);
+  },
+});
+function handleVideo(field) {
+  const mw = videoUpload.single(field);
+  return (req, res, next) => {
+    mw(req, res, (err) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') req.uploadError = 'new.err_too_big';
+        else return next(err);
+      }
+      req.body = req.body || {};
+      next();
+    });
+  };
+}
+
 function removeFiles(req) {
+  if (req.file) fs.rm(req.file.path, { force: true }, () => {});
   if (!req.files) return;
   for (const list of Object.values(req.files)) {
     for (const f of list) fs.rm(f.path, { force: true }, () => {});
@@ -94,4 +123,4 @@ function absPath(rel) {
   return p;
 }
 
-module.exports = { handle, removeFiles, fileOf, relPath, absPath, MAX_DOC_BYTES: config.MAX_DOC_MB * 1024 * 1024 };
+module.exports = { handleVideo, handle, removeFiles, fileOf, relPath, absPath, MAX_DOC_BYTES: config.MAX_DOC_MB * 1024 * 1024 };

@@ -34,5 +34,6 @@ module.exports = {
   SESSION_DAYS: 30,
   MAX_AUDIO_MB: 20,
   MAX_DOC_MB: 10,
+  MAX_VIDEO_MB: Number(process.env.MAX_VIDEO_MB) || 100,
   SECURE_COOKIES: process.env.NODE_ENV === 'production',
 };

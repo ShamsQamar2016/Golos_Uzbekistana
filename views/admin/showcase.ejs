@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🎬 <%= t('show.admin_title') %></h1>
+<div class="note note-warn">⚠️ <%= t('show.rights_warn') %></div>
+
+<form method="post" action="/admin/showcase" class="card form" style="margin-bottom:24px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2 class="h3"><%= t('show.new') %></h2>
+  <label><%= t('show.f_title') %><input type="text" name="title" maxlength="150" required></label>
+  <label><%= t('show.f_desc') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="text" name="description" maxlength="1000"></label>
+  <label><%= t('show.f_rights') %><textarea name="rights_note" rows="2" maxlength="1000" required placeholder="<%= t('show.f_rights_ph') %>"></textarea></label>
+  <label class="check"><input type="checkbox" name="rights_ok" value="1" required> <span><%= t('show.f_rights_ok') %></span></label>
+  <label style="max-width:160px"><%= t('show.f_sort') %><input type="number" name="sort_order" value="0"></label>
+  <button class="btn">+ <%= t('show.create') %></button>
+</form>
+
+<% if (!items.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+<% items.forEach(function (s) { %>
+  <article class="card mod-card">
+    <header class="mod-head">
+      <div>
+        <b>#<%= s.id %> · <%= s.title %></b>
+        <span class="status <%= s.is_published ? 'status-approved' : 'status-pending' %>"><%= s.is_published ? t('show.published') : t('show.draft') %></span>
+        <div class="muted small">⚖️ <%= s.rights_note %></div>
+      </div>
+      <div class="mod-btns">
+        <form method="post" action="/admin/showcase/<%= s.id %>/publish" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm <%= s.is_published ? 'btn-ghost' : '' %>"><%= s.is_published ? t('show.unpublish') : t('show.publish') %></button></form>
+        <form method="post" action="/admin/showcase/<%= s.id %>/delete" class="inline" data-confirm="<%= t('show.confirm_delete') %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost danger-text"><%= t('show.delete') %></button></form>
+      </div>
+    </header>
+
+    <% if (!s.variants.length) { %><p class="muted small"><%= t('show.no_variants') %></p><% } else { %>
+      <div class="table-wrap"><table><tbody>
+      <% s.variants.forEach(function (v) { %>
+        <tr>
+          <td><%= v.label %> <span class="tag"><%= t('show.kind.' + v.kind) %></span></td>
+          <td class="small"><%= v.video_path ? '🎞 ' + t('show.file') : '▶ YouTube ' + v.youtube_id %></td>
+          <td class="small"><%= v.voice_id ? '#' + v.voice_id + ' ' + (v.voice_title || '') : '—' %></td>
+          <td><form method="post" action="/admin/showcase/variants/<%= v.id %>/delete" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-sm btn-ghost danger-text">✕</button></form></td>
+        </tr>
+      <% }) %>
+      </tbody></table></div>
+    <% } %>
+
+    <details class="sub">
+      <summary>+ <%= t('show.add_variant') %></summary>
+      <form method="post" action="/admin/showcase/<%= s.id %>/variants" enctype="multipart/form-data" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="row-3">
+          <label><%= t('show.f_label') %><input type="text" name="label" maxlength="80" required placeholder="<%= t('show.f_label_ph') %>"></label>
+          <label><%= t('show.f_kind') %>
+            <select name="kind" required>
+              <option value="human">🎙️ <%= t('show.kind.human') %></option>
+              <option value="ai">✨ <%= t('show.kind.ai') %></option>
+              <option value="child">👶 <%= t('show.kind.child') %></option>
+            </select></label>
+          <label><%= t('show.f_voice') %>
+            <select name="voice_id">
+              <option value="">—</option>
+              <% voices.forEach(function (vo) { %><option value="<%= vo.id %>">#<%= vo.id %> <%= vo.title %><%= vo.is_minor ? ' 👶' : '' %></option><% }) %>
+            </select></label>
+        </div>
+        <label><%= t('show.f_video', { max: maxVideo }) %><input type="file" name="video" accept="video/mp4,video/webm"></label>
+        <label><%= t('show.f_youtube') %><input type="url" name="youtube" placeholder="https://www.youtube.com/watch?v=..."></label>
+        <label style="max-width:160px"><%= t('show.f_sort') %><input type="number" name="sort_order" value="0"></label>
+        <button class="btn"><%= t('show.add_variant') %></button>
+      </form>
+    </details>
+  </article>
+<% }) %>
+<%- include('../partials/footer') %>

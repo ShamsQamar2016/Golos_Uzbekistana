@@ -30,6 +30,9 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
 - **Bolalar ovozi (7–17 yosh):** faqat ota-ona akkaunti orqali, ota-ona pasporti va tug'ilganlik guvohnomasi bilan;
   AI orqali nusxalanmaydi, bolaning va ota-onaning ismi ko'rsatilmaydi, buyurtmalarni ota-ona ko'rib qabul/rad etadi,
   buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi
+- **Namunalar (🎬):** bitta video — bir nechta ovoz varianti (jonli diktor / AI / bola ovozi);
+  tugma bilan ovoz almashadi, video shu joyidan davom etadi; har bir variant ovoz sahifasiga bog'langan.
+  Videolarni faqat admin qo'shadi (MP4/WebM yoki YouTube), huquq manbasini yozish majburiy
 - **API kalitlar:** mijoz o'z Telegram boti, sayti yoki AI agentini ulaydi (hujjat: `/api-docs`)
 
 **Hozircha yo'q (keyingi bosqich):** onlayn to'lov (Click/Payme, balansni hozir admin to'ldiradi).

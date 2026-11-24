@@ -20,6 +20,7 @@
     <nav class="nav">
       <a href="/voices" class="<%= path.startsWith('/voices') && path !== '/voices/new' ? 'active' : '' %>"><%= t('nav.voices') %></a>
       <a href="/famous" class="<%= path === '/famous' ? 'active' : '' %>">★ <%= t('nav.famous') %></a>
+      <a href="/namunalar" class="<%= path === '/namunalar' ? 'active' : '' %>">🎬 <%= t('nav.showcase') %></a>
       <a href="/api-docs" class="<%= path === '/api-docs' ? 'active' : '' %>">API</a>
       <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
       <% if (user) { %>
@@ -35,7 +36,7 @@
       <% } %>
       <span class="langs">
         <% locales.forEach(function (l) { %>
-          <a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>"><%= l.label %></a>
+          <a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>" title="<%= l.label %>"><%= l.short %></a>
         <% }) %>
       </span>
     </nav>

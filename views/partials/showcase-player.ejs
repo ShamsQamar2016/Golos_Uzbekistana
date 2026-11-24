@@ -1,0 +1,31 @@
+<% var icons = { human: '🎙️', ai: '✨', child: '👶' }; var first = s.variants[0]; %>
+<article class="card show-card" data-show>
+  <div class="show-stage">
+    <% if (first.video_path) { %>
+      <video controls playsinline preload="metadata" src="/showcase/v/<%= first.id %>"></video>
+    <% } else { %>
+      <iframe src="https://www.youtube-nocookie.com/embed/<%= first.youtube_id %>" title="<%= s.title %>" loading="lazy"
+        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <% } %>
+  </div>
+  <div class="show-body">
+    <h3><%= s.title %></h3>
+    <% if (s.description) { %><p class="muted small"><%= s.description %></p><% } %>
+    <% if (s.variants.length > 1) { %><p class="small show-hint">🔁 <%= t('show.switch_hint') %></p><% } %>
+    <div class="show-variants" role="group" aria-label="<%= t('show.variants') %>">
+      <% s.variants.forEach(function (v, i) { %>
+        <button type="button" class="show-var kind-<%= v.kind %> <%= i === 0 ? 'on' : '' %>" aria-pressed="<%= i === 0 %>"
+          <% if (v.video_path) { %>data-src="/showcase/v/<%= v.id %>"<% } else { %>data-yt="<%= v.youtube_id %>"<% } %>
+          data-voice="<%= v.voice_id && v.voice_public ? '/voices/' + v.voice_id : '' %>"
+          data-voice-title="<%= v.voice_id && v.voice_public ? v.voice_title : '' %>">
+          <span aria-hidden="true"><%= icons[v.kind] %></span> <%= v.label %>
+          <% if (v.label !== t('show.kind.' + v.kind)) { %><span class="show-kind"><%= t('show.kind.' + v.kind) %></span><% } %>
+        </button>
+      <% }) %>
+    </div>
+    <a class="btn btn-sm show-order" href="<%= first.voice_id && first.voice_public ? '/voices/' + first.voice_id : '#' %>"
+       <%= first.voice_id && first.voice_public ? '' : 'hidden' %>>
+      <%= t('show.order') %>: <b class="show-voice-title"><%= first.voice_id && first.voice_public ? first.voice_title : '' %></b> →
+    </a>
+  </div>
+</article>

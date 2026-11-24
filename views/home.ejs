@@ -15,6 +15,21 @@
   </div>
 </section>
 
+<% if (showcases.length) { %>
+<section class="show-home">
+  <div class="section-head">
+    <div>
+      <h2>🎬 <%= t('show.home_title') %></h2>
+      <p class="muted"><%= t('show.intro') %></p>
+    </div>
+    <a href="/namunalar" class="more"><%= t('home.see_all') %> →</a>
+  </div>
+  <div class="show-grid">
+    <% showcases.forEach(function (s) { %><%- include('partials/showcase-player', { s: s }) %><% }) %>
+  </div>
+</section>
+<% } %>
+
 <section class="steps">
   <h2><%= t('home.how_title') %></h2>
   <div class="grid-3">

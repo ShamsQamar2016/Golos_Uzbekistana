@@ -1,9 +1,9 @@
 const config = require('../config');
 
 const LOCALES = {
-  uz: { label: "O'zbekcha", htmlLang: 'uz-Latn', dict: require('./uz') },
-  'uz-cyrl': { label: 'Ўзбекча', htmlLang: 'uz-Cyrl', dict: require('./uz-cyrl') },
-  ru: { label: 'Русский', htmlLang: 'ru', dict: require('./ru') },
+  uz: { label: "O'zbekcha", short: 'UZ', htmlLang: 'uz-Latn', dict: require('./uz') },
+  'uz-cyrl': { label: 'Ўзбекча', short: 'ЎЗ', htmlLang: 'uz-Cyrl', dict: require('./uz-cyrl') },
+  ru: { label: 'Русский', short: 'RU', htmlLang: 'ru', dict: require('./ru') },
 };
 const DEFAULT = 'uz';
 
@@ -52,7 +52,7 @@ function middleware(req, res, next) {
   req.locale = locale;
   res.locals.locale = locale;
   res.locals.htmlLang = LOCALES[locale].htmlLang;
-  res.locals.locales = Object.entries(LOCALES).map(([code, l]) => ({ code, label: l.label }));
+  res.locals.locales = Object.entries(LOCALES).map(([code, l]) => ({ code, label: l.label, short: l.short }));
   res.locals.t = translator(locale);
   res.locals.money = money;
   res.locals.dt = dt;

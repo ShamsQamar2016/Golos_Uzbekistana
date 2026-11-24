@@ -134,6 +134,29 @@ CREATE TABLE IF NOT EXISTS tts_jobs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_tts_user ON tts_jobs(user_id, id);
+
+-- Namunalar: bitta video, bir nechta ovoz varianti (jonli / AI / bola)
+CREATE TABLE IF NOT EXISTS showcases (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  rights_note TEXT NOT NULL,                  -- video qayerdan olingani / huquq asosi (faqat admin ko'radi)
+  is_published INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS showcase_variants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  showcase_id INTEGER NOT NULL REFERENCES showcases(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,                        -- masalan: "Jonli diktor", "AI ovoz"
+  kind TEXT NOT NULL,                         -- human | ai | child
+  video_path TEXT,                            -- yuklangan video (mp4/webm)
+  youtube_id TEXT,                            -- yoki YouTube video
+  voice_id INTEGER REFERENCES voices(id) ON DELETE SET NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
 CREATE INDEX IF NOT EXISTS idx_voices_status ON voices(status, category);
 CREATE INDEX IF NOT EXISTS idx_orders_owner ON orders(owner_id, status);
 CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);

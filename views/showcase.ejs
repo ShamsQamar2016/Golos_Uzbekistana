@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<section>
+  <h1>🎬 <%= t('show.title') %></h1>
+  <p class="lead"><%= t('show.intro') %></p>
+  <nav class="chips">
+    <a href="/namunalar" class="chip <%= !kind ? 'on' : '' %>"><%= t('filter.all') %></a>
+    <a href="/namunalar?kind=human" class="chip <%= kind === 'human' ? 'on' : '' %>">🎙️ <%= t('show.kind.human') %></a>
+    <a href="/namunalar?kind=ai" class="chip <%= kind === 'ai' ? 'on' : '' %>">✨ <%= t('show.kind.ai') %></a>
+    <a href="/namunalar?kind=child" class="chip <%= kind === 'child' ? 'on' : '' %>">👶 <%= t('show.kind.child') %></a>
+  </nav>
+  <% if (!items.length) { %><p class="empty"><%= t('show.empty') %></p><% } %>
+  <div class="show-grid">
+    <% items.forEach(function (s) { %><%- include('partials/showcase-player', { s: s }) %><% }) %>
+  </div>
+</section>
+<%- include('partials/footer') %>
