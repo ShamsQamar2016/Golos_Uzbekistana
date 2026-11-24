@@ -41,6 +41,11 @@ router.get('/dashboard', requireUser, (req, res) => {
        WHERE j.user_id = ? ORDER BY j.id DESC LIMIT 20`,
       uid,
     ),
+    reviewJobs: all(
+      `SELECT j.*, v.title AS voice_title, v.legend_name FROM tts_jobs j JOIN voices v ON v.id = j.voice_id
+       WHERE j.owner_id = ? AND j.status = 'review' ORDER BY j.id`,
+      uid,
+    ),
     aiEarnings: get(
       "SELECT COUNT(*) AS n, COALESCE(SUM(owner_share_cents), 0) AS cents FROM tts_jobs WHERE owner_id = ? AND status = 'done'",
       uid,
@@ -55,13 +60,17 @@ router.get('/dashboard', requireUser, (req, res) => {
 /* ---------- Ovoz qo'shish ---------- */
 
 function renderNew(req, res, form, error, status = 200) {
+  const t = res.locals.t;
+  const vars = { name: req.user.name, date: today() };
   res.status(status).render('voice-new', {
-    title: res.locals.t('new.title'),
+    title: t('new.title'),
     form,
-    error: error ? res.locals.t(error) : null,
-    consentText: res.locals.t('consent.text', { name: req.user.name, date: today() }),
-    consentTextAi: res.locals.t('consent.text_ai', { name: req.user.name, date: today() }),
-    consentTextMinor: res.locals.t('consent.text_minor', { name: req.user.name, date: today() }),
+    error: error ? t(error) : null,
+    consentText: t('consent.text', vars),
+    consentTextAi: t('consent.text_ai', vars),
+    consentTextMinor: t('consent.text_minor', vars),
+    // {person} brauzerda marhumning ismi bilan almashtiriladi
+    consentTextLegend: t('consent.text_legend', { ...vars, person: '{person}' }),
   });
 }
 
@@ -69,35 +78,46 @@ router.get('/voices/new', requireUser, (req, res) => {
   renderNew(req, res, { kind: 'regular', ai: true, who: 'self' });
 });
 
+const KINDS = ['regular', 'famous', 'retro'];
+const WHO = ['self', 'child', 'legend'];
+
 router.post(
   '/voices/new',
   requireUser,
   up.handle([
     { name: 'consent', maxCount: 1 }, { name: 'sample', maxCount: 1 }, { name: 'doc', maxCount: 1 },
     { name: 'pdoc', maxCount: 1 }, { name: 'bdoc', maxCount: 1 },
+    { name: 'ddoc', maxCount: 1 }, { name: 'idoc', maxCount: 1 }, { name: 'ndoc', maxCount: 1 }, { name: 'rdoc', maxCount: 1 },
   ]),
   verifyCsrf,
   (req, res) => {
     const b = req.body;
+    const str = (v, n) => String(v || '').trim().slice(0, n);
     const form = {
-      title: String(b.title || '').trim().slice(0, 120),
-      description: String(b.description || '').trim().slice(0, 2000),
+      title: str(b.title, 120),
+      description: str(b.description, 2000),
       gender: b.gender, age_group: b.age_group, language: b.language,
-      kind: b.kind === 'famous' ? 'famous' : 'regular',
+      kind: KINDS.includes(b.kind) ? b.kind : 'regular',
       profession: b.profession,
-      portfolio_url: String(b.portfolio_url || '').trim().slice(0, 300),
+      portfolio_url: str(b.portfolio_url, 300),
       ai: b.ai === '1',
-      who: b.who === 'child' ? 'child' : 'self',
+      who: WHO.includes(b.who) ? b.who : 'self',
       child_age_ok: b.child_age_ok === '1',
+      legend_name: str(b.legend_name, 120),
+      legend_years: str(b.legend_years, 30),
+      heir_relation: str(b.heir_relation, 120),
+      archive_rights: b.archive_rights === 'licensed' ? 'licensed' : b.archive_rights === 'family' ? 'family' : '',
+      legend_ok: b.legend_ok === '1',
     };
     const minor = form.who === 'child';
-    // Bola ovozi: AI va taniqli bo'lim yo'q
+    const legend = form.who === 'legend';
+    // Bola ovozi: AI va maxsus turlar yo'q. Afsonaviy ovoz: faqat AI (jonli yozib bo'lmaydi)
     if (minor) { form.ai = false; form.kind = 'regular'; }
-    const consent = up.fileOf(req, 'consent');
-    const sample = up.fileOf(req, 'sample');
-    const doc = up.fileOf(req, 'doc');
-    const pdoc = up.fileOf(req, 'pdoc');
-    const bdoc = up.fileOf(req, 'bdoc');
+    if (legend) { form.ai = true; form.kind = 'regular'; }
+    const f = (n) => up.fileOf(req, n);
+    const consent = f('consent'); const sample = f('sample'); const doc = f('doc');
+    const pdoc = f('pdoc'); const bdoc = f('bdoc');
+    const ddoc = f('ddoc'); const idoc = f('idoc'); const ndoc = f('ndoc'); const rdoc = f('rdoc');
 
     let error = req.uploadError || null;
     if (!error && req.badFileType) error = 'new.err_audio_type';
@@ -107,10 +127,14 @@ router.post(
     }
     if (!error && minor && !form.child_age_ok) error = 'new.err_child_age';
     if (!error && minor && (!pdoc || !bdoc)) error = 'new.err_child_docs';
+    if (!error && legend && (!form.legend_name || !form.heir_relation || !PROFESSIONS.includes(form.profession))) error = 'new.err_legend_fields';
+    if (!error && legend && (!ddoc || !idoc || !ndoc)) error = 'new.err_legend_docs';
+    if (!error && legend && (!form.archive_rights || (form.archive_rights === 'licensed' && !rdoc))) error = 'new.err_legend_rights';
+    if (!error && legend && !form.legend_ok) error = 'new.err_legend_ok';
     if (!error && !consent) error = 'new.err_consent';
     if (!error && !sample) error = 'new.err_sample';
     if (!error && form.kind === 'famous' && (!doc || !PROFESSIONS.includes(form.profession))) error = 'new.err_doc';
-    if (!error && [doc, pdoc, bdoc].some((f) => f && f.size > up.MAX_DOC_BYTES)) error = 'new.err_too_big';
+    if (!error && [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc].some((x) => x && x.size > up.MAX_DOC_BYTES)) error = 'new.err_too_big';
     if (form.portfolio_url && !/^https?:\/\//i.test(form.portfolio_url)) form.portfolio_url = '';
 
     if (error) {
@@ -119,25 +143,34 @@ router.post(
     }
 
     const famous = form.kind === 'famous';
+    const requested = legend ? 'legend' : form.kind;
+    const rel = (x) => (x ? up.relPath(x) : null);
+    // Hujjatlar: doc_path, doc2_path, doc3_path, doc4_path — turiga qarab
+    const docs = legend ? [rel(ddoc), rel(idoc), rel(ndoc), form.archive_rights === 'licensed' ? rel(rdoc) : null]
+      : minor ? [rel(pdoc), rel(bdoc), null, null]
+        : famous ? [rel(doc), null, null, null] : [null, null, null, null];
+    const consentKey = legend ? 'consent.text_legend' : minor ? 'consent.text_minor' : form.ai ? 'consent.text_ai' : 'consent.text';
+    const aiPrice = legend || famous ? config.AI_PRICE_CENTS_PER_1K * 3 : config.AI_PRICE_CENTS_PER_1K;
     run(
       `INSERT INTO voices (owner_id, title, description, gender, age_group, language, category,
-        requested_famous, profession, portfolio_url, doc_path, price_cents, sample_path, consent_path, consent_text,
-        ai_consent, ai_enabled, ai_price_cents, is_minor, doc2_path)
-       VALUES (?, ?, ?, ?, ?, ?, 'regular', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        requested_famous, requested_category, profession, portfolio_url, doc_path, doc2_path, doc3_path, doc4_path,
+        price_cents, sample_path, consent_path, consent_text, ai_consent, ai_enabled, ai_price_cents, is_minor,
+        legend_name, legend_years, heir_relation, archive_rights)
+       VALUES (?, ?, ?, ?, ?, ?, 'regular', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       req.user.id, form.title, form.description, form.gender, form.age_group, form.language,
-      famous ? 1 : 0, famous ? form.profession : null, form.portfolio_url || null,
-      minor ? up.relPath(pdoc) : (doc && famous ? up.relPath(doc) : null),
+      famous ? 1 : 0, requested, famous || legend ? form.profession : null, form.portfolio_url || null,
+      ...docs,
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
       up.relPath(sample), up.relPath(consent),
-      res.locals.t(minor ? 'consent.text_minor' : form.ai ? 'consent.text_ai' : 'consent.text', { name: req.user.name, date: today() }),
-      form.ai ? 1 : 0, form.ai ? 1 : 0,
-      famous ? config.AI_PRICE_CENTS_PER_1K * 3 : config.AI_PRICE_CENTS_PER_1K,
-      minor ? 1 : 0, minor ? up.relPath(bdoc) : null,
+      res.locals.t(consentKey, { name: req.user.name, date: today(), person: form.legend_name }),
+      form.ai ? 1 : 0, form.ai ? 1 : 0, aiPrice, minor ? 1 : 0,
+      legend ? form.legend_name : null, legend ? form.legend_years || null : null,
+      legend ? form.heir_relation : null, legend ? form.archive_rights : null,
     );
     // Keraksiz yuklangan hujjatlarni saqlamaymiz
     const fs = require('node:fs');
-    if (doc && !(famous && !minor)) fs.rm(doc.path, { force: true }, () => {});
-    if (!minor) for (const f of [pdoc, bdoc]) if (f) fs.rm(f.path, { force: true }, () => {});
+    const kept = new Set(docs.filter(Boolean));
+    for (const x of [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc]) if (x && !kept.has(rel(x))) fs.rm(x.path, { force: true }, () => {});
     res.flash('flash.voice_submitted');
     res.redirect('/dashboard');
   },
@@ -172,7 +205,7 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
     Number(req.params.id),
   );
   if (!v) return next();
-  if (v.owner_id === req.user.id) return res.redirect('/voices/' + v.id);
+  if (v.owner_id === req.user.id || v.category === 'legend') return res.redirect('/voices/' + v.id);
 
   const hours = Math.floor(Number(req.body.hours));
   const purpose = String(req.body.purpose || '').trim().slice(0, 300);

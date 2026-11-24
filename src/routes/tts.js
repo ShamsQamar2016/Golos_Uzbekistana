@@ -15,11 +15,20 @@ const FLASH_BY_CODE = {
   TEXT_TOO_LONG: 'tts.err_long',
   INSUFFICIENT_FUNDS: 'flash.insufficient',
   PROVIDER_FAILED: 'tts.err_provider',
+  PURPOSE_REQUIRED: 'tts.err_purpose',
 };
 
 router.post('/voices/:id/tts', requireUser, verifyCsrf, async (req, res, next) => {
+  const v = get('SELECT category FROM voices WHERE id = ?', Number(req.params.id));
+  // Afsonaviy ovoz: maqsad va cheklovlarga rozilik majburiy
+  if (v && v.category === 'legend' && req.body.legend_ok !== '1') {
+    res.flash('tts.err_purpose', 'err');
+    return res.redirect('/voices/' + Number(req.params.id) + '#ai');
+  }
   try {
-    const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: req.body.text, source: 'web' });
+    const job = await tts.generate({
+      userId: req.user.id, voiceId: req.params.id, text: req.body.text, source: 'web', purpose: req.body.purpose,
+    });
     res.redirect('/tts/' + job.id);
   } catch (err) {
     if (!(err instanceof tts.TtsError)) return next(err);
@@ -30,11 +39,17 @@ router.post('/voices/:id/tts', requireUser, verifyCsrf, async (req, res, next) =
 
 function ownJob(req) {
   const j = get(
-    `SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id WHERE j.id = ?`,
+    `SELECT j.*, v.title AS voice_title, v.category AS voice_category, v.legend_name FROM tts_jobs j
+     JOIN voices v ON v.id = j.voice_id WHERE j.id = ?`,
     Number(req.params.id),
   );
   if (!j) return null;
-  if (j.user_id !== req.user.id && req.user.role !== 'admin') return null;
+  const isBuyer = j.user_id === req.user.id;
+  const isAdmin = req.user.role === 'admin';
+  // Merosxo'r faqat afsonaviy ovoz ishlarini ko'radi (tekshirish uchun)
+  const isHeir = j.owner_id === req.user.id && j.voice_category === 'legend';
+  if (!isBuyer && !isAdmin && !isHeir) return null;
+  j.canReview = isAdmin || isHeir;
   return j;
 }
 
@@ -46,11 +61,32 @@ router.get('/tts/:id', requireUser, (req, res, next) => {
 
 router.get('/tts/:id/audio', requireUser, (req, res, next) => {
   const job = ownJob(req);
-  if (!job || job.status !== 'done') return next();
+  if (!job || !job.result_path) return next();
+  // Tekshiruvdagi audio faqat merosxo'r va adminga ochiq
+  if (job.status !== 'done' && !(job.status === 'review' && job.canReview)) return next();
   if (req.query.download) {
     return res.download(absPath(job.result_path), `golos-ai-${job.id}${require('node:path').extname(job.result_path)}`);
   }
   res.sendFile(absPath(job.result_path));
+});
+
+// Afsonaviy ovoz natijasini tasdiqlash yoki rad etish (merosxo'r yoki admin)
+router.post('/tts/:id/review', requireUser, verifyCsrf, (req, res, next) => {
+  const job = ownJob(req);
+  if (!job || !job.canReview) return next();
+  const note = String(req.body.note || '').trim().slice(0, 500);
+  const backTo = req.user.role === 'admin' && req.body.back === 'admin' ? '/admin/ai-review' : '/dashboard';
+  try {
+    if (req.body.action === 'approve') tts.approveReview(job.id, note);
+    else if (req.body.action === 'reject') tts.rejectReview(job.id, note);
+    else return next();
+  } catch (err) {
+    if (!(err instanceof tts.TtsError)) throw err;
+    res.flash('flash.order_error', 'err');
+    return res.redirect(backTo);
+  }
+  res.flash('flash.saved');
+  res.redirect(backTo);
 });
 
 /* ---------- API kalitlar ---------- */

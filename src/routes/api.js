@@ -38,9 +38,9 @@ router.get('/me', (req, res) => {
 });
 
 router.get('/voices', (req, res) => {
-  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', 'u.is_blocked = 0'];
+  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', "v.category != 'legend'", 'u.is_blocked = 0'];
   const params = [];
-  if (['regular', 'famous'].includes(req.query.category)) { where.push('v.category = ?'); params.push(req.query.category); }
+  if (['regular', 'famous', 'retro'].includes(req.query.category)) { where.push('v.category = ?'); params.push(req.query.category); }
   if (['male', 'female'].includes(req.query.gender)) { where.push('v.gender = ?'); params.push(req.query.gender); }
   if (['uz', 'ru'].includes(req.query.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(req.query.language); }
   const rows = all(
@@ -72,12 +72,12 @@ router.get('/voices', (req, res) => {
  * Bot bir xil ovozni saqlamoqchi bo'lsa, javobdagi voice_id ni keyingi so'rovlarda ishlatadi.
  */
 function pickAutoVoice(body) {
-  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', 'u.is_blocked = 0'];
+  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', "v.category != 'legend'", 'u.is_blocked = 0'];
   const params = [];
   if (['male', 'female'].includes(body.gender)) { where.push('v.gender = ?'); params.push(body.gender); }
   if (['uz', 'ru'].includes(body.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(body.language); }
   if (['young', 'adult', 'senior'].includes(body.age_group)) { where.push('v.age_group = ?'); params.push(body.age_group); }
-  if (['regular', 'famous'].includes(body.category)) { where.push('v.category = ?'); params.push(body.category); }
+  if (['regular', 'famous', 'retro'].includes(body.category)) { where.push('v.category = ?'); params.push(body.category); }
   const row = get(
     `SELECT v.id FROM voices v JOIN users u ON u.id = v.owner_id WHERE ${where.join(' AND ')} ORDER BY RANDOM() LIMIT 1`,
     ...params,

@@ -17,20 +17,33 @@
         <span class="tag"><%= t('gender.' + v.gender) %></span>
         <span class="tag"><%= t('age.' + v.age_group) %></span>
         <span class="tag"><%= t('lang.' + v.language) %></span>
+        <% if (v.requested_category === 'legend') { %><span class="tag tag-legend">🏛️ <%= t('legend.badge') %></span><% } %>
+        <% if (v.requested_category === 'retro') { %><span class="tag tag-retro">📻 <%= t('retro.badge') %></span><% } %>
         <% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('admin.minor') %></span><% } %>
         <% if (v.ai_consent) { %><span class="tag tag-ai">✨ AI</span><% } %>
         <% if (v.requested_famous) { %><span class="badge-famous">★ <%= t('admin.requested_famous') %><%= v.profession ? ': ' + t('profession.' + v.profession) : '' %></span><% } %>
       </div>
     </header>
     <% if (v.description) { %><p class="desc"><%= v.description %></p><% } %>
+    <% if (v.requested_category === 'legend') { %>
+      <div class="note note-legend small">
+        <b><%= t('legend.f_name') %>:</b> <%= v.legend_name %><%= v.legend_years ? ' (' + v.legend_years + ')' : '' %>
+        · <b><%= t('legend.f_relation') %>:</b> <%= v.heir_relation %>
+        · <b><%= t('legend.f_rights') %>:</b> <%= v.archive_rights === 'licensed' ? t('legend.rights_licensed') : t('legend.rights_family') %>
+        <br><%= t('legend.admin_check') %>
+      </div>
+    <% } %>
     <div class="grid-2">
       <div><div class="small muted"><%= t('admin.consent_audio') %></div><audio controls preload="none" src="/admin/voices/<%= v.id %>/consent"></audio>
         <div class="muted small consent-quote">«<%= v.consent_text %>»</div></div>
       <div><div class="small muted"><%= t('admin.sample_audio') %></div><audio controls preload="none" src="/audio/<%= v.id %>"></audio></div>
     </div>
     <p>
-      <% if (v.doc_path) { %><a href="/admin/voices/<%= v.id %>/doc" target="_blank" class="btn btn-sm btn-ghost">📄 <%= v.is_minor ? t('admin.doc_parent') : t('admin.document') %></a><% } %>
-      <% if (v.doc2_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=2" target="_blank" class="btn btn-sm btn-ghost">📄 <%= t('admin.doc_birth') %></a><% } %>
+      <% var L = v.requested_category === 'legend'; %>
+      <% if (v.doc_path) { %><a href="/admin/voices/<%= v.id %>/doc" target="_blank" class="btn btn-sm btn-ghost">📄 <%= L ? t('legend.f_ddoc') : v.is_minor ? t('admin.doc_parent') : t('admin.document') %></a><% } %>
+      <% if (v.doc2_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=2" target="_blank" class="btn btn-sm btn-ghost">📄 <%= L ? t('legend.f_idoc') : t('admin.doc_birth') %></a><% } %>
+      <% if (v.doc3_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=3" target="_blank" class="btn btn-sm btn-ghost">📄 <%= t('legend.f_ndoc') %></a><% } %>
+      <% if (v.doc4_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=4" target="_blank" class="btn btn-sm btn-ghost">📄 <%= t('legend.f_rdoc') %></a><% } %>
       <% if (v.portfolio_url) { %><a href="<%= v.portfolio_url %>" target="_blank" rel="nofollow noopener" class="btn btn-sm btn-ghost"><%= t('voice.portfolio') %> ↗</a><% } %>
     </p>
     <% if (v.status === 'rejected' && v.reject_reason) { %><p class="muted"><%= t('dash.reason') %>: <%= v.reject_reason %></p><% } %>
@@ -40,7 +53,15 @@
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <label><%= t('admin.price') %><input type="number" name="price" min="0.01" step="0.01" value="<%= (v.price_cents / 100).toFixed(2) %>" required></label>
         <% if (v.ai_consent) { %><label>✨ <%= t('admin.ai_price') %><input type="number" name="ai_price" min="0.01" step="0.01" value="<%= (v.ai_price_cents / 100).toFixed(2) %>" required></label><% } %>
-        <% if (!v.is_minor) { %><label class="check"><input type="checkbox" name="famous" value="1" <%= (v.category === 'famous' || v.requested_famous) ? 'checked' : '' %>> <span><%= t('admin.as_famous') %></span></label><% } %>
+        <% if (v.requested_category === 'legend') { %>
+          <span class="badge-legend">🏛️ <%= t('legend.badge') %></span>
+        <% } else if (!v.is_minor) { %>
+          <label><%= t('admin.category') %>
+            <select name="category">
+              <% var curCat = v.status === 'approved' ? v.category : (v.requested_category || (v.requested_famous ? 'famous' : 'regular')); %>
+              <% ['regular', 'famous', 'retro'].forEach(function (c) { %><option value="<%= c %>" <%= curCat === c ? 'selected' : '' %>><%= t('admin.cat.' + c) %></option><% }) %>
+            </select></label>
+        <% } %>
         <button class="btn"><%= v.status === 'approved' ? t('common.save') : '✓ ' + t('admin.approve') %></button>
       </form>
       <form method="post" action="/admin/voices/<%= v.id %>/reject" class="form form-inline">

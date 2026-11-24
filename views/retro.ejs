@@ -1,0 +1,30 @@
+<%- include('partials/header') %>
+<section class="retro-hero">
+  <h1>📻 <%= t('retro.title') %></h1>
+  <p><%= t('retro.intro') %></p>
+</section>
+
+<section id="legend">
+  <div class="section-head">
+    <div>
+      <h2>🏛️ <%= t('legend.section_title') %></h2>
+      <p class="muted"><%= t('legend.section_text') %></p>
+    </div>
+  </div>
+  <% if (legends.length) { %>
+    <div class="grid-cards"><% legends.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
+  <% } else { %><p class="empty"><%= t('legend.empty') %> <a href="/voices/new"><%= t('legend.empty_cta') %></a></p><% } %>
+</section>
+
+<section id="style">
+  <div class="section-head">
+    <div>
+      <h2>📻 <%= t('retro.section_title') %></h2>
+      <p class="muted"><%= t('retro.section_text') %></p>
+    </div>
+  </div>
+  <% if (styles.length) { %>
+    <div class="grid-cards"><% styles.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
+  <% } else { %><p class="empty"><%= t('retro.empty') %> <a href="/voices/new"><%= t('home.cta_add') %></a></p><% } %>
+</section>
+<%- include('partials/footer') %>

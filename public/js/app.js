@@ -186,24 +186,53 @@
         voiceForm.doc.required = on;
       });
     });
-    // O'qiladigan rozilik matni: bola / AI bilan / oddiy
+    // O'qiladigan rozilik matni: afsonaviy / bola / AI bilan / oddiy
     var aiBox = document.getElementById('ai-consent'), ct = document.getElementById('consent-text');
-    var isChild = function () { return voiceForm.who && voiceForm.who.value === 'child'; };
+    var legendName = document.getElementById('legend-name');
+    var who = function () { return voiceForm.who ? voiceForm.who.value : 'self'; };
     var syncConsent = function () {
       if (!ct) return;
-      ct.textContent = isChild() ? ct.dataset.minor : (aiBox && aiBox.checked ? ct.dataset.ai : ct.dataset.plain);
+      var w = who();
+      if (w === 'legend') ct.textContent = ct.dataset.legend.replace('{person}', (legendName && legendName.value.trim()) || '…');
+      else if (w === 'child') ct.textContent = ct.dataset.minor;
+      else ct.textContent = aiBox && aiBox.checked ? ct.dataset.ai : ct.dataset.plain;
     };
     if (aiBox) aiBox.addEventListener('change', syncConsent);
+    if (legendName) legendName.addEventListener('input', syncConsent);
 
-    // "Kim uchun": o'zim yoki farzandim
+    var famousProf = voiceForm.querySelector('.famous-fields select[name=profession]');
+    var legendProf = voiceForm.querySelector('select.legend-prof');
+    var rdocField = voiceForm.querySelector('.rdoc-field');
+    var syncRights = function () {
+      var lic = who() === 'legend' && voiceForm.querySelector('input[name=archive_rights][value=licensed]').checked;
+      rdocField.hidden = !lic;
+      voiceForm.rdoc.required = lic;
+    };
+    voiceForm.querySelectorAll('input[name=archive_rights]').forEach(function (r) { r.addEventListener('change', syncRights); });
+
+    // Retro uslubi tanlansa — eslatma
+    var retroNote = voiceForm.querySelector('.retro-note');
+    voiceForm.querySelectorAll('input[name=kind]').forEach(function (r) {
+      r.addEventListener('change', function () { retroNote.hidden = voiceForm.kind.value !== 'retro'; });
+    });
+
+    // "Kimning ovozi": o'zim / farzandim / marhum yaqinim (merosxo'r)
     var syncWho = function () {
-      var child = isChild();
+      var w = who(), child = w === 'child', legend = w === 'legend';
       voiceForm.querySelectorAll('.child-fields, .child-only').forEach(function (el) { el.hidden = !child; });
-      voiceForm.querySelectorAll('.adult-only').forEach(function (el) { el.hidden = child; });
+      voiceForm.querySelectorAll('.legend-fields, .legend-only').forEach(function (el) { el.hidden = !legend; });
+      voiceForm.querySelectorAll('.adult-only').forEach(function (el) { el.hidden = child || legend; });
+      voiceForm.querySelectorAll('.adult-or-child').forEach(function (el) { el.hidden = legend; });
+      voiceForm.classList.toggle('is-legend', legend);
       voiceForm.pdoc.required = child;
       voiceForm.bdoc.required = child;
       voiceForm.child_age_ok.required = child;
-      if (child) {
+      ['legend_name', 'heir_relation', 'ddoc', 'idoc', 'ndoc', 'legend_ok'].forEach(function (n) { voiceForm[n].required = legend; });
+      voiceForm.querySelectorAll('input[name=archive_rights]').forEach(function (r) { r.required = legend; });
+      // Ikkita "kasb" ro'yxatidan faqat keraklisi yuboriladi
+      legendProf.disabled = !legend; legendProf.required = legend;
+      if (famousProf) famousProf.disabled = legend || child;
+      if (child || legend) {
         var reg = voiceForm.querySelector('input[name=kind][value=regular]');
         if (reg && !reg.checked) { reg.checked = true; reg.dispatchEvent(new Event('change')); }
       }
@@ -215,6 +244,7 @@
         o.hidden = !ok; o.disabled = !ok;
         if (!ok && o.selected) sel.value = '';
       });
+      syncRights();
       syncConsent();
     };
     voiceForm.querySelectorAll('input[name=who]').forEach(function (r) { r.addEventListener('change', syncWho); });

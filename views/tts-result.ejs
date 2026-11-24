@@ -2,7 +2,14 @@
 <a href="/voices/<%= job.voice_id %>#ai" class="back">← <%= job.voice_title %></a>
 <section class="card narrow tts-result">
   <h1 class="h2">✨ <%= t('tts.result_title') %></h1>
-  <% if (job.status === 'done') { %>
+  <% if (job.voice_category === 'legend') { %><p class="note note-legend small">🏛️ <%= t('legend.ai_label', { person: job.legend_name }) %></p><% } %>
+  <% if (job.status === 'review') { %>
+    <p class="note note-legend">⏳ <%= t('legend.wait_review') %></p>
+    <% if (job.canReview && job.user_id !== user.id) { %><audio controls src="/tts/<%= job.id %>/audio"></audio><% } %>
+  <% } else if (job.status === 'rejected') { %>
+    <p class="status status-rejected"><%= t('tts.status.rejected') %></p>
+    <% if (job.review_note) { %><p class="small"><b><%= t('order.resolution') %>:</b> <%= job.review_note %></p><% } %>
+  <% } else if (job.status === 'done') { %>
     <audio controls autoplay src="/tts/<%= job.id %>/audio"></audio>
     <div class="actions">
       <a class="btn" href="/tts/<%= job.id %>/audio?download=1">⬇ <%= t('order.download') %></a>

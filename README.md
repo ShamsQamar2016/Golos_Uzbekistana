@@ -30,6 +30,12 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
 - **Bolalar ovozi (7–17 yosh):** faqat ota-ona akkaunti orqali, ota-ona pasporti va tug'ilganlik guvohnomasi bilan;
   AI orqali nusxalanmaydi, bolaning va ota-onaning ismi ko'rsatilmaydi, buyurtmalarni ota-ona ko'rib qabul/rad etadi,
   buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi
+- **Retro (📻):** ikki qism
+  - *Retro uslubi* — bugungi diktorlar eski dublyaj/radio ohangida o'qiydi (oddiy jonli buyurtma va AI)
+  - *Afsonaviy ovozlar* (🏛️) — marhum diktor va dublyaj ustalarining ovozi, faqat qonuniy merosxo'r arizasi bilan:
+    o'lim haqida guvohnoma, meros huquqi guvohnomasi, notarial ruxsatnoma va arxiv yozuvlariga huquq majburiy;
+    faqat AI orqali va faqat saytda (API da yo'q); mijoz maqsadni yozadi; har bir audioni merosxo'r yoki admin
+    tasdiqlagach mijozga beriladi, rad etilsa pul qaytadi; daromadning 70% merosxo'rga
 - **Namunalar (🎬):** bitta video — bir nechta ovoz varianti (jonli diktor / AI / bola ovozi);
   tugma bilan ovoz almashadi, video shu joyidan davom etadi; har bir variant ovoz sahifasiga bog'langan.
   Videolarni faqat admin qo'shadi (MP4/WebM yoki YouTube), huquq manbasini yozish majburiy

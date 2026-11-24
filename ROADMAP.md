@@ -37,6 +37,9 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
       (TCLOUD VDS/VPS yoki boshqa mahalliy xosting)
 - [ ] Bolalar ovozi bo'limini yuristga ko'rsatish
 - [ ] Taniqli ovozlar bilan shartnoma namunasi
+- [ ] **Afsonaviy ovozlar:** merosxo'rlar bilan litsenziya shartnomasi namunasi (yurist bilan);
+      birinchi afsonaviy ovozni faqat shu shartnoma imzolangandan keyin e'lon qilish
+- [ ] Arxiv yozuvlari egalari (O'zbekfilm, MTRK va boshqalar) bilan hamkorlik imkoniyatini o'rganish
 
 ## 7. Kichik ishlar
 - [ ] GitHub repozitoriyasi nomini o'zgartirish (ixtiyoriy)

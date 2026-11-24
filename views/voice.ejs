@@ -1,13 +1,17 @@
 <%- include('partials/header') %>
-<a href="<%= voice.category === 'famous' ? '/famous' : '/voices' %>" class="back">← <%= t('common.back') %></a>
+<a href="<%= voice.category === 'famous' ? '/famous' : (voice.category === 'legend' || voice.category === 'retro') ? '/retro' : '/voices' %>" class="back">← <%= t('common.back') %></a>
 <div class="voice-page">
   <div class="voice-col">
-  <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %>">
+  <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %> <%= isLegend ? 'is-legend' : '' %> <%= voice.category === 'retro' ? 'is-retro' : '' %>">
     <div class="vc-head">
-      <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= voice.is_minor ? '👶' : voice.owner_name.trim().charAt(0).toUpperCase() %></span>
+      <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= isLegend ? '🏛️' : voice.is_minor ? '👶' : voice.owner_name.trim().charAt(0).toUpperCase() %></span>
       <div>
         <h1 class="h2"><%= voice.title %></h1>
-        <div class="muted"><% if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <b><%= voice.owner_name %></b><% } %></div>
+        <div class="muted"><% if (isLegend) { %><b><%= voice.legend_name %></b><%= voice.legend_years ? ' (' + voice.legend_years + ')' : '' %>
+          <% if (voice.profession) { %> · <%= t('profession.' + voice.profession) %><% } %>
+          <div class="badge-legend big">🏛️ <%= t('legend.badge') %> · <%= t('legend.heirs_ok') %></div>
+        <% } else if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <b><%= voice.owner_name %></b><% } %></div>
+        <% if (voice.category === 'retro') { %><div class="badge-retro big">📻 <%= t('retro.badge') %></div><% } %>
         <% if (voice.category === 'famous') { %>
           <div class="badge-famous big">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></div>
         <% } %>
@@ -25,6 +29,8 @@
       <span class="tag">▶ <%= voice.plays %> <%= t('voices.plays') %></span>
     </div>
     <% if (voice.is_minor) { %><div class="note note-child">👶 <%= t('voice.minor_note') %></div><% } %>
+    <% if (isLegend) { %><div class="note note-legend">🏛️ <%= t('legend.page_note') %></div><% } %>
+    <% if (voice.category === 'retro') { %><div class="note note-retro">📻 <%= t('retro.style_note') %></div><% } %>
     <% if (voice.description) { %><p class="desc"><%= voice.description %></p><% } %>
     <% if (voice.portfolio_url && voice.category === 'famous') { %>
       <p><a href="<%= voice.portfolio_url %>" rel="nofollow noopener" target="_blank"><%= t('voice.portfolio') %> ↗</a></p>
@@ -38,32 +44,46 @@
       <span class="price"><b><%= money(voice.ai_price_cents) %></b> / 1000 <%= t('tts.chars') %></span>
     </div>
     <p class="muted small"><%= t('tts.box_text') %></p>
-    <div class="voice-id">
+    <% if (!isLegend) { %><div class="voice-id">
       <span class="muted small">Voice ID:</span>
       <code id="voice-id-<%= voice.id %>"><%= voice.id %></code>
       <button type="button" class="btn btn-sm btn-ghost" data-copy="#voice-id-<%= voice.id %>">📋 <%= t('keys.copy') %></button>
       <span class="muted small"><%= t('voice.id_hint') %></span>
-    </div>
+    </div><% } %>
     <% if (!user) { %>
       <a class="btn" href="/login?next=/voices/<%= voice.id %>%23ai"><%= t('tts.login') %></a>
     <% } else { %>
       <form method="post" action="/voices/<%= voice.id %>/tts" class="form" id="tts-form"
             data-price="<%= voice.ai_price_cents %>" data-min="<%= aiMinCents %>">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (isLegend) { %>
+          <p class="note note-legend small">🏛️ <%= t('legend.tts_note') %></p>
+          <label><%= t('voice.purpose') %><input type="text" name="purpose" maxlength="300" required placeholder="<%= t('legend.purpose_ph') %>"></label>
+        <% } %>
         <textarea name="text" rows="6" maxlength="<%= aiMaxChars %>" required placeholder="<%= t('tts.placeholder') %>"></textarea>
         <div class="tts-meta">
           <span class="muted small"><span id="tts-count">0</span> / <%= aiMaxChars %> <%= t('tts.chars') %></span>
           <span><%= t('voice.total') %>: <b id="tts-total"><%= money(aiMinCents) %></b>
             <span class="muted small">· <%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></span></span>
         </div>
+        <% if (isLegend) { %>
+          <label class="check minor-ok"><input type="checkbox" name="legend_ok" value="1" required> <span><%= t('legend.tts_confirm') %></span></label>
+        <% } %>
         <button class="btn btn-block" data-busy="<%= t('tts.busy') %>">🔊 <%= t('tts.generate') %></button>
       </form>
     <% } %>
-    <p class="muted small api-hint">🤖 <%= t('tts.api_hint') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p>
+    <% if (!isLegend) { %><p class="muted small api-hint">🤖 <%= t('tts.api_hint') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p><% } %>
   </section>
   <% } %>
   </div>
 
+  <% if (isLegend) { %>
+  <aside class="card order-box">
+    <h2 class="h3">🏛️ <%= t('legend.badge') %></h2>
+    <p class="muted small"><%= t('legend.order_box') %></p>
+    <% if (aiOn) { %><a class="btn btn-block" href="#ai">✨ <%= t('tts.box_title') %></a><% } %>
+  </aside>
+  <% } else { %>
   <aside class="card order-box">
     <div class="price-big"><b><%= money(voice.price_cents) %></b> <%= t('voices.per_hour') %></div>
     <h2 class="h3">🎙️ <%= t('voice.order_title') %></h2>
@@ -94,5 +114,6 @@
       </form>
     <% } %>
   </aside>
+  <% } %>
 </div>
 <%- include('partials/footer') %>

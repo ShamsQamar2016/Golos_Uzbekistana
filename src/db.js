@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS voices (
   gender TEXT NOT NULL,                       -- male | female
   age_group TEXT NOT NULL,                    -- young | adult | senior
   language TEXT NOT NULL,                     -- uz | ru | uz_ru
-  category TEXT NOT NULL DEFAULT 'regular',   -- regular | famous
+  category TEXT NOT NULL DEFAULT 'regular',   -- regular | famous | retro (retro uslubi) | legend (afsonaviy, merosxo'r orqali)
   requested_famous INTEGER NOT NULL DEFAULT 0,
   profession TEXT,                            -- announcer | radio | commentator | dubbing | other
   portfolio_url TEXT,
@@ -174,6 +174,18 @@ addColumn('voices', 'provider', 'TEXT');
 addColumn('voices', 'provider_voice_id', 'TEXT');
 addColumn('voices', 'is_minor', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('voices', 'doc2_path', 'TEXT');
+// Retro bo'limi
+addColumn('voices', 'requested_category', 'TEXT');   // egasi so'ragan tur: regular | famous | retro | legend
+addColumn('voices', 'legend_name', 'TEXT');          // afsonaviy: marhumning ismi (saytda ko'rinadi)
+addColumn('voices', 'legend_years', 'TEXT');         // masalan: 1935–2004
+addColumn('voices', 'heir_relation', 'TEXT');        // merosxo'rning qarindoshligi (faqat admin)
+addColumn('voices', 'archive_rights', 'TEXT');       // family (oila mulki) | licensed (yozuv egasining ruxsati)
+addColumn('voices', 'doc3_path', 'TEXT');            // notarial ruxsatnoma
+addColumn('voices', 'doc4_path', 'TEXT');            // arxiv yozuvlariga huquq hujjati
+// AI ishlari: afsonaviy ovozlar uchun tekshiruv
+addColumn('tts_jobs', 'purpose', 'TEXT');
+addColumn('tts_jobs', 'review_note', 'TEXT');
+addColumn('tts_jobs', 'reviewed_at', 'TEXT');
 
 // Buyurtmalar: escrow tartibi. Eski tartibda 'delivered' buyurtmalar puli egasiga allaqachon o'tgan,
 // shuning uchun ularni 'completed' qilamiz (ikki marta to'lanmasligi uchun).

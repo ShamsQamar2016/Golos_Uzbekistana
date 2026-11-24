@@ -24,6 +24,7 @@ router.get('/', (req, res) => {
         + get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsJobs: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsFailed: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'failed'").n,
+      ttsReview: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'review'").n,
       provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
@@ -52,8 +53,12 @@ router.get('/voices', (req, res) => {
 router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
   const price = dollarsToCents(req.body.price);
   const aiPrice = req.body.ai_price === undefined ? null : dollarsToCents(req.body.ai_price);
-  const isMinor = (get('SELECT is_minor FROM voices WHERE id = ?', Number(req.params.id)) || {}).is_minor;
-  const famous = req.body.famous && !isMinor ? 'famous' : 'regular';
+  const cur = get('SELECT is_minor, requested_category FROM voices WHERE id = ?', Number(req.params.id)) || {};
+  // Tur: afsonaviy — faqat merosxo'r arizasi; bola ovozi — faqat oddiy; qolganlari admin tanlaydi
+  let famous;
+  if (cur.requested_category === 'legend') famous = 'legend';
+  else if (cur.is_minor) famous = 'regular';
+  else famous = ['regular', 'famous', 'retro'].includes(req.body.category) ? req.body.category : (req.body.famous ? 'famous' : 'regular');
   if (Number.isFinite(price) && price > 0 && (aiPrice === null || (Number.isFinite(aiPrice) && aiPrice > 0))) {
     run(
       `UPDATE voices SET status = 'approved', category = ?, price_cents = ?, ai_price_cents = COALESCE(?, ai_price_cents),
@@ -84,11 +89,25 @@ router.get('/voices/:id/consent', (req, res, next) => {
 });
 
 router.get('/voices/:id/doc', (req, res, next) => {
-  const v = get('SELECT doc_path, doc2_path FROM voices WHERE id = ?', Number(req.params.id));
-  const p = v && (req.query.n === '2' ? v.doc2_path : v.doc_path);
+  const v = get('SELECT doc_path, doc2_path, doc3_path, doc4_path FROM voices WHERE id = ?', Number(req.params.id));
+  const n = String(req.query.n || '1');
+  const p = v && ({ 1: v.doc_path, 2: v.doc2_path, 3: v.doc3_path, 4: v.doc4_path })[n];
   if (!p) return next();
   res.set('Content-Disposition', 'inline');
   res.sendFile(absPath(p));
+});
+
+/* ---------- Afsonaviy ovozlar: AI natijalarini tekshirish ---------- */
+
+router.get('/ai-review', (req, res) => {
+  res.render('admin/ai-review', {
+    title: res.locals.t('legend.review_title'),
+    jobs: all(
+      `SELECT j.*, v.title AS voice_title, v.legend_name, u.name AS buyer_name FROM tts_jobs j
+       JOIN voices v ON v.id = j.voice_id JOIN users u ON u.id = j.user_id
+       WHERE j.status = 'review' ORDER BY j.id`,
+    ),
+  });
 });
 
 /* ---------- Foydalanuvchilar ---------- */

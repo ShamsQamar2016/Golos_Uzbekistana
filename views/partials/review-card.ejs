@@ -1,0 +1,20 @@
+<article class="card mod-card is-legend">
+  <header class="mod-head">
+    <div>
+      <b>AI #<%= j.id %> · <%= j.legend_name || j.voice_title %></b>
+      <div class="muted small"><% if (typeof j.buyer_name !== 'undefined') { %><%= t('order.buyer') %>: <%= j.buyer_name %> · <% } %><%= dt(j.created_at) %> · <%= money(j.price_cents) %></div>
+    </div>
+  </header>
+  <p><b><%= t('voice.purpose') %>:</b> <%= j.purpose || '—' %></p>
+  <div class="script"><b><%= t('order.script') %>:</b><pre><%= j.text %></pre></div>
+  <audio controls preload="none" src="/tts/<%= j.id %>/audio"></audio>
+  <div class="review-actions">
+    <form method="post" action="/tts/<%= j.id %>/review" class="form form-inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="back" value="<%= back %>">
+      <label class="grow"><%= t('legend.review_note') %><input type="text" name="note" maxlength="500"></label>
+      <button class="btn" name="action" value="approve">✓ <%= t('admin.approve') %></button>
+      <button class="btn btn-danger" name="action" value="reject">✕ <%= t('admin.reject') %></button>
+    </form>
+  </div>
+</article>

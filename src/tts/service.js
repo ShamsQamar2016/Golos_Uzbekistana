@@ -39,9 +39,13 @@ function normalizeText(text) {
  *  2) AI xizmatini chaqiradi
  *  3) muvaffaqiyatli bo'lsa egasiga ulush o'tadi, xato bo'lsa pul to'liq qaytadi
  */
-async function generate({ userId, voiceId, text, source, apiKeyId = null }) {
+async function generate({ userId, voiceId, text, source, apiKeyId = null, purpose = null }) {
   const voice = aiVoice(voiceId);
   if (!voice) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
+  // Afsonaviy ovozlar: faqat saytda, maqsad ko'rsatilgan holda, har bir natija tekshiruvdan o'tadi
+  const legend = voice.category === 'legend';
+  if (legend && source !== 'web') throw new TtsError('VOICE_NOT_AVAILABLE', 404);
+  if (legend && !String(purpose || '').trim()) throw new TtsError('PURPOSE_REQUIRED');
   const clean = normalizeText(text);
   if (!clean) throw new TtsError('TEXT_REQUIRED');
   if (clean.length > config.AI_MAX_CHARS) throw new TtsError('TEXT_TOO_LONG');
@@ -54,10 +58,10 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null }) {
   const jobId = tx(() => {
     const r = run(
       `INSERT INTO tts_jobs (user_id, voice_id, owner_id, api_key_id, source, text, chars, price_cents,
-        owner_share_cents, platform_cents, provider)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        owner_share_cents, platform_cents, provider, purpose)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       userId, voice.id, voice.owner_id, apiKeyId, source, clean, clean.length, price,
-      ownerShare, price - ownerShare, provider.name,
+      ownerShare, price - ownerShare, provider.name, purpose ? String(purpose).trim().slice(0, 300) : null,
     );
     const id = Number(r.lastInsertRowid);
     if (price > 0) {
@@ -81,8 +85,13 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null }) {
     const file = crypto.randomBytes(16).toString('hex') + out.ext;
     fs.writeFileSync(path.join(TTS_DIR, file), out.buffer);
     tx(() => {
-      run("UPDATE tts_jobs SET status = 'done', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
-      if (ownerShare > 0) changeBalance(voice.owner_id, ownerShare, 'tts_earning', `AI #${jobId}`);
+      if (legend) {
+        // Pul ushlab turiladi: merosxo'r yoki admin tasdiqlagach egasiga o'tadi
+        run("UPDATE tts_jobs SET status = 'review', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
+      } else {
+        run("UPDATE tts_jobs SET status = 'done', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
+        if (ownerShare > 0) changeBalance(voice.owner_id, ownerShare, 'tts_earning', `AI #${jobId}`);
+      }
     });
   } catch (err) {
     console.error(`TTS job #${jobId} failed:`, err.message);
@@ -95,4 +104,27 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null }) {
   return get('SELECT * FROM tts_jobs WHERE id = ?', jobId);
 }
 
-module.exports = { generate, priceFor, aiVoice, TtsError };
+/** Afsonaviy ovoz natijasini tasdiqlash: mijozga ochiladi, merosxo'rga ulush o'tadi. */
+function approveReview(jobId, note) {
+  tx(() => {
+    const j = get("SELECT * FROM tts_jobs WHERE id = ? AND status = 'review'", Number(jobId));
+    if (!j) throw new TtsError('BAD_STATE');
+    run("UPDATE tts_jobs SET status = 'done', review_note = ?, reviewed_at = datetime('now') WHERE id = ?", note || null, j.id);
+    if (j.owner_share_cents > 0) changeBalance(j.owner_id, j.owner_share_cents, 'tts_earning', `AI #${j.id}`);
+  });
+}
+
+/** Rad etish: mijozga pul to'liq qaytadi, audio o'chiriladi. */
+function rejectReview(jobId, note) {
+  let file = null;
+  tx(() => {
+    const j = get("SELECT * FROM tts_jobs WHERE id = ? AND status = 'review'", Number(jobId));
+    if (!j) throw new TtsError('BAD_STATE');
+    file = j.result_path;
+    run("UPDATE tts_jobs SET status = 'rejected', result_path = NULL, review_note = ?, reviewed_at = datetime('now') WHERE id = ?", note || null, j.id);
+    if (j.price_cents > 0) changeBalance(j.user_id, j.price_cents, 'tts_refund', `AI #${j.id}`);
+  });
+  if (file) fs.rm(path.join(config.UPLOAD_DIR, file), { force: true }, () => {});
+}
+
+module.exports = { generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };

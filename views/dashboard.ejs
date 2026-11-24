@@ -32,8 +32,9 @@
     <tbody>
     <% voices.forEach(function (v) { %>
       <tr>
-        <td><a href="/voices/<%= v.id %>"><%= v.title %></a><% if (v.category === 'famous') { %> <span class="badge-famous">★</span><% } %></td>
-        <td><%= money(v.price_cents) %><%= t('voices.per_hour') %></td>
+        <td><a href="/voices/<%= v.id %>"><%= v.title %></a><% if (v.category === 'famous') { %> <span class="badge-famous">★</span><% } %>
+          <% if ((v.requested_category || v.category) === 'legend') { %> <span class="badge-legend">🏛️</span><% } %><% if (v.category === 'retro') { %> <span class="badge-retro">📻</span><% } %></td>
+        <td><%= v.category === 'legend' || v.requested_category === 'legend' ? '—' : money(v.price_cents) + t('voices.per_hour') %></td>
         <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>
           <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
         <td><%= v.plays %></td>
@@ -59,6 +60,14 @@
 
 <% if (aiEarnings.n) { %>
 <p class="note">✨ <%= t('dash.ai_earned', { n: aiEarnings.n, sum: money(aiEarnings.cents) }) %></p>
+<% } %>
+
+<% if (reviewJobs.length) { %>
+<section>
+  <h2>🏛️ <%= t('legend.review_title') %> (<%= reviewJobs.length %>)</h2>
+  <p class="note note-legend"><%= t('legend.review_hint_heir') %></p>
+  <% reviewJobs.forEach(function (j) { %><%- include('partials/review-card', { j: j, back: 'dash' }) %><% }) %>
+</section>
 <% } %>
 
 <section>
@@ -183,7 +192,7 @@
         <td class="small"><%= j.text.length > 70 ? j.text.slice(0, 70) + '…' : j.text %></td>
         <td class="num"><%= money(j.price_cents) %></td>
         <td><span class="status status-<%= j.status %>"><%= t('tts.status.' + j.status) %></span></td>
-        <td><% if (j.status === 'done') { %><a href="/tts/<%= j.id %>" class="btn btn-sm btn-ghost">▶</a><% } %></td>
+        <td><% if (j.status === 'done' || j.status === 'review' || j.status === 'rejected') { %><a href="/tts/<%= j.id %>" class="btn btn-sm btn-ghost">▶</a><% } %></td>
       </tr>
     <% }) %>
     </tbody>

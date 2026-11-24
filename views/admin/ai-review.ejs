@@ -1,0 +1,9 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🏛️ <%= t('legend.review_title') %></h1>
+<p class="note note-legend"><%= t('legend.review_hint') %></p>
+<% if (!jobs.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+<% jobs.forEach(function (j) { %>
+  <%- include('../partials/review-card', { j: j, back: 'admin' }) %>
+<% }) %>
+<%- include('../partials/footer') %>

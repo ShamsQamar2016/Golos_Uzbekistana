@@ -19,7 +19,8 @@ const AUDIO_EXT = {
   'audio/flac': '.flac', 'audio/x-flac': '.flac',
 };
 // doc: taniqli ovoz hujjati; pdoc: ota/ona pasporti; bdoc: bolaning tug'ilganlik guvohnomasi
-const DOC_FIELDS = ['doc', 'pdoc', 'bdoc'];
+// ddoc: o'lim haqida guvohnoma; idoc: meros huquqi guvohnomasi; ndoc: notarial ruxsatnoma; rdoc: arxiv yozuvlari huquqi
+const DOC_FIELDS = ['doc', 'pdoc', 'bdoc', 'ddoc', 'idoc', 'ndoc', 'rdoc'];
 const DOC_EXT = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' };
 
 function baseMime(m) {
@@ -48,7 +49,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: config.MAX_AUDIO_MB * 1024 * 1024, files: 6, fields: 30 },
+  limits: { fileSize: config.MAX_AUDIO_MB * 1024 * 1024, files: 9, fields: 40 },
   fileFilter(req, file, cb) {
     const ok = DOC_FIELDS.includes(file.fieldname) ? isDoc(file) : isAudio(file);
     if (!ok) {
