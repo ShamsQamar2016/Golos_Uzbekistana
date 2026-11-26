@@ -273,3 +273,5 @@ router.get('/rules', (req, res) => {
 router.tryVoices = tryVoices;
 router.listVoices = listVoices;
 module.exports = router;
+module.exports.listVoices = listVoices;
+module.exports.loadVisibleVoice = loadVisibleVoice;

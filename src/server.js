@@ -27,6 +27,8 @@ app.get('/healthz', (req, res) => res.type('text').send('ok'));
 app.use('/static', express.static(path.join(config.ROOT, 'public'), { maxAge: '1d' }));
 // Ochiq API (bot va agentlar uchun) — cookie va CSRF ishlatmaydi, API kalit bilan ishlaydi
 app.use('/api/v1', require('./routes/api'));
+// Mobil ilova API (token bilan, cookie va CSRF ishlatmaydi)
+app.use('/api/m/v1', require('./routes/mobile'));
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(cookieParser());

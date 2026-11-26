@@ -46,6 +46,13 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 - [ ] Har paketdan bitta video yaratib, «Namuna qilish»
 - [ ] fal.ai hisobidagi haqiqiy xarajatni 10 ta videodan keyin ko'rib, narxlarni moslash
 
+## 5c. Mobil ilova (Expo / React Native)
+- [x] Mobil API (`/api/m/v1`): kirish, ovozlar, AI ovoz, buyurtmalar, video, kabinet, yordamchi
+- [ ] Expo ilova: kirish, katalog, ovoz sahifasi va pleer, AI ovoz
+- [ ] Video yaratish ekranlari, buyurtmalar, kabinet, chat
+- [ ] Push-xabarnomalar ("Video tayyor", "Yangi buyurtma")
+- [ ] Google Play ($25) va App Store ($99/yil) — to'lov qoidalarini aniqlash
+
 ## 6. Huquqiy masalalar (rasmiy ishga tushirishdan oldin)
 - [ ] Yurist bilan: foydalanish shartlari, ovoz litsenziyasi, nizolar tartibi
 - [ ] Shaxsiy ma'lumotlar qonuni: ma'lumotlarni O'zbekistondagi serverda saqlash talabi

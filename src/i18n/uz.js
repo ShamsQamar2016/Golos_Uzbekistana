@@ -850,4 +850,5 @@ module.exports = {
   "video.rate_hint": "Video uchun qisqa yozuv narxi (100 so'z). Bo'sh qoldirsangiz — standart narx.",
   "video.err_rate": "Narx $0.50 dan $50 gacha bo'lishi kerak.",
   "video.status.waiting_voice": "Diktor yozmoqda",
+  "m.err_auth": "Avval ilovaga kiring.",
 };

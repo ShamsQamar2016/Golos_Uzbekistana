@@ -1,0 +1,613 @@
+/**
+ * Mobil ilova uchun JSON API: /api/m/v1/...
+ *
+ * Kirish: POST /auth/login yoki /auth/register -> { token }.
+ * Keyingi so'rovlarda sarlavha: Authorization: Bearer <token>
+ * Cookie ishlatilmaydi, shuning uchun CSRF tekshiruvi kerak emas.
+ * Til: "Accept-Language" (uz | uz-cyrl | ru) — xato matnlari shu tilda qaytadi.
+ * Xato javobi: { error: "KOD", message: "tushunarli matn" }
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const multer = require('multer');
+const { get, all, run, tx, changeBalance } = require('../db');
+const auth = require('../auth');
+const config = require('../config');
+const orders = require('../orders');
+const tts = require('../tts/service');
+const video = require('../video/service');
+const ai = require('../video/ai');
+const up = require('../uploads');
+const i18n = require('../i18n');
+const { listVoices, loadVisibleVoice } = require('./public');
+
+const router = express.Router();
+router.use(express.json({ limit: '200kb' }));
+
+const usd = (cents) => Math.round(cents) / 100;
+
+/* ---------- Til va xatolar ---------- */
+
+const LOCALES = ['uz', 'uz-cyrl', 'ru'];
+router.use((req, res, next) => {
+  const want = String(req.get('accept-language') || '').toLowerCase().split(',')[0].trim();
+  req.locale = LOCALES.includes(want) ? want : want.startsWith('ru') ? 'ru' : 'uz';
+  req.t = i18n.translatorFor ? i18n.translatorFor(req.locale) : res.locals.t;
+  next();
+});
+
+function fail(res, status, code, msgKey, vars) {
+  const t = res.req.t || ((k) => k);
+  return res.status(status).json({ error: code, message: msgKey ? t(msgKey, vars) : code });
+}
+
+/* ---------- Sessiya (token) ---------- */
+
+function newSession(userId) {
+  const t = crypto.randomBytes(32).toString('hex');
+  const expires = new Date(Date.now() + config.SESSION_DAYS * 864e5);
+  run('INSERT INTO sessions (token, user_id, csrf, expires_at) VALUES (?, ?, ?, ?)',
+    t, userId, crypto.randomBytes(16).toString('hex'), expires.toISOString());
+  return t;
+}
+
+function tokenOf(req) {
+  const h = String(req.get('authorization') || '');
+  return h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+}
+
+// Har bir so'rovda foydalanuvchini aniqlaymiz (bo'lmasa — mehmon)
+router.use((req, res, next) => {
+  req.user = null;
+  const t = tokenOf(req);
+  if (t) {
+    const s = get(
+      `SELECT s.expires_at, u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`, t,
+    );
+    if (s && new Date(s.expires_at) > new Date() && !s.is_blocked) {
+      delete s.expires_at;
+      delete s.password_hash;
+      req.user = s;
+    }
+  }
+  next();
+});
+
+function needUser(req, res, next) {
+  if (!req.user) return fail(res, 401, 'AUTH_REQUIRED', 'm.err_auth');
+  next();
+}
+
+function userJson(u) {
+  return {
+    id: u.id, name: u.name, email: u.email, phone: u.phone || null,
+    role: u.role, balance_cents: u.balance_cents, balance_usd: usd(u.balance_cents),
+  };
+}
+
+/* ---------- Kirish / ro'yxatdan o'tish ---------- */
+
+router.post('/auth/register', (req, res) => {
+  const b = req.body || {};
+  const name = String(b.name || '').trim().slice(0, 100);
+  const email = String(b.email || '').trim().toLowerCase().slice(0, 200);
+  const phone = String(b.phone || '').trim().slice(0, 30);
+  const password = String(b.password || '');
+  let err = null;
+  if (!name || !email || !password) err = 'auth.err_required';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) err = 'auth.err_email';
+  else if (password.length < 8) err = 'auth.err_password_short';
+  else if (!b.agree) err = 'auth.err_agree';
+  else if (get('SELECT id FROM users WHERE email = ?', email)) err = 'auth.err_exists';
+  if (err) return fail(res, 400, 'BAD_INPUT', err);
+  const r = run('INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)',
+    name, email, phone || null, auth.hashPassword(password));
+  const user = get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid));
+  res.status(201).json({ token: newSession(user.id), user: userJson(user) });
+});
+
+router.post('/auth/login', (req, res) => {
+  const email = String((req.body || {}).email || '').trim().toLowerCase();
+  const password = String((req.body || {}).password || '');
+  const user = get('SELECT * FROM users WHERE email = ?', email);
+  if (!user || user.is_blocked || !auth.checkPassword(password, user.password_hash)) {
+    return fail(res, 401, 'INVALID_LOGIN', 'auth.err_invalid');
+  }
+  res.json({ token: newSession(user.id), user: userJson(user) });
+});
+
+router.post('/auth/logout', (req, res) => {
+  const t = tokenOf(req);
+  if (t) run('DELETE FROM sessions WHERE token = ?', t);
+  res.json({ ok: true });
+});
+
+router.get('/me', needUser, (req, res) => res.json({ user: userJson(req.user) }));
+
+/* ---------- Umumiy sozlamalar (ilova birinchi ochilganda) ---------- */
+
+router.get('/config', (req, res) => {
+  res.json({
+    site: config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`,
+    telegram_bot: config.TELEGRAM_BOT_USERNAME,
+    owner_share_percent: config.OWNER_SHARE_PERCENT,
+    delivery_days: config.DELIVERY_DAYS,
+    review_days: config.REVIEW_DAYS,
+    max_revisions: config.MAX_REVISIONS,
+    max_order_hours: config.MAX_ORDER_HOURS,
+    ai_max_chars: config.AI_MAX_CHARS,
+    ai_min_charge_cents: config.AI_MIN_CHARGE_CENTS,
+    min_payout_cents: config.MIN_PAYOUT_CENTS,
+    legend_enabled: config.LEGEND_ENABLED,
+    video: {
+      prices: video.priceTable(),
+      durations: video.DURATIONS,
+      tiers: video.TIERS,
+      aspects: video.ASPECTS,
+      languages: video.LANGS,
+      max_regen: config.VIDEO_MAX_REGEN,
+      demo: { script: !ai.hasClaude(), media: !ai.hasFal() },
+    },
+  });
+});
+
+/* ---------- Ovozlar ---------- */
+
+function voiceJson(req, v) {
+  return {
+    id: v.id,
+    title: v.title,
+    description: v.description,
+    gender: v.gender,
+    age_group: v.age_group,
+    language: v.language,
+    category: v.category,
+    profession: v.profession,
+    // Bola va afsonaviy ovozlarda egasining ismi ko'rsatilmaydi
+    owner_name: v.is_minor || v.category === 'legend' ? null : v.owner_name,
+    legend_name: v.legend_name || null,
+    legend_years: v.legend_years || null,
+    is_minor: Boolean(v.is_minor),
+    price_per_hour_cents: v.price_cents,
+    ai_on: Boolean(v.ai_on),
+    ai_price_per_1000_cents: v.ai_price_cents,
+    video_rate_per_100_words_cents: video.liveRate(v),
+    plays: v.plays,
+    sample_url: `/api/m/v1/voices/${v.id}/sample`,
+  };
+}
+
+router.get('/voices', (req, res) => {
+  const q = req.query;
+  const category = ['regular', 'famous', 'retro', 'legend'].includes(q.category) ? q.category : null;
+  const rows = listVoices({
+    category, gender: q.gender, age: q.age, language: q.language,
+    q: String(q.q || '').trim(), limit: Math.min(Number(q.limit) || 60, 200),
+  });
+  res.json({ voices: rows.map((v) => voiceJson(req, v)) });
+});
+
+router.get('/voices/:id', (req, res) => {
+  const r = loadVisibleVoice(req);
+  if (!r) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  const v = { ...r.v, ai_on: r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor };
+  res.json({
+    voice: voiceJson(req, v),
+    is_owner: r.isOwner,
+    can_order: r.isPublic && !r.isOwner && r.v.category !== 'legend',
+    ai_available: r.isPublic && v.ai_on && r.v.category !== 'legend',
+  });
+});
+
+router.get('/voices/:id/sample', (req, res) => {
+  const r = loadVisibleVoice(req);
+  if (!r) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  run("UPDATE voices SET plays = plays + 1 WHERE id = ? AND status = 'approved'", r.v.id);
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.sendFile(up.absPath(r.v.sample_path));
+});
+
+/* ---------- AI ovozlashtirish ---------- */
+
+const TTS_ERR = {
+  VOICE_NOT_AVAILABLE: 'tts.err_voice', TEXT_REQUIRED: 'tts.err_text', TEXT_TOO_LONG: 'tts.err_long',
+  INSUFFICIENT_FUNDS: 'flash.insufficient', PROVIDER_FAILED: 'tts.err_provider', PURPOSE_REQUIRED: 'tts.err_purpose',
+};
+
+function ttsJson(j) {
+  return {
+    id: j.id, status: j.status, voice_id: j.voice_id, voice_title: j.voice_title, text: j.text,
+    chars: j.chars, price_cents: j.price_cents, created_at: j.created_at,
+    audio_url: j.status === 'done' ? `/api/m/v1/tts/${j.id}/audio` : null,
+  };
+}
+
+router.post('/voices/:id/tts', needUser, async (req, res, next) => {
+  const v = get('SELECT category FROM voices WHERE id = ?', Number(req.params.id));
+  // Afsonaviy ovozlar faqat saytda (maqsad va tekshiruv bilan)
+  if (!v || v.category === 'legend') return fail(res, 404, 'VOICE_NOT_AVAILABLE', 'tts.err_voice');
+  try {
+    const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: (req.body || {}).text, source: 'web' });
+    const row = get('SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id WHERE j.id = ?', job.id);
+    res.status(201).json({ job: ttsJson(row) });
+  } catch (err) {
+    if (!(err instanceof tts.TtsError)) return next(err);
+    fail(res, err.status, err.code, TTS_ERR[err.code] || 'error.server');
+  }
+});
+
+router.get('/tts', needUser, (req, res) => {
+  const rows = all(
+    `SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id
+     WHERE j.user_id = ? ORDER BY j.id DESC LIMIT 50`, req.user.id,
+  );
+  res.json({ jobs: rows.map(ttsJson) });
+});
+
+router.get('/tts/:id/audio', needUser, (req, res) => {
+  const j = get('SELECT * FROM tts_jobs WHERE id = ?', Number(req.params.id));
+  if (!j || j.user_id !== req.user.id || j.status !== 'done' || !j.result_path) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.sendFile(up.absPath(j.result_path));
+});
+
+/* ---------- Jonli buyurtmalar (escrow) ---------- */
+
+const ORDER_ERR = {
+  NOT_FOUND: 'error.not_found', OWN_VOICE: 'flash.order_error', BAD_INPUT: 'auth.err_required',
+  MINOR_CONFIRM: 'voice.err_minor_confirm', INSUFFICIENT_FUNDS: 'flash.insufficient',
+  BAD_STATE: 'flash.order_error', NO_REVISIONS: 'order.no_revisions',
+};
+function orderFail(res, err) {
+  if (!(err instanceof orders.OrderError)) throw err;
+  return fail(res, err.code === 'NOT_FOUND' ? 404 : err.code === 'INSUFFICIENT_FUNDS' ? 402 : 400, err.code, ORDER_ERR[err.code] || 'flash.order_error');
+}
+
+function orderJson(o, me) {
+  const isBuyer = o.buyer_id === me.id;
+  return {
+    id: o.id, role: isBuyer ? 'buyer' : 'owner', status: o.status,
+    voice_id: o.voice_id, voice_title: o.voice_title, is_minor: Boolean(o.is_minor),
+    buyer_name: isBuyer ? undefined : o.buyer_name,
+    hours: o.hours, video_id: o.video_id || null,
+    price_cents: o.price_cents, owner_share_cents: isBuyer ? undefined : o.owner_share_cents,
+    purpose: o.purpose, script: o.script, owner_note: o.owner_note, revision_note: o.revision_note,
+    revisions_used: o.revisions_used, max_revisions: config.MAX_REVISIONS,
+    dispute_reason: o.dispute_reason, resolution_note: o.resolution_note, refund_cents: o.refund_cents,
+    due_at: o.due_at, delivered_at: o.delivered_at, review_until: o.review_until, created_at: o.created_at,
+    overdue: orders.isOverdue(o),
+    // Mijoz qabul qilguncha faqat tinglaydi; yuklab olish — qabul qilingandan keyin
+    result_url: o.result_path && (!isBuyer || ['delivered', 'disputed', 'completed'].includes(o.status))
+      ? `/api/m/v1/orders/${o.id}/result` : null,
+    can: {
+      accept: isBuyer && o.status === 'delivered',
+      revision: isBuyer && o.status === 'delivered' && o.revisions_used < config.MAX_REVISIONS,
+      dispute: isBuyer && o.status === 'delivered',
+      cancel: o.status === 'pending' && (!isBuyer || orders.isOverdue(o)),
+      deliver: !isBuyer && o.status === 'pending',
+    },
+  };
+}
+
+router.post('/voices/:id/order', needUser, (req, res) => {
+  const b = req.body || {};
+  try {
+    const id = orders.create({
+      buyerId: req.user.id, voiceId: req.params.id, hours: b.hours, purpose: b.purpose, script: b.script, minorOk: Boolean(b.minor_ok),
+    });
+    res.status(201).json({ order_id: id });
+  } catch (err) {
+    orderFail(res, err);
+  }
+});
+
+router.get('/orders', needUser, (req, res) => {
+  orders.autoAccept();
+  const uid = req.user.id;
+  const mine = all(
+    `SELECT o.*, v.title AS voice_title, v.is_minor FROM orders o JOIN voices v ON v.id = o.voice_id
+     WHERE o.buyer_id = ? ORDER BY o.status = 'delivered' DESC, o.id DESC LIMIT 100`, uid,
+  );
+  const incoming = all(
+    `SELECT o.*, v.title AS voice_title, v.is_minor, u.name AS buyer_name FROM orders o
+     JOIN voices v ON v.id = o.voice_id JOIN users u ON u.id = o.buyer_id
+     WHERE o.owner_id = ? ORDER BY o.status IN ('pending', 'disputed') DESC, o.id DESC LIMIT 100`, uid,
+  );
+  res.json({ mine: mine.map((o) => orderJson(o, req.user)), incoming: incoming.map((o) => orderJson(o, req.user)) });
+});
+
+function ownOrder(req, res, role) {
+  const o = orders.load(req.params.id);
+  const ok = o && (role === 'buyer' ? o.buyer_id === req.user.id : role === 'owner' ? o.owner_id === req.user.id
+    : o.buyer_id === req.user.id || o.owner_id === req.user.id);
+  if (!ok) { fail(res, 404, 'NOT_FOUND', 'error.not_found'); return null; }
+  return o;
+}
+
+router.post('/orders/:id/accept', needUser, (req, res) => {
+  const o = ownOrder(req, res, 'buyer'); if (!o) return;
+  try { orders.complete(o); } catch (err) { return orderFail(res, err); }
+  res.json({ ok: true });
+});
+
+router.post('/orders/:id/revision', needUser, (req, res) => {
+  const o = ownOrder(req, res, 'buyer'); if (!o) return;
+  const note = String((req.body || {}).note || '').trim().slice(0, 1000);
+  if (!note) return fail(res, 400, 'BAD_INPUT', 'auth.err_required');
+  try { orders.requestRevision(o, note); } catch (err) { return orderFail(res, err); }
+  res.json({ ok: true });
+});
+
+router.post('/orders/:id/dispute', needUser, (req, res) => {
+  const o = ownOrder(req, res, 'buyer'); if (!o) return;
+  const reason = String((req.body || {}).reason || '').trim().slice(0, 2000);
+  if (!reason) return fail(res, 400, 'BAD_INPUT', 'auth.err_required');
+  try { orders.openDispute(o, reason); } catch (err) { return orderFail(res, err); }
+  require('../telegram').notifyAdmin(`⚖️ Nizo ochildi (ilova): buyurtma #${o.id}\nSabab: ${reason}\n${config.PUBLIC_URL || ''}/admin/orders`);
+  res.json({ ok: true });
+});
+
+router.post('/orders/:id/cancel', needUser, (req, res) => {
+  const o = ownOrder(req, res, 'any'); if (!o) return;
+  const allowed = o.status === 'pending' && (o.owner_id === req.user.id || orders.isOverdue(o));
+  if (!allowed) return fail(res, 400, 'BAD_STATE', 'flash.order_error');
+  try { orders.cancel(o, String((req.body || {}).note || '').trim().slice(0, 1000)); } catch (err) { return orderFail(res, err); }
+  res.json({ ok: true });
+});
+
+// Ijrochi (yoki ota-ona) natijani yuklaydi: multipart, maydon nomi "result"
+router.post('/orders/:id/deliver', needUser, up.handle([{ name: 'result', maxCount: 1 }]), (req, res) => {
+  const file = up.fileOf(req, 'result');
+  const o = orders.load(req.params.id);
+  if (!o || o.owner_id !== req.user.id || o.status !== 'pending' || !file) {
+    up.removeFiles(req);
+    return fail(res, 400, 'BAD_INPUT', req.uploadError || 'flash.deliver_file');
+  }
+  try {
+    orders.deliver(o, up.relPath(file), String((req.body || {}).note || '').trim().slice(0, 1000));
+  } catch (err) {
+    up.removeFiles(req);
+    return orderFail(res, err);
+  }
+  res.json({ ok: true });
+});
+
+router.get('/orders/:id/result', needUser, (req, res) => {
+  const o = ownOrder(req, res, 'any'); if (!o) return;
+  if (!o.result_path) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  const isBuyer = o.buyer_id === req.user.id;
+  if (isBuyer && !['delivered', 'disputed', 'completed'].includes(o.status)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(up.absPath(o.result_path));
+});
+
+/* ---------- Video yaratish ---------- */
+
+const VIDEO_ERR = {
+  IDEA_REQUIRED: 'video.err_idea', SCRIPT_REQUIRED: 'video.err_script', INSUFFICIENT_FUNDS: 'video.err_funds',
+  AI_FAILED: 'video.err_ai', REFUSED: 'video.err_refused', BAD_STATE: 'video.err_state',
+  DRAFT_LIMIT: 'video.err_drafts', REGEN_LIMIT: 'video.err_regen', BAD_IMAGE: 'video.err_image',
+};
+function videoFail(res, err) {
+  if (!(err instanceof video.VideoError)) throw err;
+  return res.status(err.status || 400).json({
+    error: err.code, message: res.req.t(VIDEO_ERR[err.code] || 'error.server'),
+    reason: err.code === 'REFUSED' ? err.message : undefined, project_id: err.projectId,
+  });
+}
+
+function projectJson(p, withDetails) {
+  const base = {
+    id: p.id, title: p.title, status: p.status, tier: p.tier, aspect: p.aspect, duration_s: p.duration_s,
+    language: p.language, own_script: Boolean(p.own_script), created_at: p.created_at, finished_at: p.finished_at,
+    paid_cents: (p.script_cents || 0) + (p.render_cents || 0),
+    video_url: p.status === 'done' ? `/api/m/v1/videos/${p.id}/file` : null,
+  };
+  if (!withDetails) return base;
+  const q = video.quote(p);
+  let progress = null;
+  try { progress = p.progress ? JSON.parse(p.progress) : null; } catch { progress = null; }
+  return {
+    ...base,
+    idea: p.idea, mood: p.mood, subtitles: Boolean(p.subtitles), music: Boolean(p.music),
+    voice_id: p.live_voice_id ? null : p.voice_id, live_voice_id: p.live_voice_id || null,
+    order_id: p.order_id || null, regen_left: Math.max(0, config.VIDEO_MAX_REGEN - p.regen_count),
+    error: p.status === 'failed' ? (String(p.error || '').startsWith('refused') ? 'REFUSED' : 'FAILED') : null,
+    refuse_reason: String(p.error || '').startsWith('refused: ') ? p.error.slice(9) : null,
+    progress,
+    scenes: video.scenesOf(p).map((s) => ({
+      narration: s.narration, visual: s.visual,
+      image_url: s.image ? `/api/m/v1/videos/${p.id}/img/${s.image}` : null,
+    })),
+    quote: {
+      base_cents: q.base, discount_cents: q.discount, voice_extra_cents: q.voiceExtra,
+      live_cents: q.liveCents, words: q.words, package_cents: q.pkg, total_cents: q.total,
+      voice_title: q.live ? q.live.title : q.voice ? q.voice.title : null,
+    },
+  };
+}
+
+function ownProject(req, res) {
+  const p = get('SELECT * FROM video_projects WHERE id = ? AND user_id = ?', Number(req.params.id), req.user.id);
+  if (!p) { fail(res, 404, 'NOT_FOUND', 'error.not_found'); return null; }
+  return p;
+}
+
+// Video uchun ovozlar ro'yxati: AI ovozlar va tirik diktorlar (bolalar ovozi ham)
+router.get('/video/voices', needUser, (req, res) => {
+  res.json({
+    ai: video.narratorVoices().map((v) => ({ id: v.id, title: v.title, gender: v.gender, age_group: v.age_group })),
+    live: video.liveVoices(req.user.id).map((v) => ({
+      id: v.id, title: v.title, gender: v.gender, is_minor: Boolean(v.is_minor), rate_per_100_words_cents: v.rate,
+    })),
+  });
+});
+
+router.get('/videos', needUser, (req, res) => {
+  const rows = all('SELECT * FROM video_projects WHERE user_id = ? ORDER BY id DESC LIMIT 100', req.user.id);
+  res.json({ videos: rows.map((p) => projectJson(p, false)) });
+});
+
+// Yangi loyiha: { mode: 'ai'|'own', idea, script, title, tier, aspect, duration, language, voice: 'auto'|''|id|'live:id', subtitles, music, agree }
+router.post('/videos', needUser, async (req, res) => {
+  const b = req.body || {};
+  if (!b.agree) return fail(res, 400, 'AGREE_REQUIRED', 'video.err_agree');
+  try {
+    const id = await video.create({
+      userId: req.user.id, mode: b.mode, idea: b.idea, script: b.script, title: b.title, tier: b.tier,
+      aspect: b.aspect, duration: b.duration, language: b.language || req.locale,
+      voiceId: b.voice === undefined || b.voice === null ? 'auto' : String(b.voice),
+      subtitles: b.subtitles !== false, music: b.music !== false,
+    });
+    res.status(201).json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', id), true) });
+  } catch (err) {
+    videoFail(res, err);
+  }
+});
+
+router.get('/videos/:id', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const order = p.order_id ? get('SELECT id, status, due_at, review_until FROM orders WHERE id = ?', p.order_id) : null;
+  res.json({ video: projectJson(p, true), order });
+});
+
+router.post('/videos/:id/regen', needUser, async (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  try { await video.regenerate(p); } catch (err) { return videoFail(res, err); }
+  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+});
+
+// Tahrirlash: { scenes?: [{narration, visual, remove_image?}], tier?, voice?, subtitles?, music? }
+router.patch('/videos/:id', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const b = req.body || {};
+  const edited = Array.isArray(b.scenes)
+    ? b.scenes.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => ({
+      index: i, narration: s && s.narration, visual: s && s.visual, removeImage: Boolean(s && s.remove_image),
+    }))
+    : null;
+  try {
+    video.saveScenes(p, edited, {
+      tier: b.tier,
+      voiceId: b.voice === undefined ? undefined : String(b.voice === null ? '' : b.voice),
+      subtitles: b.subtitles === undefined ? undefined : Boolean(b.subtitles),
+      music: b.music === undefined ? undefined : Boolean(b.music),
+    });
+  } catch (err) {
+    return videoFail(res, err);
+  }
+  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+});
+
+// Sahnaga o'z rasmini yuklash (bepul, chegirma beradi): multipart, maydon "image"
+const IMG_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+const imgUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => { const d = video.dirOf(req.project.id); fs.mkdirSync(d, { recursive: true }); cb(null, d); },
+    filename: (req, file, cb) => cb(null, 'own_' + crypto.randomBytes(6).toString('hex') + IMG_EXT[file.mimetype]),
+  }),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(null, Boolean(IMG_EXT[file.mimetype])),
+});
+router.post('/videos/:id/scenes/:n/image', needUser, (req, res, next) => {
+  const p = ownProject(req, res); if (!p) return;
+  req.project = p;
+  imgUpload.single('image')(req, res, (err) => {
+    if (err && err.code !== 'LIMIT_FILE_SIZE') return next(err);
+    const n = Number(req.params.n);
+    const scenes = video.scenesOf(p);
+    if (err || !req.file || !Number.isInteger(n) || n < 0 || n >= scenes.length) {
+      if (req.file) fs.rm(req.file.path, { force: true }, () => {});
+      return fail(res, 400, 'BAD_IMAGE', 'video.err_image');
+    }
+    const edited = scenes.map((s, i) => ({ index: i, narration: s.narration, visual: s.visual, image: i === n ? path.basename(req.file.path) : undefined }));
+    try { video.saveScenes(p, edited); } catch (e) { fs.rm(req.file.path, { force: true }, () => {}); return videoFail(res, e); }
+    res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+  });
+});
+
+// Tasdiqlash: pul yechiladi va video tayyorlanadi (tirik diktor bo'lsa — avval buyurtma)
+router.post('/videos/:id/confirm', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  try { video.startRender(p.id, req.user.id); } catch (err) { return videoFail(res, err); }
+  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+});
+
+router.get('/videos/:id/file', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const file = path.join(video.dirOf(p.id), 'result.mp4');
+  if (p.status !== 'done' || !fs.existsSync(file)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.sendFile(file);
+});
+
+router.get('/videos/:id/img/:name', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const name = path.basename(req.params.name);
+  const file = path.join(video.dirOf(p.id), name);
+  if (!video.isImageName(name) || !fs.existsSync(file)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.sendFile(file);
+});
+
+/* ---------- Kabinet: balans, tarix, pul yechish ---------- */
+
+router.get('/dashboard', needUser, (req, res) => {
+  const uid = req.user.id;
+  res.json({
+    user: userJson(req.user),
+    my_voices: all('SELECT id, title, status, category, is_minor, plays, price_cents, ai_enabled, ai_consent, video_rate_cents FROM voices WHERE owner_id = ? ORDER BY id DESC', uid)
+      .map((v) => ({ ...v, is_minor: Boolean(v.is_minor), ai_enabled: Boolean(v.ai_enabled), ai_consent: Boolean(v.ai_consent) })),
+    history: all('SELECT id, type, amount_cents, note, created_at FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 50', uid),
+    payouts: all('SELECT id, amount_cents, method, status, created_at FROM payouts WHERE user_id = ? ORDER BY id DESC LIMIT 20', uid),
+  });
+});
+
+router.post('/payouts', needUser, (req, res) => {
+  const b = req.body || {};
+  const cents = Math.round(Number(String(b.amount_usd || '').replace(',', '.')) * 100);
+  const method = String(b.method || '').trim().slice(0, 200);
+  if (!Number.isFinite(cents) || cents < config.MIN_PAYOUT_CENTS || !method) return fail(res, 400, 'BAD_INPUT', 'flash.payout_invalid');
+  try {
+    tx(() => {
+      const r = run('INSERT INTO payouts (user_id, amount_cents, method) VALUES (?, ?, ?)', req.user.id, cents, method);
+      changeBalance(req.user.id, -cents, 'payout', `#${r.lastInsertRowid}`);
+    });
+  } catch (err) {
+    if (err.code === 'INSUFFICIENT_FUNDS') return fail(res, 402, 'INSUFFICIENT_FUNDS', 'flash.payout_invalid');
+    throw err;
+  }
+  require('../telegram').notifyAdmin(`💳 Pul yechish so'rovi (ilova): ${req.user.name} — ${(cents / 100).toFixed(2)} USD\n${config.PUBLIC_URL || ''}/admin/payouts`);
+  res.status(201).json({ ok: true });
+});
+
+/* ---------- AI yordamchi ---------- */
+
+router.post('/assistant', async (req, res, next) => {
+  const assistant = require('../assistant');
+  const b = req.body || {};
+  try {
+    const out = await assistant.chat({
+      history: Array.isArray(b.history) ? b.history.slice(-20) : [],
+      message: b.message,
+      ctx: { user: req.user, ip: req.ip, page: 'mobile-app', locale: req.locale },
+    });
+    if (out.demo) return res.json({ reply: req.t('chat.demo', { bot: config.TELEGRAM_BOT_USERNAME }), demo: true });
+    res.json({ reply: out.reply || req.t('chat.no_answer'), admin: Boolean(out.adminContacted) });
+  } catch (err) {
+    if (!(err instanceof assistant.ChatError)) return next(err);
+    const key = { LIMIT: 'chat.err_limit', DAILY_LIMIT: 'chat.err_daily', TOO_LONG: 'chat.err_long', EMPTY: 'tts.err_text', AI_FAILED: 'chat.err_ai' }[err.code];
+    fail(res, err.status, err.code, key || 'error.server');
+  }
+});
+
+/* ---------- Xatolar ---------- */
+
+router.use((req, res) => fail(res, 404, 'NOT_FOUND', 'error.not_found'));
+// eslint-disable-next-line no-unused-vars
+router.use((err, req, res, next) => {
+  console.error('mobile api:', err);
+  if (err.type === 'entity.parse.failed') return fail(res, 400, 'BAD_JSON', 'error.server');
+  fail(res, 500, 'SERVER_ERROR', 'error.server');
+});
+
+module.exports = router;

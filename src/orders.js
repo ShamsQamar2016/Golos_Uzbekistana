@@ -93,6 +93,42 @@ function resolveDispute(order, refundPercent, note) {
   videoHook(order);
 }
 
+/**
+ * Yangi jonli buyurtma (sayt va mobil ilova uchun umumiy). Pul darhol ushlab qolinadi (escrow).
+ * Xatolar: NOT_FOUND, OWN_VOICE, BAD_INPUT, MINOR_CONFIRM, INSUFFICIENT_FUNDS
+ */
+function create({ buyerId, voiceId, hours, purpose, script, minorOk }) {
+  const v = get(
+    `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
+     WHERE v.id = ? AND v.status = 'approved' AND u.is_blocked = 0`,
+    Number(voiceId),
+  );
+  if (!v) throw new OrderError('NOT_FOUND');
+  if (v.owner_id === buyerId || v.category === 'legend') throw new OrderError('OWN_VOICE');
+  const h = Math.floor(Number(hours));
+  const p = String(purpose || '').trim().slice(0, 300);
+  const sc = String(script || '').trim().slice(0, 20000);
+  if (!Number.isInteger(h) || h < 1 || h > config.MAX_ORDER_HOURS || !p) throw new OrderError('BAD_INPUT');
+  // Bola ovozi: buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi, matn majburiy
+  if (v.is_minor && (!minorOk || !sc)) throw new OrderError('MINOR_CONFIRM');
+  const price = v.price_cents * h;
+  const ownerShare = Math.floor((price * config.OWNER_SHARE_PERCENT) / 100);
+  try {
+    return tx(() => {
+      const r = run(
+        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
+        v.id, buyerId, v.owner_id, h, price, ownerShare, price - ownerShare, p, sc, `+${config.DELIVERY_DAYS} days`,
+      );
+      changeBalance(buyerId, -price, 'order', `#${r.lastInsertRowid} — ${v.title}`);
+      return Number(r.lastInsertRowid);
+    });
+  } catch (err) {
+    if (err.code === 'INSUFFICIENT_FUNDS') throw new OrderError('INSUFFICIENT_FUNDS');
+    throw err;
+  }
+}
+
 /** Muddati o'tgan topshirilgan ishlarni avtomatik qabul qiladi. */
 function autoAccept() {
   const due = all("SELECT * FROM orders WHERE status = 'delivered' AND review_until <= datetime('now')");
@@ -110,4 +146,4 @@ function isOverdue(order) {
   return order.status === 'pending' && order.due_at && new Date(order.due_at.replace(' ', 'T') + 'Z') < new Date();
 }
 
-module.exports = { load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };
+module.exports = { create, load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };

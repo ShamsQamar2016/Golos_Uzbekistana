@@ -219,43 +219,18 @@ router.post('/voices/:id/video-rate', requireUser, verifyCsrf, (req, res) => {
 /* ---------- Buyurtmalar ---------- */
 
 router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
-  const v = get(
-    `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
-     WHERE v.id = ? AND v.status = 'approved' AND u.is_blocked = 0`,
-    Number(req.params.id),
-  );
-  if (!v) return next();
-  if (v.owner_id === req.user.id || v.category === 'legend') return res.redirect('/voices/' + v.id);
-
-  const hours = Math.floor(Number(req.body.hours));
-  const purpose = String(req.body.purpose || '').trim().slice(0, 300);
-  const script = String(req.body.script || '').trim().slice(0, 20000);
-  if (!Number.isInteger(hours) || hours < 1 || hours > config.MAX_ORDER_HOURS || !purpose) {
-    res.flash('auth.err_required', 'err');
-    return res.redirect('/voices/' + v.id);
-  }
-  // Bola ovozi: buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi, matn majburiy
-  if (v.is_minor && (req.body.minor_ok !== '1' || !script)) {
-    res.flash('voice.err_minor_confirm', 'err');
-    return res.redirect('/voices/' + v.id);
-  }
-  const price = v.price_cents * hours;
-  const ownerShare = Math.floor((price * config.OWNER_SHARE_PERCENT) / 100);
+  const back = '/voices/' + Number(req.params.id);
   try {
-    tx(() => {
-      const r = run(
-        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
-        v.id, req.user.id, v.owner_id, hours, price, ownerShare, price - ownerShare, purpose, script, `+${config.DELIVERY_DAYS} days`,
-      );
-      changeBalance(req.user.id, -price, 'order', `#${r.lastInsertRowid} — ${v.title}`);
+    orders.create({
+      buyerId: req.user.id, voiceId: req.params.id, hours: req.body.hours,
+      purpose: req.body.purpose, script: req.body.script, minorOk: req.body.minor_ok === '1',
     });
   } catch (err) {
-    if (err.code === 'INSUFFICIENT_FUNDS') {
-      res.flash('flash.insufficient', 'err');
-      return res.redirect('/voices/' + v.id);
-    }
-    throw err;
+    if (!(err instanceof orders.OrderError)) throw err;
+    if (err.code === 'NOT_FOUND') return next();
+    if (err.code === 'OWN_VOICE') return res.redirect(back);
+    res.flash({ BAD_INPUT: 'auth.err_required', MINOR_CONFIRM: 'voice.err_minor_confirm', INSUFFICIENT_FUNDS: 'flash.insufficient' }[err.code] || 'flash.order_error', 'err');
+    return res.redirect(back);
   }
   res.flash('flash.order_created');
   res.redirect('/dashboard');

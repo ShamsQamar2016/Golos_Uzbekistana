@@ -195,6 +195,23 @@ npm run make-admin -- sizning@email.uz
 6. Domen: Render → Settings → Custom Domains → `sonomedia.uz` va `www.sonomedia.uz` qo'shing, Render ko'rsatgan
    DNS yozuvlarini TurON paneli (DNS) ga kiriting. HTTPS sertifikatni Render o'zi beradi.
 
+## Mobil ilova API (`/api/m/v1`)
+
+Mobil ilova (Expo, `mobile/` papkasi — tayyorlanmoqda) shu API orqali ishlaydi. Kirish: `POST /auth/login` yoki
+`/auth/register` → `token`; keyingi so'rovlarda `Authorization: Bearer <token>`. Til: `Accept-Language: uz | uz-cyrl | ru`.
+
+| Bo'lim | So'rovlar |
+|---|---|
+| Kirish | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /me`, `GET /config` |
+| Ovozlar | `GET /voices?category=&gender=&age=&language=&q=`, `GET /voices/:id`, `GET /voices/:id/sample` |
+| AI ovoz | `POST /voices/:id/tts {text}`, `GET /tts`, `GET /tts/:id/audio` |
+| Buyurtmalar | `POST /voices/:id/order`, `GET /orders`, `POST /orders/:id/accept|revision|dispute|cancel`, `POST /orders/:id/deliver` (fayl), `GET /orders/:id/result` |
+| Video | `GET /video/voices`, `GET/POST /videos`, `GET/PATCH /videos/:id`, `POST /videos/:id/regen`, `POST /videos/:id/scenes/:n/image`, `POST /videos/:id/confirm`, `GET /videos/:id/file` |
+| Kabinet | `GET /dashboard`, `POST /payouts` |
+| Yordamchi | `POST /assistant {message, history}` |
+
+Xato javobi: `{ "error": "KOD", "message": "tushunarli matn" }`.
+
 ## Sozlamalar (muhit o'zgaruvchilari)
 
 | O'zgaruvchi | Standart | Ma'nosi |
