@@ -197,7 +197,16 @@ npm run make-admin -- sizning@email.uz
 
 ## Mobil ilova API (`/api/m/v1`)
 
-Mobil ilova (Expo, `mobile/` papkasi — tayyorlanmoqda) shu API orqali ishlaydi. Kirish: `POST /auth/login` yoki
+Mobil ilova (Expo SDK 58, `mobile/` papkasi) shu API orqali ishlaydi.
+
+**Telefonda sinash:** telefonga **Expo Go** ni o'rnating, kompyuterda `mobile.bat` ni ishga tushiring va chiqqan
+QR-kodni skanerlang (telefon va kompyuter bitta Wi-Fi'da bo'lsin; bo'lmasa — `mobile-tunnel.bat`).
+Ilova `mobile/app.json` dagi `extra.apiUrl` manziliga (hozir Render) ulanadi — domen ulangach `https://sonomedia.uz` ga almashtiriladi.
+
+Ilovada: ovozlar katalogi va namunalar, AI ovoz, jonli buyurtmalar (mijoz va ijrochi/ota-ona tomoni),
+matndan video (bepul ssenariy, tahrirlash, o'z rasmlari, tirik diktor), kabinet, AI yordamchi, 3 til, kunduzgi/tungi rejim.
+Ovoz joylash va afsonaviy ovozlar — faqat saytda (ilova saytni ochadi).
+ Kirish: `POST /auth/login` yoki
 `/auth/register` → `token`; keyingi so'rovlarda `Authorization: Bearer <token>`. Til: `Accept-Language: uz | uz-cyrl | ru`.
 
 | Bo'lim | So'rovlar |

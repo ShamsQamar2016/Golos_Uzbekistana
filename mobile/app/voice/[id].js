@@ -1,0 +1,95 @@
+// Ovoz sahifasi: namuna, AI ovozlashtirish, jonli buyurtma
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useApp } from '../../src/app-context';
+import { get, money, post } from '../../src/api';
+import { AudioButton, Badge, Button, Card, Check, ErrorBox, Field, H, Loading, Notice, Screen, T, useLoad } from '../../src/ui';
+
+export default function Voice() {
+  const { id } = useLocalSearchParams();
+  const { t, user, refreshUser } = useApp();
+  const { data, error, loading, reload } = useLoad(() => Promise.all([get(`/voices/${id}`), get('/config')]), [id]);
+  const [text, setText] = useState('');
+  const [tts, setTts] = useState({ busy: false, error: null, job: null });
+  const [ord, setOrd] = useState({ hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
+
+  if (loading && !data) return <Loading />;
+  if (!data) return <Screen><ErrorBox error={error} onRetry={() => reload()} /></Screen>;
+  const [{ voice: v, can_order: canOrder, ai_available: aiOn, is_owner: isOwner }, cfg] = data;
+  const hours = Math.max(1, Math.min(Number(ord.hours) || 1, cfg.max_order_hours));
+
+  const runTts = async () => {
+    setTts({ busy: true, error: null, job: null });
+    try { const r = await post(`/voices/${v.id}/tts`, { text }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
+  };
+  const order = async () => {
+    setOrd((o) => ({ ...o, busy: true, error: null }));
+    try {
+      await post(`/voices/${v.id}/order`, { hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor });
+      setOrd((o) => ({ ...o, busy: false, ok: true }));
+      refreshUser();
+    } catch (e) { setOrd((o) => ({ ...o, busy: false, error: e })); }
+  };
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: v.title }} />
+      <Card>
+        <H>{v.category === 'famous' ? '★ ' : ''}{v.title}</H>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          {v.is_minor ? <Badge title={t('voices.child')} tone="gold" /> : null}
+          {v.ai_on ? <Badge title={t('voices.ai')} tone="primary" /> : null}
+        </View>
+        {v.description ? <T>{v.description}</T> : null}
+        <T muted small>{v.is_minor ? t('voice.minor_owner') : v.owner_name ? `${t('voice.owner')}: ${v.owner_name}` : ''}</T>
+        <AudioButton path={v.sample_url} playTitle={t('voice.listen')} stopTitle={t('voice.stop')} />
+      </Card>
+
+      {isOwner ? <Notice>{t('voice.own')}</Notice> : null}
+
+      {aiOn ? (
+        <Card>
+          <H size={17}>✨ {t('voice.tts_title')}</H>
+          <T muted small>{t('voice.tts_hint', { price: money(v.ai_price_per_1000_cents) })}</T>
+          {!user ? <Button kind="ghost" title={t('auth.login')} onPress={() => router.push('/login')} /> : (
+            <>
+              <Field multiline placeholder={t('voice.tts_ph')} value={text} onChangeText={setText} maxLength={cfg.ai_max_chars} />
+              <T muted small>{text.length} / {cfg.ai_max_chars} {t('chars')}</T>
+              <ErrorBox error={tts.error} />
+              <Button title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
+              {tts.job ? (
+                <Notice tone="green">{t('voice.tts_result')} · {money(tts.job.price_cents)}</Notice>
+              ) : null}
+              {tts.job ? <AudioButton path={tts.job.audio_url} playTitle={t('orders.listen')} stopTitle={t('voice.stop')} /> : null}
+            </>
+          )}
+        </Card>
+      ) : null}
+
+      {canOrder ? (
+        <Card>
+          <H size={17}>🎙 {t('voice.order_title')}</H>
+          <T muted small>{t('voice.order_hint', { days: cfg.delivery_days })}</T>
+          {!user ? <Button kind="ghost" title={t('auth.login')} onPress={() => router.push('/login')} /> : ord.ok ? (
+            <Notice tone="green">{t('voice.ordered')}</Notice>
+          ) : (
+            <>
+              <Field label={t('voice.hours')} value={ord.hours} onChangeText={(x) => setOrd((o) => ({ ...o, hours: x.replace(/\D/g, '') }))} keyboardType="number-pad" />
+              <Field label={t('voice.purpose')} value={ord.purpose} onChangeText={(x) => setOrd((o) => ({ ...o, purpose: x }))} />
+              <Field label={t('voice.script')} multiline value={ord.script} onChangeText={(x) => setOrd((o) => ({ ...o, script: x }))} />
+              {v.is_minor ? <Check label={t('voice.minor_ok')} value={ord.minor} onChange={(x) => setOrd((o) => ({ ...o, minor: x }))} /> : null}
+              <ErrorBox error={ord.error} />
+              <Button
+                title={t('voice.order_btn', { price: money(v.price_per_hour_cents * hours) })}
+                onPress={order}
+                busy={ord.busy}
+                disabled={!ord.purpose.trim() || (v.is_minor && (!ord.minor || !ord.script.trim()))}
+              />
+            </>
+          )}
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}

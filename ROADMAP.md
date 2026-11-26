@@ -48,8 +48,11 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 
 ## 5c. Mobil ilova (Expo / React Native)
 - [x] Mobil API (`/api/m/v1`): kirish, ovozlar, AI ovoz, buyurtmalar, video, kabinet, yordamchi
-- [ ] Expo ilova: kirish, katalog, ovoz sahifasi va pleer, AI ovoz
-- [ ] Video yaratish ekranlari, buyurtmalar, kabinet, chat
+- [x] Expo ilova: kirish, katalog, ovoz sahifasi va pleer, AI ovoz
+- [x] Video yaratish ekranlari, buyurtmalar, kabinet, chat, 3 til, tungi rejim
+- [ ] Telefonda (Expo Go) sinash: audio/video pleer, rasm va fayl yuklash
+- [ ] Ilova belgisi (icon) va ochilish ekrani (splash) — logotip bilan
+- [ ] Google Play uchun build (EAS): `npx eas-cli build -p android`
 - [ ] Push-xabarnomalar ("Video tayyor", "Yangi buyurtma")
 - [ ] Google Play ($25) va App Store ($99/yil) — to'lov qoidalarini aniqlash
 

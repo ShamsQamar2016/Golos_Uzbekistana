@@ -1,0 +1,114 @@
+// Video yaratish: g'oya + tayyor namunalar + davomiylik + sifat. Pastda — mening videolarim.
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useApp } from '../../src/app-context';
+import { get, money, post } from '../../src/api';
+import { Badge, Button, Card, Check, Chip, ErrorBox, Field, H, Notice, Screen, T, useLoad } from '../../src/ui';
+
+const TIERS = ['economy', 'standard', 'pro'];
+const TPL = [['kids', '9:16', 30], ['ad', '9:16', 15], ['greet', '9:16', 30], ['story', '16:9', 60]];
+const ASPECTS = ['9:16', '16:9', '1:1'];
+const TONE = { done: 'green', failed: 'red', script_ready: 'primary', queued: 'gold', rendering: 'gold', waiting_voice: 'gold' };
+
+export default function Video() {
+  const { t, c, user, lang } = useApp();
+  const cfg = useLoad(() => get('/config'), []);
+  const list = useLoad(() => (user ? get('/videos') : Promise.resolve({ videos: [] })), [user && user.id]);
+  const [own, setOwn] = useState(false);
+  const [idea, setIdea] = useState('');
+  const [script, setScript] = useState('');
+  const [aspect, setAspect] = useState('9:16');
+  const [duration, setDuration] = useState(30);
+  const [tier, setTier] = useState('standard');
+  const [agree, setAgree] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  useFocusEffect(useCallback(() => { if (user) list.reload(true); }, [user && user.id])); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const prices = cfg.data ? cfg.data.video.prices : null;
+  const create = async () => {
+    setBusy(true); setError(null);
+    try {
+      const r = await post('/videos', { mode: own ? 'own' : 'ai', idea, script, aspect, duration, tier, language: lang, voice: 'auto', agree });
+      setIdea(''); setScript('');
+      router.push(`/video/${r.video.id}`);
+    } catch (e) {
+      if (e.data && e.data.project_id) router.push(`/video/${e.data.project_id}`);
+      else setError(e);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Screen onRefresh={() => { cfg.reload(); list.reload(); }}>
+      <H>🎥 {t('video.title')}</H>
+      <T muted>{t('video.lead')}</T>
+      {cfg.data && (cfg.data.video.demo.script || cfg.data.video.demo.media) ? <Notice tone="gold">🧪 Demo</Notice> : null}
+
+      <Card>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Chip title={'✨ ' + t('video.idea')} active={!own} onPress={() => setOwn(false)} />
+          <Chip title={'📝 ' + t('video.own_script')} active={own} onPress={() => setOwn(true)} />
+        </View>
+        {own ? (
+          <Field multiline placeholder={t('video.script_ph')} value={script} onChangeText={setScript} style={{ minHeight: 140 }} />
+        ) : (
+          <>
+            <Field multiline placeholder={t('video.idea_ph')} value={idea} onChangeText={setIdea} />
+            <T muted small>{t('video.tpl')}:</T>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {TPL.map(([k, a, d]) => (
+                <Chip key={k} title={t('video.tpl.' + k)} onPress={() => { setIdea(t(`video.tpl.${k}.idea`)); setAspect(a); setDuration(d); }} />
+              ))}
+            </View>
+          </>
+        )}
+      </Card>
+
+      <T style={{ fontWeight: '600' }}>{t('video.duration')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[15, 30, 60].map((d) => <Chip key={d} title={`${d} ${t('sec')}`} active={duration === d} onPress={() => setDuration(d)} />)}
+      </View>
+      <T style={{ fontWeight: '600' }}>{t('video.format')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {ASPECTS.map((a) => <Chip key={a} title={a} active={aspect === a} onPress={() => setAspect(a)} />)}
+      </View>
+
+      <T style={{ fontWeight: '600' }}>{t('video.quality')}</T>
+      {TIERS.map((k) => (
+        <Card key={k} highlight={tier === k} onPress={() => setTier(k)} style={tier === k ? { backgroundColor: c.primarySoft } : null}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <T style={{ fontWeight: '700' }}>{{ economy: '🖼️', standard: '🎞️', pro: '🎬' }[k]} {t('video.tier.' + k)}</T>
+            <T style={{ fontWeight: '700' }}>{prices ? money(prices[k][duration]) : ''}</T>
+          </View>
+          <T muted small>{t('video.tier_d.' + k)}</T>
+        </Card>
+      ))}
+
+      {user ? (
+        <>
+          <Check label={t('video.agree')} value={agree} onChange={setAgree} />
+          <ErrorBox error={error} />
+          <Button title={busy ? t('video.busy') : t('video.preview_btn')} onPress={create} busy={busy} disabled={!agree || (own ? !script.trim() : idea.trim().length < 10)} />
+          <T muted small style={{ textAlign: 'center' }}>{t('video.pay_later')}</T>
+
+          <H size={18} style={{ marginTop: 10 }}>{t('video.mine')}</H>
+          {list.data && !list.data.videos.length ? <T muted>{t('video.none')}</T> : null}
+          {(list.data ? list.data.videos : []).map((p) => (
+            <Card key={p.id} onPress={() => router.push(`/video/${p.id}`)}>
+              <T style={{ fontWeight: '600' }} numberOfLines={2}>{p.title}</T>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <Badge title={t('video.status.' + p.status)} tone={TONE[p.status]} />
+                <T muted small>{t('video.tier.' + p.tier)} · {p.duration_s} {t('sec')} · {p.aspect}</T>
+              </View>
+            </Card>
+          ))}
+        </>
+      ) : (
+        <Button title={t('auth.login')} onPress={() => router.push('/login')} />
+      )}
+    </Screen>
+  );
+}

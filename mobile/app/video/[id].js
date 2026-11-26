@@ -1,0 +1,161 @@
+// Video loyihasi: ssenariyni ko'rish, tahrirlash, ovoz tanlash, tasdiqlash, kutish, tayyor video
+import { useEffect, useState } from 'react';
+import { Image, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useApp } from '../../src/app-context';
+import { fullUrl, get, mediaSource, money, patch, post, upload, authHeaders } from '../../src/api';
+import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, Screen, T, useLoad } from '../../src/ui';
+
+function Player({ path, aspect }) {
+  const player = useVideoPlayer(mediaSource(path));
+  const ratio = { '9:16': 9 / 16, '16:9': 16 / 9, '1:1': 1 }[aspect] || 16 / 9;
+  return <VideoView player={player} nativeControls style={{ width: '100%', aspectRatio: ratio, maxHeight: 520, backgroundColor: '#000', borderRadius: 12 }} contentFit="contain" />;
+}
+
+export default function VideoProject() {
+  const { id } = useLocalSearchParams();
+  const { t, c, user, refreshUser } = useApp();
+  const { data, error, loading, reload, setData } = useLoad(() => get(`/videos/${id}`), [id]);
+  const voices = useLoad(() => get('/video/voices'), []);
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState(null);
+  const [edit, setEdit] = useState(false);
+  const [scenes, setScenes] = useState([]);
+
+  const p = data && data.video;
+  // Tayyorlanayotganda har 5 soniyada yangilab turamiz
+  useEffect(() => {
+    if (!p || !['queued', 'rendering', 'waiting_voice', 'draft'].includes(p.status)) return undefined;
+    const timer = setInterval(() => reload(true), 5000);
+    return () => clearInterval(timer);
+  }, [p && p.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (p) setScenes(p.scenes.map((s) => ({ narration: s.narration, visual: s.visual }))); }, [p && p.id, edit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!user) return <Screen><Notice>{t('login_needed')}</Notice></Screen>;
+  if (loading && !data) return <Loading />;
+  if (!p) return <Screen><ErrorBox error={error} onRetry={() => reload()} /></Screen>;
+
+  const act = async (name, fn) => {
+    setBusy(name); setErr(null);
+    try { const r = await fn(); if (r && r.video) setData({ ...data, video: r.video }); refreshUser(); } catch (e) { setErr(e); }
+    setBusy('');
+  };
+  const setVoice = (v) => act('voice', () => patch(`/videos/${p.id}`, { voice: v }));
+  const pickImage = async (n) => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    if (res.canceled || !res.assets || !res.assets[0]) return;
+    const a = res.assets[0];
+    act('img' + n, () => upload(`/videos/${p.id}/scenes/${n}/image`, 'image', { uri: a.uri, name: a.fileName || `scene${n}.jpg`, mimeType: a.mimeType || 'image/jpeg' }));
+  };
+  const currentVoice = p.live_voice_id ? 'live:' + p.live_voice_id : p.voice_id ? String(p.voice_id) : '';
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: p.title }} />
+      <H size={18}>{p.title}</H>
+      <T muted small>{t('video.tier.' + p.tier)} · {p.duration_s} {t('sec')} · {p.aspect} · {t('video.status.' + p.status)}</T>
+
+      {p.status === 'done' && p.video_url ? (
+        <Card>
+          <Player path={p.video_url} aspect={p.aspect} />
+          <T muted small>{t('video.total')}: {money(p.paid_cents)}</T>
+        </Card>
+      ) : null}
+
+      {['queued', 'rendering', 'draft'].includes(p.status) ? (
+        <Card style={{ alignItems: 'center' }}>
+          <Loading />
+          <T>{t('video.wait')}</T>
+          {p.progress ? <T muted small>{p.progress.n ? `${p.progress.n} / ${p.progress.of}` : ''}</T> : null}
+          <T muted small style={{ textAlign: 'center' }}>{t('video.wait_hint')}</T>
+        </Card>
+      ) : null}
+
+      {p.status === 'waiting_voice' ? (
+        <Card>
+          <Notice tone="gold">{t('video.wait_voice')}</Notice>
+          <Button title={t('tab.orders')} onPress={() => router.push('/orders')} />
+        </Card>
+      ) : null}
+
+      {p.status === 'failed' ? (
+        <Card>
+          <Notice tone="gold">{p.error === 'REFUSED' ? t('video.refused') : t('video.failed')}</Notice>
+          {p.refuse_reason ? <T muted small>{p.refuse_reason}</T> : null}
+          <Button title={t('retry')} onPress={() => router.back()} />
+        </Card>
+      ) : null}
+
+      <Card>
+        <H size={16}>📜 {t('video.script')}</H>
+        {p.scenes.map((s, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            {s.image_url ? <Image source={{ uri: fullUrl(s.image_url), headers: authHeaders() }} style={{ width: 54, height: 54, borderRadius: 6 }} /> : <T muted>{i + 1}.</T>}
+            <T style={{ flex: 1 }}>{s.narration}</T>
+          </View>
+        ))}
+        {p.status === 'script_ready' && !p.own_script && p.regen_left > 0 ? (
+          <Button small kind="ghost" title={t('video.regen', { n: p.regen_left })} busy={busy === 'regen'} onPress={() => act('regen', () => post(`/videos/${p.id}/regen`))} />
+        ) : null}
+      </Card>
+
+      {p.status === 'script_ready' ? (
+        <>
+          <Card>
+            <H size={16}>🎙 {t('video.voice')}</H>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Chip title={t('video.no_voice')} active={currentVoice === ''} onPress={() => setVoice('')} />
+              {(voices.data ? voices.data.ai : []).map((v) => (
+                <Chip key={'a' + v.id} title={'✨ ' + v.title} active={currentVoice === String(v.id)} onPress={() => setVoice(v.id)} />
+              ))}
+            </View>
+            {voices.data && voices.data.live.length ? (
+              <>
+                <T style={{ fontWeight: '600' }}>{t('video.live')}</T>
+                <T muted small>{t('video.live_hint')}</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {voices.data.live.map((v) => (
+                    <Chip key={'l' + v.id} title={`${v.is_minor ? '👶 ' : ''}${v.title} · ${money(v.rate_per_100_words_cents)}/100`} active={currentVoice === 'live:' + v.id} onPress={() => setVoice('live:' + v.id)} />
+                  ))}
+                </View>
+              </>
+            ) : null}
+            <Check label={t('video.subtitles')} value={p.subtitles} onChange={(x) => act('sub', () => patch(`/videos/${p.id}`, { subtitles: x }))} />
+            <Check label={t('video.music')} value={p.music} onChange={(x) => act('mus', () => patch(`/videos/${p.id}`, { music: x }))} />
+          </Card>
+
+          <Card>
+            <Button kind="ghost" small title={t('video.edit')} onPress={() => setEdit(!edit)} />
+            {edit ? (
+              <>
+                {scenes.map((s, i) => (
+                  <View key={i} style={{ gap: 6, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 }}>
+                    <T style={{ fontWeight: '600' }}>{t('video.scene', { n: i + 1 })}</T>
+                    <Field label={t('video.narration')} multiline value={s.narration} onChangeText={(x) => setScenes(scenes.map((y, j) => (j === i ? { ...y, narration: x } : y)))} />
+                    <Field label={t('video.visual')} multiline value={s.visual} onChangeText={(x) => setScenes(scenes.map((y, j) => (j === i ? { ...y, visual: x } : y)))} />
+                    <Button small kind="ghost" title={t('video.pick_image')} busy={busy === 'img' + i} onPress={() => pickImage(i)} />
+                  </View>
+                ))}
+                <Button title={t('save')} busy={busy === 'save'} onPress={() => act('save', () => patch(`/videos/${p.id}`, { scenes }))} />
+              </>
+            ) : null}
+          </Card>
+
+          <Card highlight>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T style={{ fontWeight: '700' }}>{t('video.total')}</T>
+              <H>{money(p.quote.total_cents)}</H>
+            </View>
+            {p.quote.discount_cents > 0 ? <T small style={{ color: c.green }}>{t('video.discount', { sum: money(p.quote.discount_cents) })}</T> : null}
+            {p.quote.live_cents > 0 ? <T muted small>{t('video.live_part', { sum: money(p.quote.live_cents) })}</T> : null}
+            <T muted small>{t('acc.balance')}: {money(user.balance_cents)}</T>
+            <ErrorBox error={err} />
+            <Button title={t('video.confirm', { sum: money(p.quote.total_cents) })} busy={busy === 'confirm'} onPress={() => act('confirm', () => post(`/videos/${p.id}/confirm`))} />
+          </Card>
+        </>
+      ) : <ErrorBox error={err} />}
+    </Screen>
+  );
+}

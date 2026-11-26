@@ -1,0 +1,172 @@
+// Umumiy UI bo'laklari: ekran, karta, tugma, maydon, audio tugma va h.k.
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { router } from 'expo-router';
+import { useApp } from './app-context';
+import { mediaSource } from './api';
+
+export function Screen({ children, refreshing, onRefresh, scroll = true, style }) {
+  const { c } = useApp();
+  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, style]}>{children}</View>;
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={[{ padding: 16, paddingBottom: 40, gap: 12 }, style]}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.primary} /> : undefined}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Card({ children, style, onPress, highlight }) {
+  const { c } = useApp();
+  const st = [s.card, { backgroundColor: c.card, borderColor: highlight ? c.primary : c.line }, style];
+  if (onPress) return <Pressable onPress={onPress} style={({ pressed }) => [st, pressed && { opacity: 0.85 }]}>{children}</Pressable>;
+  return <View style={st}>{children}</View>;
+}
+
+export function H({ children, size = 20, style }) {
+  const { c } = useApp();
+  return <Text style={[{ color: c.text, fontSize: size, fontWeight: '700' }, style]}>{children}</Text>;
+}
+
+export function T({ children, muted, small, style, ...rest }) {
+  const { c } = useApp();
+  return <Text style={[{ color: muted ? c.muted : c.text, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 21 }, style]} {...rest}>{children}</Text>;
+}
+
+export function Button({ title, onPress, kind = 'primary', busy, disabled, style, small }) {
+  const { c } = useApp();
+  const ghost = kind === 'ghost';
+  const danger = kind === 'danger';
+  const bg = ghost ? 'transparent' : danger ? c.red : c.primary;
+  const fg = ghost ? c.primary : danger ? '#fff' : c.onPrimary;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || busy}
+      style={({ pressed }) => [s.btn, small && s.btnSmall, { backgroundColor: bg, borderColor: ghost ? c.line : bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}
+    >
+      {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title}</Text>}
+    </Pressable>
+  );
+}
+
+export function Field({ label, style, multiline, ...props }) {
+  const { c } = useApp();
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? <Text style={{ color: c.text, fontWeight: '600' }}>{label}</Text> : null}
+      <TextInput
+        placeholderTextColor={c.muted}
+        multiline={multiline}
+        style={[s.input, { color: c.text, backgroundColor: c.input, borderColor: c.line }, multiline && { minHeight: 96, textAlignVertical: 'top' }, style]}
+        {...props}
+      />
+    </View>
+  );
+}
+
+export function Chip({ title, active, onPress }) {
+  const { c } = useApp();
+  return (
+    <Pressable onPress={onPress} style={[s.chip, { borderColor: active ? c.primary : c.line, backgroundColor: active ? c.primarySoft : c.card }]}>
+      <Text style={{ color: active ? c.primary : c.text, fontSize: 14 }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Check({ label, value, onChange }) {
+  const { c } = useApp();
+  return (
+    <Pressable onPress={() => onChange(!value)} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+      <View style={[s.box, { borderColor: value ? c.primary : c.muted, backgroundColor: value ? c.primary : 'transparent' }]}>
+        {value ? <Text style={{ color: c.onPrimary, fontSize: 14, fontWeight: '700' }}>✓</Text> : null}
+      </View>
+      <Text style={{ color: c.text, flex: 1, lineHeight: 20 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Badge({ title, tone = 'muted' }) {
+  const { c } = useApp();
+  const map = { green: [c.greenSoft, c.green], red: [c.redSoft, c.red], gold: [c.goldSoft, c.gold], primary: [c.primarySoft, c.primary], muted: [c.bg, c.muted] };
+  const [bg, fg] = map[tone] || map.muted;
+  return <View style={[s.badge, { backgroundColor: bg }]}><Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{title}</Text></View>;
+}
+
+export function Loading() {
+  const { c, t } = useApp();
+  return <View style={{ padding: 40, alignItems: 'center', gap: 10 }}><ActivityIndicator color={c.primary} size="large" /><T muted>{t('loading')}</T></View>;
+}
+
+export function ErrorBox({ error, onRetry }) {
+  const { c, t } = useApp();
+  if (!error) return null;
+  return (
+    <View style={[s.err, { backgroundColor: c.redSoft }]}>
+      <Text style={{ color: c.red }}>{String(error.message || error)}</Text>
+      {onRetry ? <Button small kind="ghost" title={t('retry')} onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+export function Notice({ children, tone = 'primary' }) {
+  const { c } = useApp();
+  const map = { primary: [c.primarySoft, c.text], green: [c.greenSoft, c.green], gold: [c.goldSoft, c.text] };
+  const [bg, fg] = map[tone];
+  return <View style={[s.err, { backgroundColor: bg }]}><Text style={{ color: fg, lineHeight: 20 }}>{children}</Text></View>;
+}
+
+/** Kirish talab qilinadigan joylar uchun */
+export function NeedLogin() {
+  const { t } = useApp();
+  return (
+    <Card style={{ alignItems: 'center', gap: 12 }}>
+      <T style={{ textAlign: 'center' }}>{t('login_needed')}</T>
+      <Button title={t('auth.login')} onPress={() => router.push('/login')} />
+      <Button kind="ghost" title={t('auth.register')} onPress={() => router.push('/register')} />
+    </Card>
+  );
+}
+
+/** Audio tinglash tugmasi (token sarlavhasi bilan) */
+export function AudioButton({ path, playTitle, stopTitle, small }) {
+  const player = useAudioPlayer(mediaSource(path));
+  const status = useAudioPlayerStatus(player);
+  useEffect(() => { if (status.didJustFinish) player.seekTo(0); }, [status.didJustFinish, player]);
+  return (
+    <Button
+      small={small}
+      kind="ghost"
+      title={status.playing ? stopTitle : playTitle}
+      onPress={() => (status.playing ? player.pause() : player.play())}
+    />
+  );
+}
+
+/** So'rov holati uchun kichik yordamchi: data, error, loading, reload */
+export function useLoad(fn, deps) {
+  const [state, setState] = useState({ data: null, error: null, loading: true });
+  const load = async (quiet) => {
+    if (!quiet) setState((st) => ({ ...st, loading: true }));
+    try { setState({ data: await fn(), error: null, loading: false }); } catch (e) { setState((st) => ({ ...st, error: e, loading: false })); }
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, deps);
+  return { ...state, reload: load, setData: (d) => setState((st) => ({ ...st, data: d })) };
+}
+
+const s = StyleSheet.create({
+  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
+  btn: { borderWidth: 1, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  chip: { borderWidth: 1, borderRadius: 99, paddingVertical: 6, paddingHorizontal: 12 },
+  box: { width: 22, height: 22, borderWidth: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  badge: { borderRadius: 99, paddingVertical: 2, paddingHorizontal: 8, alignSelf: 'flex-start' },
+  err: { borderRadius: 10, padding: 12, gap: 8 },
+});
