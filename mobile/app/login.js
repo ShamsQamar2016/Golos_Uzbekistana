@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useApp } from '../src/app-context';
-import { Button, ErrorBox, Field, Screen } from '../src/ui';
+import { Button, ErrorBox, Field, PasswordField, Screen } from '../src/ui';
 
 export default function Login() {
   const { t, login } = useApp();
@@ -17,7 +17,7 @@ export default function Login() {
   return (
     <Screen>
       <Field label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Field label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+      <PasswordField label={t('auth.password')} value={password} onChangeText={setPassword} autoComplete="password" />
       <ErrorBox error={error} />
       <Button title={t('auth.login')} onPress={submit} busy={busy} disabled={!email || !password} />
       <Button kind="ghost" title={t('auth.no_account')} onPress={() => router.replace('/register')} />

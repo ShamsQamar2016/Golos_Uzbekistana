@@ -70,6 +70,30 @@ export function Field({ label, style, multiline, ...props }) {
   );
 }
 
+/** Parol maydoni: 👁 tugmasi bilan ko'rsatish / yashirish */
+export function PasswordField({ label, ...props }) {
+  const { c } = useApp();
+  const [show, setShow] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? <Text style={{ color: c.text, fontWeight: '600' }}>{label}</Text> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <TextInput
+          placeholderTextColor={c.muted}
+          secureTextEntry={!show}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={[s.input, { flex: 1, paddingRight: 48, color: c.text, backgroundColor: c.input, borderColor: c.line }]}
+          {...props}
+        />
+        <Pressable onPress={() => setShow(!show)} hitSlop={10} style={{ position: 'absolute', right: 10, padding: 6 }} accessibilityRole="button">
+          <Text style={{ fontSize: 20, opacity: show ? 1 : 0.6 }}>{show ? '🙈' : '👁'}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 export function Chip({ title, active, onPress }) {
   const { c } = useApp();
   return (

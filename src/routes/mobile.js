@@ -99,6 +99,7 @@ router.post('/auth/register', (req, res) => {
   if (!name || !email || !password) err = 'auth.err_required';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) err = 'auth.err_email';
   else if (password.length < 8) err = 'auth.err_password_short';
+  else if (b.password2 !== undefined && password !== String(b.password2)) err = 'auth.err_password_match';
   else if (!b.agree) err = 'auth.err_agree';
   else if (get('SELECT id FROM users WHERE email = ?', email)) err = 'auth.err_exists';
   if (err) return fail(res, 400, 'BAD_INPUT', err);
