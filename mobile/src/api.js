@@ -65,7 +65,14 @@ export async function api(method, path, body) {
   try { data = await res.json(); } catch { data = null; }
   if (!res.ok) {
     if (res.status === 401 && token) await setToken(null);
-    throw new ApiError(res.status, (data && data.error) || 'HTTP_' + res.status, (data && data.message) || 'Error ' + res.status, data);
+    let msg = data && data.message;
+    if (!msg && res.status >= 500) {
+      // Server qayta ishga tushayotgan yoki vaqtincha ishlamayotgan bo'lsa (masalan, yangilanish paytida)
+      msg = lang === 'ru' ? 'Сервер временно недоступен. Попробуйте через минуту.'
+        : lang === 'uz-cyrl' ? 'Сервер вақтинча ишламаяпти. Бир дақиқадан кейин уриниб кўринг.'
+          : "Server vaqtincha ishlamayapti. Bir daqiqadan keyin urinib ko'ring.";
+    }
+    throw new ApiError(res.status, (data && data.error) || 'HTTP_' + res.status, msg || 'Error ' + res.status, data);
   }
   return data;
 }
