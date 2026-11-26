@@ -373,6 +373,12 @@ function kick() {
 
 /** Sayt qayta ishga tushganda: yarim qolgan videolar qaytadan navbatga. */
 function resume() {
+  // Yig'ish paytida server o'chib qolgan videolar. 2 marta urinilgan bo'lsa — qayta urinmaymiz (aks holda
+  // xotira yetmay qolgan video serverni qayta-qayta o'chirib turadi), pulni qaytaramiz.
+  for (const p of all("SELECT id, render_cents FROM video_projects WHERE status = 'rendering' AND render_attempts >= 2")) {
+    failAndRefund(p.id, 'server restarted during rendering (2 attempts)', p.render_cents);
+    require('../telegram').notifyAdmin(`⚠️ Video #${p.id} 2 marta yig'ilmay qoldi (server o'chdi), pul qaytarildi.`);
+  }
   run("UPDATE video_projects SET status = 'queued' WHERE status = 'rendering'");
   kick();
 }
@@ -385,7 +391,7 @@ const DEMO_COLORS = ['0x3b6fd8', '0x2f9e6b', '0xd8863b', '0x8e4fd1', '0xd14f6b',
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
 async function render(id) {
-  run("UPDATE video_projects SET status = 'rendering' WHERE id = ?", id);
+  run("UPDATE video_projects SET status = 'rendering', render_attempts = render_attempts + 1 WHERE id = ?", id);
   const p = get('SELECT * FROM video_projects WHERE id = ?', id);
   const cwd = dirOf(id);
   fs.mkdirSync(path.join(cwd, 'fonts'), { recursive: true });

@@ -10,9 +10,13 @@ function bin() {
 }
 
 /** ffmpeg ni ishga tushiradi; cwd — ish papkasi (fayl yo'llari nisbiy bo'lsin, Windows'dagi "C:" muammosidan qochish uchun). */
+// Xotirani tejash: ffmpeg oqimlar sonini serverdagi protsessorlar soniga qarab o'zi tanlaydi va Render'da
+// (512 MB) xotira tugab qoladi. Shuning uchun oqimlar soni va oldindan o'qish cheklangan.
+const ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-threads', '1', '-x264-params', 'rc-lookahead=5:ref=1'];
+
 function run(args, cwd) {
   return new Promise((resolve, reject) => {
-    const p = spawn(bin(), ['-hide_banner', '-loglevel', 'error', '-y', ...args], { cwd, windowsHide: true });
+    const p = spawn(bin(), ['-hide_banner', '-loglevel', 'error', '-y', '-filter_threads', '1', '-threads', '1', ...args], { cwd, windowsHide: true });
     let err = '';
     p.stderr.on('data', (d) => { err += d; if (err.length > 20000) err = err.slice(-20000); });
     p.on('error', (e) => reject(new Error('ffmpeg ishga tushmadi: ' + e.message)));
@@ -51,12 +55,12 @@ function kenBurns(image, out, seconds, [w, h], index, cwd) {
   // Juft/toq sahnalarda kattalashish markazi biroz farq qiladi — bir xil ko'rinmasligi uchun
   const x = index % 2 ? 'iw/2-(iw/zoom/2)+20' : 'iw/2-(iw/zoom/2)';
   const vf = [
-    `scale=${w * 2}:${h * 2}:force_original_aspect_ratio=increase`,
-    `crop=${w * 2}:${h * 2}`,
+    `scale=${Math.round(w * 1.25 / 2) * 2}:${Math.round(h * 1.25 / 2) * 2}:force_original_aspect_ratio=increase`,
+    `crop=${Math.round(w * 1.25 / 2) * 2}:${Math.round(h * 1.25 / 2) * 2}`,
     `zoompan=z='min(zoom+0.0009,1.15)':x='${x}':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${FPS}`,
     'format=yuv420p',
   ].join(',');
-  return run(['-loop', '1', '-i', image, '-vf', vf, '-frames:v', String(frames), '-an', '-c:v', 'libx264', '-preset', 'veryfast', out], cwd);
+  return run(['-loop', '1', '-i', image, '-vf', vf, '-frames:v', String(frames), '-an', ...ENC, out], cwd);
 }
 
 /** AI klipni sahna davomiyligiga moslash: o'lcham, kadr tezligi; qisqa bo'lsa oxirgi kadr ushlab turiladi. */
@@ -65,7 +69,7 @@ function fitClip(clip, out, seconds, [w, h], cwd) {
     `scale=${w}:${h}:force_original_aspect_ratio=increase`, `crop=${w}:${h}`, `fps=${FPS}`,
     `tpad=stop_mode=clone:stop_duration=${Math.ceil(seconds) + 1}`, 'format=yuv420p',
   ].join(',');
-  return run(['-i', clip, '-vf', vf, '-t', seconds.toFixed(2), '-an', '-c:v', 'libx264', '-preset', 'veryfast', out], cwd);
+  return run(['-i', clip, '-vf', vf, '-t', seconds.toFixed(2), '-an', ...ENC, out], cwd);
 }
 
 /** Bir xil rangli rasm (demo rejim uchun sahna foni). */
@@ -136,7 +140,7 @@ async function assemble({ cwd, videoParts, audioParts, assFile, music, total, ou
     graph.push('[1:a]anull[a]');
   }
   args.push('-filter_complex', graph.join(';'), '-map', '[v]', '-map', '[a]',
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p',
+    ...ENC, '-crf', '21', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-t', total.toFixed(2), out);
   await run(args, cwd);
 }
