@@ -183,6 +183,18 @@ Admin tayinlash: avval saytda ro'yxatdan o'ting, keyin:
 npm run make-admin -- sizning@email.uz
 ```
 
+## Render'ga joylash (internetga chiqarish)
+
+1. render.com da GitHub orqali ro'yxatdan o'ting va to'lov kartasini qo'shing (Starter tarif ~$7/oy + 5 GB disk ~$1.25/oy).
+2. **New → Blueprint** → shu repozitoriyni tanlang. Render `render.yaml` ni o'qib, hammasini o'zi sozlaydi.
+3. So'ralgan maxfiy qiymatlarni kiriting: `ADMIN_EMAIL` (o'z emailingiz), `PUBLIC_URL` (masalan `https://sonomedia.uz`
+   yoki hozircha Render bergan `https://...onrender.com`), `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`, `FAL_KEY`.
+4. Sayt ochilgach, `ADMIN_EMAIL` dagi email bilan ro'yxatdan o'ting — bir daqiqada admin bo'lasiz.
+5. **Muhim:** Telegram bot bir vaqtda faqat bitta joyda ishlay oladi. Render'da ishga tushgach, kompyuterdagi
+   `.env` dan `TELEGRAM_BOT_TOKEN` ni olib tashlang (yoki sinov uchun alohida bot yarating).
+6. Domen: Render → Settings → Custom Domains → `sonomedia.uz` va `www.sonomedia.uz` qo'shing, Render ko'rsatgan
+   DNS yozuvlarini TurON paneli (DNS) ga kiriting. HTTPS sertifikatni Render o'zi beradi.
+
 ## Sozlamalar (muhit o'zgaruvchilari)
 
 | O'zgaruvchi | Standart | Ma'nosi |

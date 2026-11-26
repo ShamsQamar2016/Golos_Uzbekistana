@@ -1,0 +1,47 @@
+# Render Blueprint: Render saytida "New → Blueprint" orqali shu repozitoriyni tanlang.
+# Ma'lumotlar (baza, yuklangan fayllar, zaxiralar) doimiy diskda saqlanadi — shuning uchun
+# bepul emas, "Starter" tarif kerak (bepul tarifda disk yo'q, har yangilanishda hammasi o'chadi).
+services:
+  - type: web
+    name: golos-uzbekistana
+    runtime: node
+    plan: starter
+    region: frankfurt          # O'zbekistonga eng yaqin
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true            # GitHub'ga yangi kod tushsa — avtomatik yangilanadi
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data/data
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: BACKUP_DIR
+        value: /var/data/backups
+      - key: TTS_PROVIDER
+        value: demo
+      - key: TELEGRAM_BOT_USERNAME
+        value: golos_uz_admin_bot
+      - key: LEGEND_ENABLED
+        value: "false"
+      # Quyidagilarni Render o'zi so'raydi (maxfiy, GitHub'ga tushmaydi)
+      - key: PUBLIC_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: FAL_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false

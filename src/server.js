@@ -22,6 +22,8 @@ app.use((req, res, next) => {
   });
   next();
 });
+// Render (va boshqa xostinglar) sayt tirikligini shu manzil orqali tekshiradi
+app.get('/healthz', (req, res) => res.type('text').send('ok'));
 app.use('/static', express.static(path.join(config.ROOT, 'public'), { maxAge: '1d' }));
 // Ochiq API (bot va agentlar uchun) — cookie va CSRF ishlatmaydi, API kalit bilan ishlaydi
 app.use('/api/v1', require('./routes/api'));
@@ -80,6 +82,14 @@ if (require.main === module) {
   const orders = require('./orders');
   orders.autoAccept();
   setInterval(() => orders.autoAccept(), 10 * 60 * 1000).unref();
+  // ADMIN_EMAIL: shu email bilan ro'yxatdan o'tgan foydalanuvchi avtomatik admin bo'ladi (serverda buyruq yozmasdan)
+  if (process.env.ADMIN_EMAIL) {
+    const { run } = require('./db');
+    const r = run("UPDATE users SET role = 'admin' WHERE lower(email) = lower(?) AND role != 'admin'", process.env.ADMIN_EMAIL.trim());
+    if (r.changes) console.log('ADMIN_EMAIL: admin tayinlandi');
+    // Ro'yxatdan o'tgandan keyin ham ishlashi uchun har daqiqada tekshiramiz
+    setInterval(() => run("UPDATE users SET role = 'admin' WHERE lower(email) = lower(?) AND role != 'admin'", process.env.ADMIN_EMAIL.trim()), 60 * 1000).unref();
+  }
   require('./telegram').start();
   // Yarim qolgan videolarni davom ettirish
   require('./video/service').resume();
