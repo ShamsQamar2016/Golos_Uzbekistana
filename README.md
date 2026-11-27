@@ -105,6 +105,13 @@ Admin panel bosh sahifasida bot holati ko'rinadi.
 hujjatsiz qisqa ariza (admin → "Arizalar") va Telegram tugmasi. Yurist shartnomasi tayyor bo'lgach
 `LEGEND_ENABLED=true` qilinadi va to'liq ariza (hujjatlar bilan) ochiladi.
 
+## ElevenLabs: klon o'rinlari
+
+ElevenLabs har tarifda cheklangan miqdordagi klon ovoz saqlaydi (masalan, Starter — 10 ta). Sayt buni o'zi boshqaradi:
+o'rinlar to'lsa, **sayt yaratgan** klonlardan eng uzoq ishlatilmaganini o'chiradi va kerak bo'lganda qayta yaratadi
+(bir necha soniya ko'proq vaqt oladi). Sayt bazasida yo'q klonlarga (boshqa dasturlaringizniki) tegmaydi.
+Sayt uchun alohida ElevenLabs hisobi tavsiya etiladi.
+
 ## AI yordamchi (Claude)
 
 Har bir sahifaning pastki o'ng burchagida **💬 Yordamchi**: sayt haqidagi savollarga 3 tilda javob beradi,

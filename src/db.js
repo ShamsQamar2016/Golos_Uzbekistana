@@ -314,6 +314,7 @@ addColumn('video_projects', 'live_voice_id', 'INTEGER');
 addColumn('video_projects', 'order_id', 'INTEGER');
 addColumn('orders', 'video_id', 'INTEGER');
 addColumn('voices', 'video_rate_cents', 'INTEGER');
+addColumn('voices', 'ai_used_at', 'TEXT'); // AI ovoz oxirgi marta qachon ishlatilgan (klon o'rinlarini boshqarish uchun)
 addColumn('video_projects', 'started_at', 'TEXT');
 addColumn('video_projects', 'render_attempts', 'INTEGER NOT NULL DEFAULT 0'); // server qayta ishga tushsa — necha marta urinilgan // egasi belgilagan narx (100 so'z), bo'sh bo'lsa — standart
 

@@ -31,7 +31,11 @@ class ProviderError extends Error {
 
 async function readError(res) {
   const body = await res.text().catch(() => '');
-  return new ProviderError(`HTTP ${res.status}: ${body.slice(0, 300)}`, res.status);
+  const err = new ProviderError(`HTTP ${res.status}: ${body.slice(0, 300)}`, res.status);
+  // ElevenLabs: klon o'rinlari to'lgan yoki ovoz o'chirilgan
+  if (/voice_limit_reached/.test(body)) err.voiceLimit = true;
+  if (res.status === 404 || /voice_not_found/.test(body)) err.voiceMissing = true;
+  return err;
 }
 
 /* ---------------- Demo: kalitsiz, mahalliy sinov uchun ---------------- */
@@ -69,7 +73,7 @@ const demo = {
 };
 
 /* ---------------- ElevenLabs: Instant Voice Cloning ---------------- */
-const ELEVEN = 'https://api.elevenlabs.io/v1';
+const ELEVEN = (process.env.ELEVENLABS_API_BASE || 'https://api.elevenlabs.io') + '/v1';
 const elevenlabs = {
   name: 'elevenlabs',
   async ensureVoice(voice) {
@@ -89,6 +93,13 @@ const elevenlabs = {
     const json = await res.json();
     if (!json.voice_id) throw new ProviderError('ElevenLabs: voice_id missing');
     return json.voice_id;
+  },
+  async removeVoice(providerVoiceId) {
+    const res = await fetch(`${ELEVEN}/voices/${encodeURIComponent(providerVoiceId)}`, {
+      method: 'DELETE',
+      headers: { 'xi-api-key': config.ELEVENLABS_API_KEY },
+    });
+    if (!res.ok && res.status !== 404) throw await readError(res);
   },
   async synthesize(voice, providerVoiceId, text) {
     const res = await fetch(`${ELEVEN}/text-to-speech/${encodeURIComponent(providerVoiceId)}?output_format=mp3_44100_128`, {
@@ -135,4 +146,56 @@ function current() {
   return PROVIDERS[config.TTS_PROVIDER] || demo;
 }
 
-module.exports = { current, ProviderError };
+/**
+ * Ovozning provayderdagi nusxasi (klon) id si. Kerak bo'lsa yaratadi.
+ * ElevenLabs'da klon o'rinlari cheklangan (tarifga qarab). O'rinlar to'lsa — sayt yaratgan klonlardan
+ * eng uzoq vaqt ishlatilmaganini o'chirib, o'rnini bo'shatadi. O'chirilgan ovoz keyingi safar
+ * kerak bo'lganda o'zi qayta yaratiladi (bir necha soniya ko'proq vaqt oladi).
+ * Sayt bazasida yo'q klonlarga (boshqa dasturlaringizniki) hech qachon tegmaydi.
+ */
+async function voiceIdFor(voice) {
+  const { get, run } = require('../db');
+  const provider = current();
+  const fresh = get('SELECT provider, provider_voice_id FROM voices WHERE id = ?', voice.id) || {};
+  let id = fresh.provider === provider.name ? fresh.provider_voice_id : null;
+  if (!id) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        id = await provider.ensureVoice({ ...voice, provider: fresh.provider, provider_voice_id: null });
+        break;
+      } catch (err) {
+        if (!err.voiceLimit || !provider.removeVoice || attempt >= 3) {
+          if (err.voiceLimit) err.message = 'Klon o\'rinlari to\'lgan va bo\'shatib bo\'lmadi (sayt yaratgan klon yo\'q). ' + err.message;
+          throw err;
+        }
+        const old = get(
+          `SELECT id, provider_voice_id FROM voices WHERE provider = ? AND provider_voice_id IS NOT NULL AND id != ?
+           ORDER BY COALESCE(ai_used_at, '1970') LIMIT 1`, provider.name, voice.id,
+        );
+        if (!old) throw err;
+        console.log(`AI ovoz: klon o'rinlari to'lgan — eng kam ishlatilgan ovoz #${old.id} klonini bo'shatyapmiz`);
+        await provider.removeVoice(old.provider_voice_id);
+        run('UPDATE voices SET provider_voice_id = NULL WHERE id = ?', old.id);
+      }
+    }
+    run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, id, voice.id);
+  }
+  run("UPDATE voices SET ai_used_at = datetime('now') WHERE id = ?", voice.id);
+  return id;
+}
+
+/** Matnni ovozga aylantiradi. Klon tashqarida o'chirilgan bo'lsa — qayta yaratib, bir marta qayta urinadi. */
+async function speak(voice, text) {
+  const { run } = require('../db');
+  const provider = current();
+  const id = await voiceIdFor(voice);
+  try {
+    return await provider.synthesize(voice, id, text);
+  } catch (err) {
+    if (!err.voiceMissing || provider.name === 'demo') throw err;
+    run('UPDATE voices SET provider_voice_id = NULL WHERE id = ?', voice.id);
+    return provider.synthesize(voice, await voiceIdFor(voice), text);
+  }
+}
+
+module.exports = { current, speak, voiceIdFor, ProviderError };

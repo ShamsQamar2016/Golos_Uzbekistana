@@ -469,15 +469,7 @@ async function render(id) {
     });
 
     // 2) Ovoz: har sahna alohida, uzunligi o'lchanadi
-    const provider = providers.current();
-    let providerVoiceId = null;
-    if (voice) {
-      providerVoiceId = voice.provider === provider.name ? voice.provider_voice_id : null;
-      if (!providerVoiceId) {
-        providerVoiceId = await provider.ensureVoice({ ...voice, provider_voice_id: null });
-        run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, providerVoiceId, voice.id);
-      }
-    }
+    if (voice) await providers.voiceIdFor(voice); // klonni oldindan tayyorlab qo'yamiz (parallel so'rovlar bir xil klonni ishlatsin)
     const order = p.order_id ? get('SELECT * FROM orders WHERE id = ?', p.order_id) : null;
     if (order && order.result_path) {
       // Tirik diktor: bitta audio fayl. Sahnalar uzunligi matn uzunligiga qarab taqsimlanadi.
@@ -498,7 +490,7 @@ async function render(id) {
     if (!(order && order.result_path)) await parallel(scenes, AI_PARALLEL, async (s, i) => {
       let speech = 0;
       if (voice && s.narration) {
-        const out = await provider.synthesize(voice, providerVoiceId, s.narration);
+        const out = await providers.speak(voice, s.narration);
         progress(id, 'video.p_voice', { n: ++done, of: scenes.length });
         s.rawAudio = `voice_${i}${out.ext}`;
         fs.writeFileSync(path.join(cwd, s.rawAudio), out.buffer);

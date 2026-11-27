@@ -76,12 +76,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
   });
 
   try {
-    let providerVoiceId = voice.provider === provider.name ? voice.provider_voice_id : null;
-    if (!providerVoiceId) {
-      providerVoiceId = await provider.ensureVoice({ ...voice, provider_voice_id: providerVoiceId });
-      run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, providerVoiceId, voice.id);
-    }
-    const out = await provider.synthesize(voice, providerVoiceId, clean);
+    const out = await providers.speak(voice, clean);
     const file = crypto.randomBytes(16).toString('hex') + out.ext;
     fs.writeFileSync(path.join(TTS_DIR, file), out.buffer);
     tx(() => {
@@ -144,14 +139,8 @@ async function freeTry({ voiceId, text, ip }) {
   const total = get("SELECT COUNT(*) AS n FROM free_tries WHERE created_at > datetime('now', '-1 day')").n;
   if (total >= config.FREE_TRY_DAILY_TOTAL) throw new TtsError('TRY_DAILY_LIMIT', 429);
   run('INSERT INTO free_tries (ip_hash, voice_id, chars) VALUES (?, ?, ?)', ipHash, voice.id, clean.length);
-  const provider = providers.current();
   try {
-    let providerVoiceId = voice.provider === provider.name ? voice.provider_voice_id : null;
-    if (!providerVoiceId) {
-      providerVoiceId = await provider.ensureVoice({ ...voice, provider_voice_id: null });
-      run('UPDATE voices SET provider = ?, provider_voice_id = ? WHERE id = ?', provider.name, providerVoiceId, voice.id);
-    }
-    const out = await provider.synthesize(voice, providerVoiceId, clean);
+    const out = await providers.speak(voice, clean);
     return { ...out, left: Math.max(0, config.FREE_TRY_PER_IP_DAY - mine - 1) };
   } catch (err) {
     console.error('Free try failed:', err.message);
