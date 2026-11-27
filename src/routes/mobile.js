@@ -519,10 +519,15 @@ router.post('/videos/:id/scenes/:n/image', needUser, (req, res, next) => {
     if (err && err.code !== 'LIMIT_FILE_SIZE') return next(err);
     const n = Number(req.params.n);
     const scenes = video.scenesOf(p);
+    if (req.file && String((req.body || {}).consent) !== '1') {
+      fs.rm(req.file.path, { force: true }, () => {});
+      return fail(res, 400, 'PHOTO_CONSENT', 'video.err_photo_consent');
+    }
     if (err || !req.file || !Number.isInteger(n) || n < 0 || n >= scenes.length) {
       if (req.file) fs.rm(req.file.path, { force: true }, () => {});
       return fail(res, 400, 'BAD_IMAGE', 'video.err_image');
     }
+    run("UPDATE video_projects SET photo_consent_at = datetime('now') WHERE id = ?", p.id);
     const edited = scenes.map((s, i) => ({ index: i, narration: s.narration, visual: s.visual, image: i === n ? path.basename(req.file.path) : undefined }));
     try { video.saveScenes(p, edited); } catch (e) { fs.rm(req.file.path, { force: true }, () => {}); return videoFail(res, e); }
     res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });

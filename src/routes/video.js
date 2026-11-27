@@ -144,6 +144,13 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
   const p = req.project;
   if (p.user_id !== req.user.id) { dropUploads(req); return next('route'); }
   const b = req.body;
+  // O'z rasmi yuklansa: "bu mening suratim yoki suratdagi odamning roziligi bor" belgisi majburiy
+  if ((req.files || []).length && b.photo_consent !== '1') {
+    dropUploads(req);
+    res.flash('video.err_photo_consent', 'err');
+    return res.redirect('/video/' + p.id + '#scenes');
+  }
+  if ((req.files || []).length) require('../db').run("UPDATE video_projects SET photo_consent_at = datetime('now') WHERE id = ?", p.id);
   const files = Object.fromEntries((req.files || []).map((f) => [f.fieldname, path.basename(f.path)]));
   const n = Math.min(Number(b.count) || 0, config.VIDEO_MAX_IMAGES);
   const edited = [];

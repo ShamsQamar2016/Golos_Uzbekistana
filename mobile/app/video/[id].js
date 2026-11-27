@@ -1,6 +1,6 @@
 // Video loyihasi: ssenariyni ko'rish, tahrirlash, ovoz tanlash, tasdiqlash, kutish, tayyor video
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Alert, Image, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -44,10 +44,15 @@ export default function VideoProject() {
   };
   const setVoice = (v) => act('voice', () => patch(`/videos/${p.id}`, { voice: v }));
   const pickImage = async (n) => {
+    const ok = await new Promise((resolve) => Alert.alert('📷', t('video.photo_consent'), [
+      { text: t('cancel'), style: 'cancel', onPress: () => resolve(false) },
+      { text: t('ok'), onPress: () => resolve(true) },
+    ]));
+    if (!ok) return;
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
     if (res.canceled || !res.assets || !res.assets[0]) return;
     const a = res.assets[0];
-    act('img' + n, () => upload(`/videos/${p.id}/scenes/${n}/image`, 'image', { uri: a.uri, name: a.fileName || `scene${n}.jpg`, mimeType: a.mimeType || 'image/jpeg' }));
+    act('img' + n, () => upload(`/videos/${p.id}/scenes/${n}/image`, 'image', { uri: a.uri, name: a.fileName || `scene${n}.jpg`, mimeType: a.mimeType || 'image/jpeg' }, { consent: 1 }));
   };
   const currentVoice = p.live_voice_id ? 'live:' + p.live_voice_id : p.voice_id ? String(p.voice_id) : '';
 

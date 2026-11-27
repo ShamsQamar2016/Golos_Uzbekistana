@@ -121,6 +121,7 @@
       <p class="muted small">🎙 <%= t('video.live_hint') %></p>
       <label class="check"><input type="checkbox" name="subtitles" value="1" <%= p.subtitles ? 'checked' : '' %>> <span><%= t('video.f_subtitles') %></span></label>
       <label class="check"><input type="checkbox" name="music" value="1" <%= p.music ? 'checked' : '' %>> <span><%= t('video.f_music') %></span></label>
+      <label class="check photo-consent"><input type="checkbox" name="photo_consent" value="1"> <span>📷 <%= t('video.photo_consent') %></span></label>
       <button class="btn btn-ghost" name="action" value="save"><%= t('video.save_recalc') %></button>
     </details>
   </form>
