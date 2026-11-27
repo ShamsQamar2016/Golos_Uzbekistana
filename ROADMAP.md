@@ -4,22 +4,23 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 
 ## 1. Sinov (hozir, uydagi kompyuterda)
 - [ ] Ovoz yozib ko'rish (mikrofon yoki telefonda yozib, `.ogg`/`.m4a` faylni yuklash)
-- [ ] Moderatsiya → tasdiqlash → balans to'ldirish → AI ovozlashtirishni demo rejimda sinash
-- [ ] ElevenLabs kalitini `.env` ga yozib, o'zbekcha sifatni sinash
+- [x] Moderatsiya → tasdiqlash → balans to'ldirish → AI ovozlashtirishni demo rejimda sinash
+- [x] ElevenLabs kalitini `.env` ga yozib, o'zbekcha sifatni sinash
       (`eleven_multilingual_v2` va `eleven_v3` modellarini solishtirish)
 - [ ] Buyurtma jarayoni: topshirish → tuzatish → qabul / nizo
 
 - [x] Telegram botni ulash: BotFather tokeni → `.env` → admin panel → «Telegram'ni ulash» (ishlayapti)
 
 ## 2. Domen va internetga chiqarish
-- [ ] `sonovox.uz` domenini sotib olish (TCLOUD / Turon Media, 30 000 so'm/yil)
+- [x] Domen olindi: **sonomedia.uz** (TurON, 2027-11-26 gacha)
       — DNS ni to'liq boshqarish mumkin (javob keldi); verifikatsiya (ID karta) kutilmoqda, balans to'ldirilgan
-- [ ] Render.com uchun sozlash fayli (doimiy disk bilan: baza va audio fayllar uchun)
-- [ ] Domenni Render'ga ulash, HTTPS, `PUBLIC_URL=https://sonovox.uz`
+- [x] Render.com uchun sozlash fayli (doimiy disk bilan: baza va audio fayllar uchun)
+- [x] Domen Render'ga ulandi, HTTPS, `PUBLIC_URL=https://sonomedia.uz`; email (Resend) ulandi
 - [x] Ma'lumotlar zaxirasi (backup) tartibi — avtomatik, backup.bat / restore.bat
-- [ ] Sayt nomi "Golos Uzbekistana" bo'lib qoladi, domen — sonovox.uz
+- [x] Sayt nomi "Golos Uzbekistana", domen — sonomedia.uz
 
 ## 3. To'lovlar
+- [ ] Click/Payme'dan keyin: ovozlarni **oylik obuna** va **eksklyuziv ijara** (bitta brendga, muddatli)
 - [ ] Click va Payme orqali balansni onlayn to'ldirish (hozir admin qo'lda to'ldiradi)
 - [ ] Ovoz egalariga pulni avtomatik o'tkazish (hozir admin qo'lda "to'landi" deb belgilaydi)
 
@@ -29,13 +30,13 @@ Kelishilgan, lekin hali qilinmagan ishlar. Bajarilganda `[x]` qo'yiladi.
 
 ## 5. Mijozlar oqimi (ElevenLabs tajribasidan)
 - [x] Google uchun maxsus sahifalar: /ovoz/reklama, audiokitob, multfilm, video, avtojavob + sitemap.xml
-- [ ] Domen ulangach: PUBLIC_URL, Google Search Console'ga sayt va sitemap.xml ni qo'shish
+- [ ] Google Search Console'ga sonomedia.uz va sitemap.xml ni qo'shish
 - [x] Bosh sahifada ro'yxatdan o'tmasdan bepul sinash (200 belgi, kuniga 3 marta)
 - [ ] Keyinchalik: reklama sayti va ishchi dastur (`/app`) ni ajratish
 
 ## 5b. AI yordamchi
 - [x] Saytda AI yordamchi (Claude Haiku 5.5): savol-javob, ovoz topish, administratorga yuborish
-- [ ] console.anthropic.com da API kalit olish (Anthropic API O'zbekistonda ishlashini tekshirish) va `.env` ga yozish
+- [x] console.anthropic.com da API kalit olish (Anthropic API O'zbekistonda ishlashini tekshirish) va `.env` ga yozish
 - [ ] O'zbekcha javoblar sifatini sinash; yetmasa CHAT_MODEL ni claude-sonnet-5-5 ga almashtirish
 
 ## 5b. Video yaratish
