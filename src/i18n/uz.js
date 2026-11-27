@@ -441,7 +441,7 @@ module.exports = {
   "show.err_one_source": "Yoki fayl, yoki YouTube havolasi — ikkalasi emas.",
   "show.err_child_ai": "Bola ovozi AI namunasida ishlatilmaydi.",
 
-  "nav.retro": "Retro",
+  "nav.retro": "Retro ovozlar",
   "retro.title": "Retro ovozlar",
   "retro.intro": "Bir avlod bilan birga ulg'aygan ovozlar: afsonaviy diktorlar va dublyaj ustalari — merosxo'rlarining ruxsati bilan, hamda bugungi ustalar ijrosidagi retro uslubdagi ovozlar.",
   "retro.badge": "Retro uslubi",
@@ -677,7 +677,7 @@ module.exports = {
   'common.choose': 'Tanlang',
   'footer.text': "Ovozlar faqat egalarining roziligi bilan joylashtiriladi.",
   // ---- Video ----
-  "nav.video": "Video",
+  "nav.video": "Video yaratish",
   "video.title": "Matndan video yaratish",
   "video.lead": "G'oyangizni yozing — AI ssenariy, rasmlar va ovoz bilan tayyor video qilib beradi. Masalan: «3–5 yoshli bolalar uchun tishni tozalash haqida multfilm». O'z ssenariyingiz va rasmlaringiz bo'lsa, ular uchun pul to'lamaysiz.",
   "video.cta_ai": "G'oyadan video",
