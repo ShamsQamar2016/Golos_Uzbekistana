@@ -489,7 +489,9 @@
     });
   }
   // ---- Menyu: ochiq bo'limni tashqariga bosilganda yopish; bittasi ochilsa boshqasi yopiladi ----
-  var dds = document.querySelectorAll('.nav details.dd');
+  var navT = document.getElementById('nav-toggle');
+  document.querySelectorAll('.side-nav a').forEach(function (a) { a.addEventListener('click', function () { if (navT) navT.checked = false; }); });
+  var dds = document.querySelectorAll('details.dd');
   document.addEventListener('click', function (e) {
     dds.forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
   });

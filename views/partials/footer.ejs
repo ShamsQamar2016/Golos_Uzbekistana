@@ -9,6 +9,7 @@
     <span class="footer-links"><a href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ Telegram</a> · <a href="/api-docs">🤖 API</a> · <a href="/rules"><%= t('nav.rules') %></a></span>
   </div>
 </footer>
+</div>
 <% if (!path.startsWith('/admin')) { %><%- include('assistant') %><% } %>
 <script src="/static/js/app.js?v=<%= v %>" defer></script>
 </body>
