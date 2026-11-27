@@ -566,7 +566,7 @@ module.exports = {
   "try.text": "Ovozni tanlang, matningizni yozing — sun'iy intellekt uni bir necha soniyada o'qib beradi. Ro'yxatdan o'tish shart emas.",
   "try.voice": "Ovoz",
   "try.btn": "Eshitish",
-  "try.sample": "Assalomu alaykum! Bu matnni istalgan ovozda eshitib ko'ring.",
+  "try.sample": "Assalomu alaykum! Ertalabki choy, yangi uzilgan non va do'stlar bilan suhbat — kun shunday chiroyli boshlansin. Yaxshi kayfiyat tilaymiz!",
   "try.limit_note": "kuniga {n} marta bepul",
   "try.cta": "Yoqdimi? To'liq matnlar, jonli diktorlar va API uchun:",
   "try.err_limit": "Bugungi bepul urinishlar tugadi. Ro'yxatdan o'ting — to'liq imkoniyatlar ochiladi.",
