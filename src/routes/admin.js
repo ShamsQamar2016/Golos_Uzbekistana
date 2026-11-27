@@ -157,6 +157,37 @@ router.post('/backups', verifyCsrf, (req, res) => {
   res.redirect('/admin/backups');
 });
 
+/* ---------- AI ovoz sinovi: ikki modelni solishtirish ---------- */
+
+const COMPARE_MODELS = ['eleven_v3', 'eleven_multilingual_v2'];
+function aiVoicesList() {
+  return all("SELECT id, title FROM voices WHERE status = 'approved' AND ai_consent = 1 AND ai_enabled = 1 AND is_minor = 0 AND category != 'legend' ORDER BY title");
+}
+router.get('/tts-test', (req, res) => {
+  res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results: null, form: {}, error: null, models: COMPARE_MODELS });
+});
+router.post('/tts-test', verifyCsrf, async (req, res) => {
+  const config = require('../config');
+  const providers = require('../tts/providers');
+  const voice = require('../tts/service').aiVoice(req.body.voice_id);
+  const text = String(req.body.text || '').trim().slice(0, 500);
+  const form = { voice_id: Number(req.body.voice_id), text };
+  const render = (results, error) => res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results, form, error, models: COMPARE_MODELS });
+  if (!voice || !text) return render(null, res.locals.t('auth.err_required'));
+  if (config.TTS_PROVIDER !== 'elevenlabs') return render(null, 'TTS_PROVIDER=elevenlabs emas');
+  const results = [];
+  for (const model of COMPARE_MODELS) {
+    try {
+      const out = await providers.speak(voice, text, { model });
+      results.push({ model, src: `data:${out.mime};base64,${out.buffer.toString('base64')}`, current: model === config.ELEVENLABS_MODEL });
+    } catch (err) {
+      results.push({ model, error: String(err.message).slice(0, 300) });
+    }
+  }
+  const sample = `/audio/${voice.id}`;
+  render({ results, sample, similarity: config.ELEVENLABS_SIMILARITY, stability: config.ELEVENLABS_STABILITY }, null);
+});
+
 /* ---------- Videolar ---------- */
 
 router.get('/videos', (req, res) => {

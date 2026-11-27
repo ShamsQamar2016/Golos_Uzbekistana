@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🎧 <%= t('admin.tts_test') %></h1>
+<p class="muted"><%= t('admin.tts_test_hint') %></p>
+<% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
+<form method="post" action="/admin/tts-test" class="form card" data-busy-form>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label><%= t('order.voice') %>
+    <select name="voice_id" required>
+      <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= form.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
+    </select></label>
+  <label><%= t('order.script') %><textarea name="text" rows="3" maxlength="500" required><%= form.text || t('try.sample') %></textarea></label>
+  <button class="btn" data-busy="<%= t('tts.busy') %>">▶ <%= t('admin.tts_test_btn') %></button>
+</form>
+<% if (results) { %>
+  <div class="grid-3" style="margin-top:16px">
+    <div class="card"><b>🎙 <%= t('admin.tts_original') %></b><audio controls src="<%= results.sample %>"></audio></div>
+    <% results.results.forEach(function (r) { %>
+      <div class="card <%= r.current ? 'tier-standard' : '' %>">
+        <b><%= r.model %></b> <% if (r.current) { %><span class="tag tag-ai"><%= t('admin.tts_current') %></span><% } %>
+        <% if (r.error) { %><p class="small" style="color:var(--red)"><%= r.error %></p><% } else { %><audio controls src="<%= r.src %>"></audio><% } %>
+      </div>
+    <% }) %>
+  </div>
+  <p class="muted small"><%= t('admin.tts_settings', { sim: results.similarity, stab: results.stability }) %></p>
+<% } %>
+<%- include('../partials/footer') %>

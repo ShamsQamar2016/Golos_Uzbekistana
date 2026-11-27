@@ -2,6 +2,11 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 
+function num01(env, def) {
+  const n = Number(env);
+  return env !== undefined && env !== '' && Number.isFinite(n) && n >= 0 && n <= 1 ? n : def;
+}
+
 function centsList(env, def) {
   const parts = String(env || '').split(',').map((x) => Number(x.trim()));
   return parts.length === 3 && parts.every((n) => Number.isFinite(n) && n >= 0) ? parts : def;
@@ -28,6 +33,10 @@ module.exports = {
   TTS_PROVIDER: (process.env.TTS_PROVIDER || 'demo').toLowerCase(),
   ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY || '',
   ELEVENLABS_MODEL: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2',
+  // Ovoz egasiga o'xshashlik (0–1): qancha yuqori bo'lsa, shuncha yaqin; juda yuqorisi namunadagi shovqinni ham takrorlaydi
+  ELEVENLABS_SIMILARITY: num01(process.env.ELEVENLABS_SIMILARITY, 0.9),
+  // Barqarorlik (0–1): yuqori — bir xil, tekis o'qish; past — jonliroq, lekin ovozdan uzoqlashishi mumkin
+  ELEVENLABS_STABILITY: num01(process.env.ELEVENLABS_STABILITY, 0.5),
   FAL_KEY: process.env.FAL_KEY || '',
   FAL_TTS_MODEL: process.env.FAL_TTS_MODEL || 'fal-ai/f5-tts',
   // AI narxi: har 1000 belgi uchun, sentda (100 = $1, taxminan 1 daqiqa nutq)

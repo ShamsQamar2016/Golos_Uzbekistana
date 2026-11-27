@@ -101,11 +101,21 @@ const elevenlabs = {
     });
     if (!res.ok && res.status !== 404) throw await readError(res);
   },
-  async synthesize(voice, providerVoiceId, text) {
+  async synthesize(voice, providerVoiceId, text, opts = {}) {
     const res = await fetch(`${ELEVEN}/text-to-speech/${encodeURIComponent(providerVoiceId)}?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': config.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-      body: JSON.stringify({ text, model_id: config.ELEVENLABS_MODEL }),
+      body: JSON.stringify({
+        text,
+        model_id: opts.model || config.ELEVENLABS_MODEL,
+        // O'xshashlikni oshirish: ovoz egasiga imkon qadar yaqin
+        voice_settings: {
+          stability: config.ELEVENLABS_STABILITY,
+          similarity_boost: config.ELEVENLABS_SIMILARITY,
+          style: 0,
+          use_speaker_boost: true,
+        },
+      }),
     });
     if (!res.ok) throw await readError(res);
     return { buffer: Buffer.from(await res.arrayBuffer()), mime: 'audio/mpeg', ext: '.mp3' };
@@ -185,16 +195,16 @@ async function voiceIdFor(voice) {
 }
 
 /** Matnni ovozga aylantiradi. Klon tashqarida o'chirilgan bo'lsa — qayta yaratib, bir marta qayta urinadi. */
-async function speak(voice, text) {
+async function speak(voice, text, opts) {
   const { run } = require('../db');
   const provider = current();
   const id = await voiceIdFor(voice);
   try {
-    return await provider.synthesize(voice, id, text);
+    return await provider.synthesize(voice, id, text, opts);
   } catch (err) {
     if (!err.voiceMissing || provider.name === 'demo') throw err;
     run('UPDATE voices SET provider_voice_id = NULL WHERE id = ?', voice.id);
-    return provider.synthesize(voice, await voiceIdFor(voice), text);
+    return provider.synthesize(voice, await voiceIdFor(voice), text, opts);
   }
 }
 
