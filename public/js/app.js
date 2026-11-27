@@ -210,7 +210,7 @@
 
     // Matnni xavfsiz chiqarish: /voices/12 kabi yo'llar havolaga aylanadi
     var renderText = function (el, text) {
-      var re = /(\/(?:voices|ovoz|retro|famous|namunalar|video|api-docs|api-keys|rules|dashboard|register|login)(?:\/[\w-]+)?)/g;
+      var re = /(\/(?:voices|ovoz|retro|famous|namunalar|video|forgot|register|login|api-docs|api-keys|rules|dashboard)(?:\/[\w-]+)?)/g;
       var last = 0, m;
       while ((m = re.exec(text))) {
         el.appendChild(document.createTextNode(text.slice(last, m.index)));
