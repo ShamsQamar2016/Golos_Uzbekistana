@@ -578,3 +578,26 @@ label.tier:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 
 .attach-status.err { color: var(--red); }
 .bulk-images { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
 .bulk-images input { margin-top: 6px; }
+
+/* ---------- Menyu: ochiladigan bo'limlar (Ovozlar, Til) ---------- */
+.dd { position: relative; }
+.dd > summary { list-style: none; cursor: pointer; padding: 6px 2px; border-bottom: 2px solid transparent; color: var(--text); white-space: nowrap; }
+.dd > summary::-webkit-details-marker { display: none; }
+.dd > summary::after { content: " ▾"; font-size: .75em; color: var(--muted); }
+.dd > summary:hover { color: var(--primary); }
+.dd.active > summary { border-color: var(--primary); color: var(--primary); }
+.dd-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 190px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; z-index: 20; }
+.dd-menu.dd-right { left: auto; right: 0; min-width: 150px; }
+.dd-menu a { padding: 8px 10px; border-radius: 6px; color: var(--text); white-space: nowrap; }
+.dd-menu a:hover { background: var(--primary-soft); text-decoration: none; }
+.dd-menu a.on { color: var(--primary); font-weight: 600; }
+.nav { flex-wrap: nowrap; }
+@media (max-width: 1100px) { .nav { gap: 4px 10px; } .nav > a, .dd > summary { font-size: .9rem; } }
+@media (max-width: 860px) {
+  .nav { flex-wrap: wrap; }
+  .dd > summary { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .dd.active > summary { border-bottom-color: var(--line); }
+  .dd-menu { position: static; box-shadow: none; border: 0; padding: 0 0 0 14px; min-width: 0; }
+  .dd-menu a { padding: 9px 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+}

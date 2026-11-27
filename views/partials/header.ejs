@@ -27,12 +27,19 @@
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu">
     <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
     <nav class="nav">
-      <a href="/voices" class="<%= path.startsWith('/voices') && path !== '/voices/new' ? 'active' : '' %>"><%= t('nav.voices') %></a>
-      <a href="/famous" class="<%= path === '/famous' ? 'active' : '' %>">★ <%= t('nav.famous') %></a>
-      <a href="/retro" class="<%= path === '/retro' ? 'active' : '' %>">📻 <%= t('nav.retro') %></a>
+      <a href="/" class="<%= path === '/' ? 'active' : '' %>">🏠 <%= t('nav.home') %></a>
+      <% var voicesOn = (path.startsWith('/voices') && path !== '/voices/new') || path === '/famous' || path === '/retro' || path === '/namunalar'; %>
+      <details class="dd <%= voicesOn ? 'active' : '' %>">
+        <summary>🎙 <%= t('nav.voices') %></summary>
+        <div class="dd-menu">
+          <a href="/voices" class="<%= path === '/voices' ? 'on' : '' %>"><%= t('nav.all_voices') %></a>
+          <a href="/famous" class="<%= path === '/famous' ? 'on' : '' %>">★ <%= t('nav.famous') %></a>
+          <a href="/retro" class="<%= path === '/retro' ? 'on' : '' %>">📻 <%= t('nav.retro') %></a>
+          <a href="/namunalar" class="<%= path === '/namunalar' ? 'on' : '' %>">🎬 <%= t('nav.showcase') %></a>
+        </div>
+      </details>
       <a href="/video" class="<%= path.startsWith('/video') ? 'active' : '' %>">🎥 <%= t('nav.video') %></a>
-      <a href="/namunalar" class="<%= path === '/namunalar' ? 'active' : '' %>">🎬 <%= t('nav.showcase') %></a>
-      <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
+      <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>">➕ <%= t('nav.add_voice') %></a>
       <% if (user) { %>
         <a href="/dashboard" class="<%= path === '/dashboard' ? 'active' : '' %>"><%= t('nav.dashboard') %> <span class="pill"><%= money(user.balance_cents) %></span></a>
         <% if (user.role === 'admin') { %><a href="/admin" class="<%= path.startsWith('/admin') ? 'active' : '' %>"><%= t('nav.admin') %></a><% } %>
@@ -44,11 +51,14 @@
         <a href="/login"><%= t('nav.login') %></a>
         <a href="/register" class="btn btn-sm"><%= t('nav.register') %></a>
       <% } %>
-      <span class="langs">
-        <% locales.forEach(function (l) { %>
-          <a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>" title="<%= l.label %>"><%= l.short %></a>
-        <% }) %>
-      </span>
+      <details class="dd dd-lang">
+        <summary title="Til / Язык">🌐 <%= locales.filter(function (l) { return l.code === locale; })[0].short %></summary>
+        <div class="dd-menu dd-right">
+          <% locales.forEach(function (l) { %>
+            <a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>"><%= l.label %></a>
+          <% }) %>
+        </div>
+      </details>
     </nav>
   </div>
 </header>

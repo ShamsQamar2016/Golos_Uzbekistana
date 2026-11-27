@@ -882,4 +882,5 @@ module.exports = {
   "video.bulk_images": "Rasmlarni bir yo'la yuklash",
   "video.bulk_images_hint": "Bir nechta rasmni tanlang — ular tartib bilan 1-sahnadan boshlab joylashadi. Pastdagi rozilik belgisini qo'yib, «Saqlash» ni bosing.",
   "login_needed_short": "Avval saytga kiring.",
+  "nav.all_voices": "Barcha ovozlar",
 };

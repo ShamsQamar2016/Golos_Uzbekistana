@@ -488,6 +488,16 @@
         .then(function () { sf.value = ''; });
     });
   }
+  // ---- Menyu: ochiq bo'limni tashqariga bosilganda yopish; bittasi ochilsa boshqasi yopiladi ----
+  var dds = document.querySelectorAll('.nav details.dd');
+  document.addEventListener('click', function (e) {
+    dds.forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+  dds.forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      if (d.open) dds.forEach(function (o) { if (o !== d) o.removeAttribute('open'); });
+    });
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();
