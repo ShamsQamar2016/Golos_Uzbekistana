@@ -649,3 +649,20 @@ body { display: block; }
   .side-backdrop { top: 60px; }
   .nav-toggle:checked ~ .side-backdrop { top: 60px; }
 }
+/* Logotip yuqori qatorning o'rtasida */
+.topbar .topbar-inner { position: relative; }
+.topbar .logo-mobile { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.l-short { display: none; }
+@media (max-width: 860px) {
+  .l-long { display: none; }
+  .l-short { display: inline; }
+}
+@media (max-width: 360px) {
+  .logo-mobile { font-size: .95rem; }
+}
+@media (max-width: 380px) {
+  .logo-mobile { font-size: .88rem; gap: 6px; }
+  .logo-mobile .logo-mark { height: 26px; padding: 0 5px; }
+  .dd-lang > summary { padding: 4px 7px; font-size: .8rem; }
+  .topbar .topbar-inner { padding: 0 8px; }
+}

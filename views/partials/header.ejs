@@ -63,7 +63,8 @@
       <span>Golos <b>Uzbekistana</b></span>
     </a>
     <details class="dd dd-lang">
-      <summary title="Til / Язык">🌐 <%= locales.filter(function (l) { return l.code === locale; })[0].label %></summary>
+      <% var curL = locales.filter(function (l) { return l.code === locale; })[0]; %>
+      <summary title="Til / Язык">🌐 <span class="l-long"><%= curL.label %></span><span class="l-short"><%= curL.short %></span></summary>
       <div class="dd-menu dd-right">
         <% locales.forEach(function (l) { %>
           <a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>"><%= l.label %></a>
