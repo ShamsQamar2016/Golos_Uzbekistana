@@ -571,3 +571,4 @@ label.tier:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 
 .inline-form { display: inline; }
 .video-rate { margin-top: 6px; gap: 4px !important; align-items: center !important; }
 .video-rate input { width: 70px !important; }
+.video-wait .eta { font-size: 1.1rem; font-weight: 600; color: var(--primary); }

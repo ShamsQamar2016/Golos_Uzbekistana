@@ -358,17 +358,62 @@ function setSample(tier, projectId) {
   run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'video_sample_' + tier, String(Number(projectId)));
 }
 
-/* ---------------- Navbat (bir vaqtda bitta video) ---------------- */
+/* ---------------- Navbat ----------------
+ * Bir vaqtda bir nechta video tayyorlanadi: AI xizmatlarini (rasm, ovoz, klip) kutish hammasi uchun parallel.
+ * Xotira ko'p yeydigan ffmpeg qadamlari esa ffmpeg.js dagi "slot"lar bilan cheklangan (512 MB serverda — bittadan).
+ */
+const MAX_ACTIVE = Number(process.env.VIDEO_MAX_ACTIVE) || 6;
+const AI_PARALLEL = 3; // bitta video ichida bir vaqtda nechta AI so'rov (rasm / ovoz / klip)
+const active = new Set();
 
-let busy = false;
 function kick() {
-  if (busy) return;
-  const next = get("SELECT id FROM video_projects WHERE status = 'queued' ORDER BY id LIMIT 1");
-  if (!next) return;
-  busy = true;
-  render(next.id)
-    .catch((err) => console.error(`Video #${next.id}:`, err.message))
-    .finally(() => { busy = false; setImmediate(kick); });
+  while (active.size < MAX_ACTIVE) {
+    const ids = [...active];
+    const next = get(
+      `SELECT id FROM video_projects WHERE status = 'queued'${ids.length ? ` AND id NOT IN (${ids.map(() => '?').join(',')})` : ''} ORDER BY id LIMIT 1`,
+      ...ids,
+    );
+    if (!next) return;
+    active.add(next.id);
+    render(next.id)
+      .catch((err) => console.error(`Video #${next.id}:`, err.message))
+      .finally(() => { active.delete(next.id); setImmediate(kick); });
+  }
+}
+
+/** Ro'yxatni cheklangan parallellikda qayta ishlaydi (tartib saqlanadi). */
+async function parallel(items, limit, fn) {
+  let i = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) { const k = i++; await fn(items[k], k); }
+  });
+  await Promise.all(workers);
+}
+
+/** Taxminiy kutish: shu darajadagi oxirgi videolar qancha vaqt olgani bo'yicha. */
+const DEFAULT_SECONDS = { economy: 90, standard: 600, pro: 900 };
+function estimateSeconds(tier) {
+  const r = get(
+    `SELECT AVG((julianday(finished_at) - julianday(started_at)) * 86400) AS s FROM (
+       SELECT finished_at, started_at FROM video_projects
+       WHERE tier = ? AND status = 'done' AND started_at IS NOT NULL ORDER BY id DESC LIMIT 20)`,
+    tier,
+  );
+  return Math.round((r && r.s) || DEFAULT_SECONDS[tier] || 300);
+}
+/** Mijozga ko'rsatish uchun: navbatda oldida nechta video bor va taxminan qancha qoldi (soniya). */
+function waitInfo(p) {
+  if (!['queued', 'rendering'].includes(p.status)) return null;
+  const total = estimateSeconds(p.tier);
+  if (p.status === 'rendering' && p.started_at) {
+    const elapsed = (Date.now() - new Date(p.started_at.replace(' ', 'T') + 'Z').getTime()) / 1000;
+    return { ahead: 0, eta_s: Math.max(20, Math.round(total - elapsed)) };
+  }
+  const ahead = get("SELECT COUNT(*) AS n FROM video_projects WHERE status = 'queued' AND id < ?", p.id).n;
+  const busy = get("SELECT COUNT(*) AS n FROM video_projects WHERE status = 'rendering'").n;
+  // Bo'sh o'rin bo'lsa — darhol boshlanadi; aks holda oldidagilar tugashini kutadi
+  const rounds = busy + ahead >= MAX_ACTIVE ? Math.ceil((ahead + 1) / MAX_ACTIVE) : 0;
+  return { ahead, eta_s: total * (rounds + 1) };
 }
 
 /** Sayt qayta ishga tushganda: yarim qolgan videolar qaytadan navbatga. */
@@ -391,7 +436,7 @@ const DEMO_COLORS = ['0x3b6fd8', '0x2f9e6b', '0xd8863b', '0x8e4fd1', '0xd14f6b',
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
 async function render(id) {
-  run("UPDATE video_projects SET status = 'rendering', render_attempts = render_attempts + 1 WHERE id = ?", id);
+  run("UPDATE video_projects SET status = 'rendering', render_attempts = render_attempts + 1, started_at = COALESCE(started_at, datetime('now')) WHERE id = ?", id);
   const p = get('SELECT * FROM video_projects WHERE id = ?', id);
   const cwd = dirOf(id);
   fs.mkdirSync(path.join(cwd, 'fonts'), { recursive: true });
@@ -405,13 +450,12 @@ async function render(id) {
   const useAiVideo = p.tier !== 'economy' && ai.hasFal();
 
   try {
-    // 1) Rasmlar
-    for (let i = 0; i < scenes.length; i++) {
-      progress(id, 'video.p_image', { n: i + 1, of: scenes.length });
-      const s = scenes[i];
-      if (s.image) { s.file = s.image; continue; }
+    // 1) Rasmlar (bir nechtasi bir vaqtda)
+    let done = 0;
+    await parallel(scenes, AI_PARALLEL, async (s, i) => {
+      if (s.image) { s.file = s.image; return; }
       const existing = fs.readdirSync(cwd).find((f) => f.startsWith(`ai_${i}.`));
-      if (existing) { s.file = existing; continue; } // qayta ishga tushganda tayyor rasm qayta chizilmaydi
+      if (existing) { s.file = existing; return; } // qayta ishga tushganda tayyor rasm qayta chizilmaydi
       if (ai.hasFal()) {
         const prompt = [p.character, s.visual || s.narration].filter(Boolean).join('. ');
         const img = await ai.makeImage({ prompt, aspect: p.aspect, tier: p.tier });
@@ -421,7 +465,8 @@ async function render(id) {
         s.file = `ai_${i}.png`;
         await ff.colorImage(s.file, wh, DEMO_COLORS[i % DEMO_COLORS.length], cwd);
       }
-    }
+      progress(id, 'video.p_image', { n: ++done, of: scenes.length });
+    });
 
     // 2) Ovoz: har sahna alohida, uzunligi o'lchanadi
     const provider = providers.current();
@@ -449,12 +494,12 @@ async function render(id) {
       await ff.normAudio(liveFile, 'a_all.wav', all, cwd);
       scenes.forEach((s, i) => { s.audio = i === 0 ? 'a_all.wav' : null; });
     }
-    for (let i = 0; i < scenes.length && !(order && order.result_path); i++) {
-      const s = scenes[i];
+    done = 0;
+    if (!(order && order.result_path)) await parallel(scenes, AI_PARALLEL, async (s, i) => {
       let speech = 0;
       if (voice && s.narration) {
-        progress(id, 'video.p_voice', { n: i + 1, of: scenes.length });
         const out = await provider.synthesize(voice, providerVoiceId, s.narration);
+        progress(id, 'video.p_voice', { n: ++done, of: scenes.length });
         s.rawAudio = `voice_${i}${out.ext}`;
         fs.writeFileSync(path.join(cwd, s.rawAudio), out.buffer);
         speech = await ff.duration(s.rawAudio, cwd);
@@ -464,16 +509,15 @@ async function render(id) {
       s.audio = `a_${i}.wav`;
       if (s.rawAudio) await ff.normAudio(s.rawAudio, s.audio, s.seconds, cwd);
       else await ff.silence(s.audio, s.seconds, cwd);
-    }
+    });
 
-    // 3) Har sahna videosi
-    for (let i = 0; i < scenes.length; i++) {
-      const s = scenes[i];
+    // 3) Har sahna videosi: AI klip so'rovlari parallel; ffmpeg qismi slot bo'shashini kutadi
+    done = 0;
+    await parallel(scenes, AI_PARALLEL, async (s, i) => {
       s.part = `v_${i}.mp4`;
       if (useAiVideo) {
         const clip = `clip_${i}.mp4`;
         if (!fs.existsSync(path.join(cwd, clip))) {
-          progress(id, 'video.p_clip', { n: i + 1, of: scenes.length });
           const buf = await ai.animate({
             tier: p.tier,
             imageBuffer: fs.readFileSync(path.join(cwd, s.file)),
@@ -485,11 +529,12 @@ async function render(id) {
           fs.writeFileSync(path.join(cwd, clip), buf);
         }
         await ff.fitClip(clip, s.part, s.seconds, wh, cwd);
+        progress(id, 'video.p_clip', { n: ++done, of: scenes.length });
       } else {
-        progress(id, 'video.p_slide', { n: i + 1, of: scenes.length });
         await ff.kenBurns(s.file, s.part, s.seconds, wh, i, cwd);
+        progress(id, 'video.p_slide', { n: ++done, of: scenes.length });
       }
-    }
+    });
 
     // 4) Yig'ish
     progress(id, 'video.p_final', {});
@@ -538,5 +583,5 @@ function isImageName(name) {
 module.exports = {
   TIERS, ASPECTS, DURATIONS, LANGS, MOODS, SCENES_FOR, VIDEO_DIR, MUSIC_DIR, MUSIC_EXT, VideoError,
   create, regenerate, saveScenes, startRender, onOrderClosed, liveVoices, liveVoice, liveRate, livePrice, quote, scenesOf, narratorVoices, packagePrice, priceTable,
-  resume, kick, forUser, dirOf, isImageName, musicFiles, samples, setSample,
+  resume, kick, forUser, waitInfo, estimateSeconds, dirOf, isImageName, musicFiles, samples, setSample,
 };

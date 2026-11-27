@@ -851,4 +851,7 @@ module.exports = {
   "video.err_rate": "Narx $0.50 dan $50 gacha bo'lishi kerak.",
   "video.status.waiting_voice": "Diktor yozmoqda",
   "m.err_auth": "Avval ilovaga kiring.",
+  "video.eta": "Taxminan {m} daqiqa qoldi",
+  "video.eta_soon": "Bir daqiqadan kamroq qoldi",
+  "video.queue_ahead": "Navbatda oldingizda {n} ta video bor",
 };

@@ -94,6 +94,7 @@ router.get('/video/:id', requireUser, loadProject, (req, res) => {
     order: p.order_id ? require('../db').get('SELECT id, status, due_at, review_until FROM orders WHERE id = ?', p.order_id) : null,
     prices: video.priceTable(),
     progress: p.progress ? JSON.parse(p.progress) : null,
+    wait: video.waitInfo(p),
     maxScenes: config.VIDEO_MAX_IMAGES,
     demo: { fal: !ai.hasFal() },
     regenLeft: Math.max(0, config.VIDEO_MAX_REGEN - p.regen_count),

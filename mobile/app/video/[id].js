@@ -68,7 +68,9 @@ export default function VideoProject() {
         <Card style={{ alignItems: 'center' }}>
           <Loading />
           <T>{t('video.wait')}</T>
+          {p.wait && p.wait.ahead > 0 ? <T style={{ fontWeight: '600' }}>{t('video.queue_ahead', { n: p.wait.ahead })}</T> : null}
           {p.progress ? <T muted small>{p.progress.n ? `${p.progress.n} / ${p.progress.of}` : ''}</T> : null}
+          {p.wait ? <T style={{ fontWeight: '700', color: c.primary }}>⏱ {p.wait.eta_s < 90 ? t('video.eta_soon') : t('video.eta', { m: Math.ceil(p.wait.eta_s / 60) })}</T> : null}
           <T muted small style={{ textAlign: 'center' }}>{t('video.wait_hint')}</T>
         </Card>
       ) : null}

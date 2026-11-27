@@ -851,4 +851,7 @@ module.exports = {
   "video.err_rate": "Нарх $0.50 дан $50 гача бўлиши керак.",
   "video.status.waiting_voice": "Диктор ёзмоқда",
   "m.err_auth": "Аввал иловага киринг.",
+  "video.eta": "Тахминан {m} дақиқа қолди",
+  "video.eta_soon": "Бир дақиқадан камроқ қолди",
+  "video.queue_ahead": "Навбатда олдингизда {n} та видео бор",
 };

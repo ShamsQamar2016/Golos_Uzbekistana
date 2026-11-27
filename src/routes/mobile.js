@@ -417,6 +417,7 @@ function projectJson(p, withDetails) {
     error: p.status === 'failed' ? (String(p.error || '').startsWith('refused') ? 'REFUSED' : 'FAILED') : null,
     refuse_reason: String(p.error || '').startsWith('refused: ') ? p.error.slice(9) : null,
     progress,
+    wait: video.waitInfo(p),
     scenes: video.scenesOf(p).map((s) => ({
       narration: s.narration, visual: s.visual,
       image_url: s.image ? `/api/m/v1/videos/${p.id}/img/${s.image}` : null,

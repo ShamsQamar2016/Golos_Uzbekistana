@@ -4,6 +4,37 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const config = require('../config');
 
+/**
+ * Bir vaqtda nechta "og'ir" ffmpeg jarayoni (slayd, klip, yig'ish) ishlashi mumkin.
+ * Har biri ~250 MB xotira oladi; server xotirasi konteyner chegarasidan (cgroup) o'qiladi.
+ * 512 MB -> 1 ta, 1 GB -> 2 ta, 2 GB -> 4 ta (ko'pi bilan 4). VIDEO_RENDER_SLOTS bilan qo'lda belgilash mumkin.
+ */
+function memoryLimitMb() {
+  const files = ['/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes'];
+  for (const f of files) {
+    try {
+      const v = fs.readFileSync(f, 'utf8').trim();
+      const n = Number(v);
+      if (v !== 'max' && Number.isFinite(n) && n > 0 && n < 1e15) return Math.round(n / 1048576);
+    } catch { /* bu fayl yo'q — keyingisini ko'ramiz */ }
+  }
+  return Math.round(require('node:os').totalmem() / 1048576);
+}
+const SLOTS = Number(process.env.VIDEO_RENDER_SLOTS) || Math.max(1, Math.min(4, Math.floor((memoryLimitMb() - 200) / 300)));
+
+let busySlots = 0;
+const waiting = [];
+/** Og'ir ishni slot bo'shaguncha kutib bajaradi (xotira tugab qolmasligi uchun). */
+async function heavy(fn) {
+  if (busySlots >= SLOTS) await new Promise((r) => waiting.push(r));
+  busySlots++;
+  try { return await fn(); } finally {
+    busySlots--;
+    const next = waiting.shift();
+    if (next) next();
+  }
+}
+
 function bin() {
   if (config.FFMPEG_PATH) return config.FFMPEG_PATH;
   try { return require('ffmpeg-static') || 'ffmpeg'; } catch { return 'ffmpeg'; }
@@ -50,7 +81,8 @@ function size(tier, aspect) {
 const FPS = 25;
 
 /** Rasmdan "jonli slayd": sekin kattalashish (Ken Burns), sahna davomiyligicha. */
-function kenBurns(image, out, seconds, [w, h], index, cwd) {
+function kenBurns(...args) { return heavy(() => kenBurnsRaw(...args)); }
+function kenBurnsRaw(image, out, seconds, [w, h], index, cwd) {
   const frames = Math.max(1, Math.round(seconds * FPS));
   // Juft/toq sahnalarda kattalashish markazi biroz farq qiladi — bir xil ko'rinmasligi uchun
   const x = index % 2 ? 'iw/2-(iw/zoom/2)+20' : 'iw/2-(iw/zoom/2)';
@@ -64,7 +96,8 @@ function kenBurns(image, out, seconds, [w, h], index, cwd) {
 }
 
 /** AI klipni sahna davomiyligiga moslash: o'lcham, kadr tezligi; qisqa bo'lsa oxirgi kadr ushlab turiladi. */
-function fitClip(clip, out, seconds, [w, h], cwd) {
+function fitClip(...args) { return heavy(() => fitClipRaw(...args)); }
+function fitClipRaw(clip, out, seconds, [w, h], cwd) {
   const vf = [
     `scale=${w}:${h}:force_original_aspect_ratio=increase`, `crop=${w}:${h}`, `fps=${FPS}`,
     `tpad=stop_mode=clone:stop_duration=${Math.ceil(seconds) + 1}`, 'format=yuv420p',
@@ -122,7 +155,8 @@ ${events.join('\n')}
  * Sahnalarni yagona videoga yig'ish: video bo'laklar + ovoz bo'laklar + (ixtiyoriy) subtitr.
  * Barcha fayl nomlari cwd ga nisbatan; shrift cwd/fonts ichida.
  */
-async function assemble({ cwd, videoParts, audioParts, assFile, music, total, out }) {
+function assemble(opts) { return heavy(() => assembleRaw(opts)); }
+async function assembleRaw({ cwd, videoParts, audioParts, assFile, music, total, out }) {
   fs.writeFileSync(path.join(cwd, 'v.txt'), videoParts.map((f) => `file '${f}'`).join('\n'));
   fs.writeFileSync(path.join(cwd, 'a.txt'), audioParts.map((f) => `file '${f}'`).join('\n'));
   await run(['-f', 'concat', '-safe', '0', '-i', 'v.txt', '-c', 'copy', 'video_only.mp4'], cwd);
@@ -145,4 +179,4 @@ async function assemble({ cwd, videoParts, audioParts, assFile, music, total, ou
   await run(args, cwd);
 }
 
-module.exports = { run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };
+module.exports = { SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };

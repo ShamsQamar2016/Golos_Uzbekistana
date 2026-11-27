@@ -851,4 +851,7 @@ module.exports = {
   "video.err_rate": "Цена должна быть от $0.50 до $50.",
   "video.status.waiting_voice": "Диктор записывает",
   "m.err_auth": "Сначала войдите в приложение.",
+  "video.eta": "Осталось примерно {m} мин",
+  "video.eta_soon": "Осталось меньше минуты",
+  "video.queue_ahead": "Перед вами в очереди {n} видео",
 };

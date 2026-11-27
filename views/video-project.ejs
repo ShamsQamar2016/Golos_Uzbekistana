@@ -29,7 +29,9 @@
     <div class="card video-wait" id="video-wait" data-refresh="5">
       <div class="spinner" aria-hidden="true"></div>
       <h2 class="h3"><%= t('video.wait_title') %></h2>
+      <% if (wait && wait.ahead > 0) { %><p><b><%= t('video.queue_ahead', { n: wait.ahead }) %></b></p><% } %>
       <p><%= progress ? t(progress.key, progress) : t('video.p_queue') %></p>
+      <% if (wait) { %><p class="eta">⏱ <%= wait.eta_s < 90 ? t('video.eta_soon') : t('video.eta', { m: Math.ceil(wait.eta_s / 60) }) %></p><% } %>
       <p class="muted small"><%= t('video.wait_hint') %></p>
     </div>
   <% } else if (p.status === 'failed') { %>
