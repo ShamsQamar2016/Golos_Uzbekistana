@@ -11,6 +11,7 @@
         <label class="try-voice"><input type="radio" name="voice_id" value="<%= v.id %>" <%= i === 0 ? 'checked' : '' %>>
           <span><%= v.gender === 'female' ? '👩' : '👨' %> <%= v.title %></span></label>
       <% }) %>
+      <a href="/voices" class="try-all"><%= t('nav.all_voices') %> →</a>
     </div>
     <textarea name="text" rows="3" maxlength="<%= tryChars %>" required><%= typeof tryText !== 'undefined' ? tryText : t('try.sample') %></textarea>
     <div class="try-foot">

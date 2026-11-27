@@ -680,3 +680,5 @@ body { display: block; }
 .tts-actions .btn { flex: 1 1 200px; }
 .preview-status.ok { color: var(--muted); font-style: italic; }
 .preview-status.err { color: var(--red); }
+.try-voices { align-items: center; }
+.try-all { font-size: .9rem; font-weight: 600; white-space: nowrap; padding: 6px 4px; }
