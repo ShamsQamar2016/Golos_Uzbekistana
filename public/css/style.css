@@ -666,3 +666,12 @@ body { display: block; }
   .dd-lang > summary { padding: 4px 7px; font-size: .8rem; }
   .topbar .topbar-inner { padding: 0 8px; }
 }
+/* Yuqori o'ng: Kirish (mehmonlar uchun) va til */
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar .top-right .dd-lang { margin-left: 0; }
+.top-login { padding: 6px 16px; }
+.side-login { display: none; }
+@media (max-width: 860px) {
+  .top-login { display: none; }   /* telefonda joy tor — Kirish chap menyuda */
+  .side-login { display: flex; }
+}
