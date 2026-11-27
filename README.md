@@ -201,7 +201,7 @@ Mobil ilova (Expo SDK 58, `mobile/` papkasi) shu API orqali ishlaydi.
 
 **Telefonda sinash:** telefonga **Expo Go** ni o'rnating, kompyuterda `mobile.bat` ni ishga tushiring va chiqqan
 QR-kodni skanerlang (telefon va kompyuter bitta Wi-Fi'da bo'lsin; bo'lmasa — `mobile-tunnel.bat`).
-Ilova `mobile/app.json` dagi `extra.apiUrl` manziliga (hozir Render) ulanadi — domen ulangach `https://sonomedia.uz` ga almashtiriladi.
+Ilova `mobile/app.json` dagi `extra.apiUrl` manziliga (`https://sonomedia.uz`) ulanadi.
 
 Ilovada: ovozlar katalogi va namunalar, AI ovoz, jonli buyurtmalar (mijoz va ijrochi/ota-ona tomoni),
 matndan video (bepul ssenariy, tahrirlash, o'z rasmlari, tirik diktor), kabinet, AI yordamchi, 3 til, kunduzgi/tungi rejim.

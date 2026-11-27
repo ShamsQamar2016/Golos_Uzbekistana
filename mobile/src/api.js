@@ -2,7 +2,7 @@
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-export const API_URL = String((Constants.expoConfig && Constants.expoConfig.extra && Constants.expoConfig.extra.apiUrl) || 'https://golos-uzbekistana.onrender.com').replace(/\/$/, '');
+export const API_URL = String((Constants.expoConfig && Constants.expoConfig.extra && Constants.expoConfig.extra.apiUrl) || 'https://sonomedia.uz').replace(/\/$/, '');
 const BASE = API_URL + '/api/m/v1';
 const TOKEN_KEY = 'gu_token';
 
