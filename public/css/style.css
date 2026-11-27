@@ -634,3 +634,18 @@ body { display: block; }
   .dd-lang .dd-menu { position: absolute; box-shadow: var(--shadow); border: 1px solid var(--line); padding: 6px; }
   .dd-lang > summary { padding: 5px 10px; border-bottom: 1px solid var(--line); }
 }
+/* ---------- Yuqori qator butun kenglikda: logotip chapda, til o'ngda; chap menyu uning ostida ---------- */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 35; }
+.topbar .topbar-inner { min-height: 60px; height: 60px; padding: 0 24px 0 20px; }
+.logo-mobile { display: flex; font-size: 1.3rem; gap: 12px; }
+.logo-mobile .logo-mark { height: 34px; padding: 0 7px; }
+.sidebar { top: 60px; padding-top: 12px; }
+.sidebar .logo { display: none; }
+.shell { padding-top: 60px; }
+@media (max-width: 860px) {
+  .topbar .topbar-inner { padding: 0 12px; }
+  .logo-mobile { font-size: 1.05rem; gap: 8px; }
+  .logo-mobile .logo-mark { height: 30px; padding: 0 6px; }
+  .side-backdrop { top: 60px; }
+  .nav-toggle:checked ~ .side-backdrop { top: 60px; }
+}
