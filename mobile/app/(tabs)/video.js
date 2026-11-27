@@ -2,8 +2,9 @@
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
 import { useApp } from '../../src/app-context';
-import { get, money, post } from '../../src/api';
+import { get, money, post, upload } from '../../src/api';
 import { Badge, Button, Card, Check, Chip, ErrorBox, Field, H, Notice, Screen, T, useLoad } from '../../src/ui';
 
 const TIERS = ['economy', 'standard', 'pro'];
@@ -24,6 +25,26 @@ export default function Video() {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [fileMsg, setFileMsg] = useState('');
+  const [fileBusy, setFileBusy] = useState(false);
+
+  // Ssenariyni fayldan olish: TXT, DOCX, PDF, PPTX
+  const attach = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, type: [
+      'text/plain', 'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    ] });
+    if (r.canceled || !r.assets || !r.assets[0]) return;
+    const a = r.assets[0];
+    setFileBusy(true); setFileMsg(''); setError(null);
+    try {
+      const out = await upload('/video/extract', 'file', { uri: a.uri, name: a.name, mimeType: a.mimeType });
+      setScript(out.text);
+      setFileMsg(t('video.attach_done', { n: out.scenes }));
+    } catch (e) { setError(e); }
+    setFileBusy(false);
+  };
 
   useFocusEffect(useCallback(() => { if (user) list.reload(true); }, [user && user.id])); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -53,7 +74,12 @@ export default function Video() {
           <Chip title={'📝 ' + t('video.own_script')} active={own} onPress={() => setOwn(true)} />
         </View>
         {own ? (
-          <Field multiline placeholder={t('video.script_ph')} value={script} onChangeText={setScript} style={{ minHeight: 140 }} />
+          <>
+            <Field multiline placeholder={t('video.script_ph')} value={script} onChangeText={setScript} style={{ minHeight: 140 }} />
+            <Button small kind="ghost" title={'📎 ' + t('video.attach')} busy={fileBusy} onPress={attach} />
+            <T muted small>TXT · DOCX · PDF · PPTX</T>
+            {fileMsg ? <T small style={{ color: c.green }}>{fileMsg}</T> : null}
+          </>
         ) : (
           <>
             <Field multiline placeholder={t('video.idea_ph')} value={idea} onChangeText={setIdea} />

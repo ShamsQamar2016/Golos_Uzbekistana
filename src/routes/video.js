@@ -40,6 +40,30 @@ router.get('/video', (req, res) => {
     projects: req.user ? all('SELECT * FROM video_projects WHERE user_id = ? ORDER BY id DESC LIMIT 50', req.user.id) : [],
   });
 });
+// Fayldan ssenariy matni (TXT, DOCX, PDF, PPTX) — sahifa skripti chaqiradi, JSON qaytaradi
+const docUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+const EXTRACT_ERR = { BAD_TYPE: 'video.file_bad_type', BAD_FILE: 'video.file_bad', NO_TEXT: 'video.file_no_text' };
+router.post('/video/extract', (req, res, next) => {
+  docUpload.single('file')(req, res, async (err) => {
+    const t = res.locals.t;
+    if (err) return res.status(400).json({ error: t(err.code === 'LIMIT_FILE_SIZE' ? 'video.file_too_big' : 'video.file_bad') });
+    if (!req.user) return res.status(401).json({ error: t('login_needed_short') });
+    // CSRF: sahifa skripti tokenni sarlavhada yuboradi
+    const sent = Buffer.from(String(req.get('x-csrf-token') || ''));
+    const want = Buffer.from(String(req.csrf || ''));
+    if (!sent.length || sent.length !== want.length || !crypto.timingSafeEqual(sent, want)) return res.status(403).json({ error: t('error.csrf') });
+    if (!req.file) return res.status(400).json({ error: t('video.file_bad') });
+    try {
+      const { extractScript } = require('../video/extract');
+      const r = await extractScript(req.file.buffer, req.file.originalname);
+      res.json({ text: r.text, scenes: r.scenes.length, truncated: r.truncated });
+    } catch (e) {
+      if (!e.code || !EXTRACT_ERR[e.code]) return next(e);
+      res.status(400).json({ error: t(EXTRACT_ERR[e.code]) });
+    }
+  });
+});
+
 router.get('/video/new', (req, res) => {
   const q = new URLSearchParams(req.query).toString();
   res.redirect('/video' + (q ? '?' + q : '') + '#create');
@@ -121,9 +145,9 @@ const imgUpload = multer({
     destination: (req, file, cb) => cb(null, video.dirOf(req.project.id)),
     filename: (req, file, cb) => cb(null, 'own_' + crypto.randomBytes(6).toString('hex') + IMG_EXT[file.mimetype]),
   }),
-  limits: { fileSize: 10 * 1024 * 1024, files: config.VIDEO_MAX_IMAGES, fields: 80 },
+  limits: { fileSize: 10 * 1024 * 1024, files: config.VIDEO_MAX_IMAGES * 2, fields: 80 },
   fileFilter(req, file, cb) {
-    if (!/^img_\d+$/.test(file.fieldname) || !IMG_EXT[file.mimetype]) { req.badImage = true; return cb(null, false); }
+    if (!/^(img_\d+|imgs)$/.test(file.fieldname) || !IMG_EXT[file.mimetype]) { req.badImage = true; return cb(null, false); }
     cb(null, true);
   },
 });
@@ -151,7 +175,18 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
     return res.redirect('/video/' + p.id + '#scenes');
   }
   if ((req.files || []).length) require('../db').run("UPDATE video_projects SET photo_consent_at = datetime('now') WHERE id = ?", p.id);
-  const files = Object.fromEntries((req.files || []).map((f) => [f.fieldname, path.basename(f.path)]));
+  const files = Object.fromEntries((req.files || []).filter((f) => f.fieldname !== 'imgs').map((f) => [f.fieldname, path.basename(f.path)]));
+  // Bir yo'la yuklangan rasmlar: tartib bilan sahnalarga (alohida rasm tanlanmagan sahnalardan boshlab)
+  const bulk = (req.files || []).filter((f) => f.fieldname === 'imgs').map((f) => path.basename(f.path));
+  if (bulk.length) {
+    const total = Math.min(Number(b.count) || 0, config.VIDEO_MAX_IMAGES);
+    for (let i = 0; i < total && bulk.length; i++) {
+      if (b['del_' + i] === '1' || files['img_' + i]) continue;
+      const hasText = String(b['narration_' + i] || '').trim() || String(b['visual_' + i] || '').trim();
+      if (hasText) files['img_' + i] = bulk.shift();
+    }
+    for (const left of bulk) fs.rm(path.join(video.dirOf(p.id), left), { force: true }, () => {}); // sahnadan ko'p rasm
+  }
   const n = Math.min(Number(b.count) || 0, config.VIDEO_MAX_IMAGES);
   const edited = [];
   for (let i = 0; i < n; i++) {

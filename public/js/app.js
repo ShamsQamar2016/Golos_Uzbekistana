@@ -464,6 +464,30 @@
     vf.addEventListener('change', syncVideo);
     syncVideo();
   }
+  // ---- Video: ssenariyni fayldan olish (TXT, DOCX, PDF, PPTX) ----
+  var sf = document.getElementById('script-file');
+  if (sf) {
+    var st = document.getElementById('script-file-status');
+    var show = function (msg, err) { st.hidden = false; st.textContent = msg; st.className = 'small attach-status ' + (err ? 'err' : 'ok'); };
+    sf.addEventListener('change', function () {
+      var f = sf.files && sf.files[0];
+      if (!f) return;
+      show(sf.dataset.busy, false);
+      var fd = new FormData();
+      fd.append('file', f);
+      fetch('/video/extract', { method: 'POST', body: fd, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) return show(res.j.error || 'Error', true);
+          var ta = document.querySelector('#video-form textarea[name=script]');
+          ta.value = res.j.text;
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+          show(sf.dataset.done.replace('{n}', res.j.scenes) + (res.j.truncated ? ' ' + sf.dataset.cut : ''), false);
+        })
+        .catch(function () { show('Error', true); })
+        .then(function () { sf.value = ''; });
+    });
+  }
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

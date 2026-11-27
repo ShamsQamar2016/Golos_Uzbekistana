@@ -78,6 +78,11 @@
 
     <details class="card advanced">
       <summary>✏️ <%= t('video.edit_open') %> <span class="muted small">— <%= t('video.edit_open_hint') %></span></summary>
+      <div class="bulk-images">
+        <label><b>🖼 <%= t('video.bulk_images') %></b>
+          <input type="file" name="imgs" multiple accept="image/jpeg,image/png,image/webp"></label>
+        <p class="muted small"><%= t('video.bulk_images_hint') %></p>
+      </div>
       <input type="hidden" name="count" value="<%= Math.min(scenes.length + 1, maxScenes) %>">
       <% var rows = scenes.slice(); if (rows.length < maxScenes) rows.push({ narration: '', visual: '', image: null, blank: true }); %>
       <% rows.forEach(function (s, i) { %>

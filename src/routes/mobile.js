@@ -436,6 +436,23 @@ function ownProject(req, res) {
   return p;
 }
 
+// Fayldan ssenariy matni (TXT, DOCX, PDF, PPTX): multipart, maydon "file"
+const docUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+router.post('/video/extract', needUser, (req, res, next) => {
+  docUpload.single('file')(req, res, async (err) => {
+    if (err) return fail(res, 400, 'BAD_FILE', err.code === 'LIMIT_FILE_SIZE' ? 'video.file_too_big' : 'video.file_bad');
+    if (!req.file) return fail(res, 400, 'BAD_FILE', 'video.file_bad');
+    try {
+      const r = await require('../video/extract').extractScript(req.file.buffer, req.file.originalname);
+      res.json({ text: r.text, scenes: r.scenes.length, truncated: r.truncated });
+    } catch (e) {
+      const map = { BAD_TYPE: 'video.file_bad_type', BAD_FILE: 'video.file_bad', NO_TEXT: 'video.file_no_text' };
+      if (!map[e.code]) return next(e);
+      fail(res, 400, e.code, map[e.code]);
+    }
+  });
+});
+
 // Video uchun ovozlar ro'yxati: AI ovozlar va tirik diktorlar (bolalar ovozi ham)
 router.get('/video/voices', needUser, (req, res) => {
   res.json({

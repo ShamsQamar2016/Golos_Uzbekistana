@@ -32,6 +32,13 @@
     <div class="mode-own" <%= form.mode === 'own' ? '' : 'hidden' %>>
       <label class="big-label"><%= t('video.f_script') %>
         <textarea name="script" rows="7" maxlength="8000" placeholder="<%= t('video.f_script_ph') %>"></textarea></label>
+      <div class="attach-row">
+        <label class="btn btn-ghost btn-sm attach-btn">📎 <%= t('video.attach') %>
+          <input type="file" id="script-file" accept=".txt,.docx,.pdf,.pptx" hidden
+                 data-busy="<%= t('video.attach_busy') %>" data-done="<%= t('video.attach_done') %>" data-cut="<%= t('video.attach_cut') %>"></label>
+        <span class="muted small">TXT · DOCX (Word) · PDF · PPTX (PowerPoint)</span>
+      </div>
+      <p class="small attach-status" id="script-file-status" hidden></p>
       <p class="muted small"><%= t('video.script_hint') %></p>
     </div>
   </div>
