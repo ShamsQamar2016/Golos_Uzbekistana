@@ -500,6 +500,39 @@
       if (d.open) dds.forEach(function (o) { if (o !== d) o.removeAttribute('open'); });
     });
   });
+  // ---- "Sinab eshitish": ovoz sahifasi va video ssenariysi ----
+  var previewAudio = null;
+  document.querySelectorAll('[data-preview]').forEach(function (btn) {
+    var box = btn.closest('form, .card, section') || document;
+    var status = box.querySelector('.preview-status');
+    var say = function (msg, err) { if (!status) return; status.hidden = !msg; status.textContent = msg || ''; status.className = 'small preview-status ' + (err ? 'err' : 'ok'); };
+    btn.addEventListener('click', function () {
+      var body = new URLSearchParams();
+      if (btn.dataset.src) {
+        var ta = document.querySelector(btn.dataset.src);
+        if (!ta || !ta.value.trim()) { if (ta) ta.focus(); return; }
+        body.append('text', ta.value);
+      }
+      if (btn.dataset.voiceSelect) {
+        var sel = document.querySelector(btn.dataset.voiceSelect);
+        if (!sel || !sel.value) return;
+        body.append('voice_id', sel.value);
+      }
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = btn.dataset.busy; say('');
+      fetch(btn.dataset.preview, { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) return say(res.j.error || 'Error', true);
+          if (previewAudio) previewAudio.pause();
+          previewAudio = new Audio(res.j.url);
+          previewAudio.play().catch(function () {});
+          if (res.j.text) say('▶ «' + res.j.text + '»', false);
+        })
+        .catch(function () { say('Error', true); })
+        .then(function () { btn.disabled = false; btn.textContent = label; });
+    });
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

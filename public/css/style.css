@@ -675,3 +675,8 @@ body { display: block; }
   .top-login { display: none; }   /* telefonda joy tor — Kirish chap menyuda */
   .side-login { display: flex; }
 }
+
+.tts-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.tts-actions .btn { flex: 1 1 200px; }
+.preview-status.ok { color: var(--muted); font-style: italic; }
+.preview-status.err { color: var(--red); }

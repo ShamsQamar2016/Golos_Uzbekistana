@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useApp } from '../../src/app-context';
 import { fullUrl, get, mediaSource, money, patch, post, upload, authHeaders } from '../../src/api';
-import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, Screen, T, useLoad } from '../../src/ui';
+import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
 
 function Player({ path, aspect }) {
   const player = useVideoPlayer(mediaSource(path));
@@ -129,6 +129,7 @@ export default function VideoProject() {
                 </View>
               </>
             ) : null}
+            {currentVoice ? <PreviewButton small path={`/videos/${p.id}/preview-voice`} body={() => ({ voice: currentVoice })} title={t('video.preview_voice')} /> : null}
             <Check label={t('video.subtitles')} value={p.subtitles} onChange={(x) => act('sub', () => patch(`/videos/${p.id}`, { subtitles: x }))} />
             <Check label={t('video.music')} value={p.music} onChange={(x) => act('mus', () => patch(`/videos/${p.id}`, { music: x }))} />
           </Card>

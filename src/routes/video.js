@@ -217,6 +217,16 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
   }
 });
 
+// "Shu ovozda eshitish": 1-sahna matni tanlangan ovozda (tirik diktor bo'lsa — uning namunasi)
+router.post('/video/:id/preview-voice', requireUser, loadProject, verifyCsrf, (req, res) => {
+  const p = req.project;
+  const v = String(req.body.voice_id || '');
+  const live = v.match(/^live:(\d+)$/);
+  if (live) return res.json({ url: '/audio/' + Number(live[1]), sample: true });
+  const first = video.scenesOf(p).map((s) => s.narration).find(Boolean) || '';
+  return require('./tts').previewJson(req, res, v, first);
+});
+
 // Sahna rasmi (ko'rib chiqish uchun) va tayyor video
 router.get('/video/:id/img/:name', requireUser, loadProject, (req, res, next) => {
   const name = path.basename(req.params.name);

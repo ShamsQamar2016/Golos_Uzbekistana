@@ -69,7 +69,12 @@
         <% if (isLegend) { %>
           <label class="check minor-ok"><input type="checkbox" name="legend_ok" value="1" required> <span><%= t('legend.tts_confirm') %></span></label>
         <% } %>
-        <button class="btn btn-block" data-busy="<%= t('tts.busy') %>">🔊 <%= t('tts.generate') %></button>
+        <div class="tts-actions">
+          <% if (!isLegend) { %><button type="button" class="btn btn-ghost" data-preview="/voices/<%= voice.id %>/preview" data-src="#tts-form textarea[name=text]"
+            data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('tts.preview_btn') %></button><% } %>
+          <button class="btn" data-busy="<%= t('tts.busy') %>">🔊 <%= t('tts.generate') %></button>
+        </div>
+        <% if (!isLegend) { %><p class="small preview-status" hidden></p><p class="muted small"><%= t('tts.preview_hint', { n: previewChars }) %></p><% } %>
       </form>
     <% } %>
     <% if (!isLegend) { %><p class="muted small api-hint">🤖 <%= t('tts.api_hint') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p><% } %>

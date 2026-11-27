@@ -47,6 +47,10 @@ module.exports = {
   FREE_TRY_CHARS: Number(process.env.FREE_TRY_CHARS) || 200,
   FREE_TRY_PER_IP_DAY: Number(process.env.FREE_TRY_PER_IP_DAY) || 3,
   FREE_TRY_DAILY_TOTAL: Number(process.env.FREE_TRY_DAILY_TOTAL) || 100,
+  // Ovoz/video sahifasida "Sinab eshitish": matnning boshi, bepul (cheklov bilan)
+  PREVIEW_CHARS: Number(process.env.PREVIEW_CHARS) || 150,
+  PREVIEW_PER_DAY: Number(process.env.PREVIEW_PER_DAY) || 10,
+  PREVIEW_DAILY_TOTAL: Number(process.env.PREVIEW_DAILY_TOTAL) || 300,
   // ---- Video yaratish ----
   // Paket narxlari sentda: "15 soniya,30 soniya,60 soniya". Ichida: AI ssenariy, rasmlar, video, ovoz, musiqa.
   // Narx = haqiqiy AI xarajati + taxminan 35–50% (qayta urinishlar, to'lov komissiyasi, kurs farqi uchun)

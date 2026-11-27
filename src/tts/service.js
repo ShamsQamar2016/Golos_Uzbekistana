@@ -150,4 +150,54 @@ async function freeTry({ voiceId, text, ip }) {
   }
 }
 
-module.exports = { freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };
+/** Matnning boshi: to'liq gaplar, PREVIEW_CHARS gacha (gap bo'linmasin). */
+function previewText(text) {
+  const clean = normalizeText(text);
+  const max = config.PREVIEW_CHARS;
+  if (clean.length <= max) return clean;
+  const sentences = clean.match(/[^.!?…]+[.!?…]+["»”]?\s*/g) || [];
+  let out = '';
+  for (const s of sentences) { if ((out + s).length > max) break; out += s; }
+  return (out.trim() || clean.slice(0, max).replace(/\s+\S*$/, '')).trim();
+}
+
+// Tayyor sinov audiolari: bir martalik havola orqali 10 daqiqa eshitiladi, diskka yozilmaydi
+const previews = new Map();
+function keepPreview(out) {
+  const now = Date.now();
+  for (const [k, v] of previews) if (v.exp < now) previews.delete(k);
+  const token = crypto.randomBytes(16).toString('hex');
+  previews.set(token, { ...out, exp: now + 10 * 60 * 1000 });
+  return token;
+}
+function getPreview(token) {
+  const p = previews.get(String(token));
+  return p && p.exp > Date.now() ? p : null;
+}
+
+/**
+ * "Sinab eshitish": matnning boshini bepul o'qiydi (kuniga cheklangan). Natija saqlanmaydi.
+ * Qaytaradi: { token, text } — audio getPreview(token) orqali olinadi.
+ */
+async function preview({ voiceId, text, ip }) {
+  const voice = aiVoice(voiceId);
+  if (!voice || voice.category === 'legend') throw new TtsError('VOICE_NOT_AVAILABLE', 404);
+  const part = previewText(text);
+  if (!part) throw new TtsError('TEXT_REQUIRED');
+  const ipHash = crypto.createHash('sha256').update('gu-try:' + String(ip || '')).digest('hex').slice(0, 32);
+  const mine = get("SELECT COUNT(*) AS n FROM free_tries WHERE ip_hash = ? AND kind = 'preview' AND created_at > datetime('now', '-1 day')", ipHash).n;
+  if (mine >= config.PREVIEW_PER_DAY) throw new TtsError('PREVIEW_LIMIT', 429);
+  const total = get("SELECT COUNT(*) AS n FROM free_tries WHERE kind = 'preview' AND created_at > datetime('now', '-1 day')").n;
+  if (total >= config.PREVIEW_DAILY_TOTAL) throw new TtsError('TRY_DAILY_LIMIT', 429);
+  const r = run("INSERT INTO free_tries (ip_hash, voice_id, chars, kind) VALUES (?, ?, ?, 'preview')", ipHash, voice.id, part.length);
+  try {
+    const out = await providers.speak(voice, part);
+    return { token: keepPreview(out), text: part, left: Math.max(0, config.PREVIEW_PER_DAY - mine - 1) };
+  } catch (err) {
+    console.error('Preview failed:', err.message);
+    run('DELETE FROM free_tries WHERE id = ?', Number(r.lastInsertRowid));
+    throw new TtsError('PROVIDER_FAILED', 502);
+  }
+}
+
+module.exports = { preview, getPreview, previewText, freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };

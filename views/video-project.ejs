@@ -123,6 +123,9 @@
               <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>" <%= p.live_voice_id === v.id ? 'selected' : '' %>><%= v.is_minor ? '👶 ' : '' %><%= v.title %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
           </select></label>
       </div>
+      <button type="button" class="btn btn-sm btn-ghost" data-preview="/video/<%= p.id %>/preview-voice" data-voice-select="#scenes select[name=voice_id]"
+        data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('video.preview_voice') %></button>
+      <p class="small preview-status" hidden></p>
       <p class="muted small">🎙 <%= t('video.live_hint') %></p>
       <label class="check"><input type="checkbox" name="subtitles" value="1" <%= p.subtitles ? 'checked' : '' %>> <span><%= t('video.f_subtitles') %></span></label>
       <label class="check"><input type="checkbox" name="music" value="1" <%= p.music ? 'checked' : '' %>> <span><%= t('video.f_music') %></span></label>

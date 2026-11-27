@@ -37,6 +37,27 @@ router.post('/voices/:id/tts', requireUser, verifyCsrf, async (req, res, next) =
   }
 });
 
+/* ---------- Sinab eshitish (bepul, matnning boshi) ---------- */
+const PREVIEW_ERR = {
+  VOICE_NOT_AVAILABLE: 'tts.err_voice', TEXT_REQUIRED: 'tts.err_text', PREVIEW_LIMIT: 'tts.err_preview_limit',
+  TRY_DAILY_LIMIT: 'try.err_daily', PROVIDER_FAILED: 'tts.err_provider',
+};
+async function previewJson(req, res, voiceId, text) {
+  try {
+    const r = await tts.preview({ voiceId, text, ip: req.ip });
+    res.json({ url: '/preview/' + r.token, text: r.text, left: r.left });
+  } catch (err) {
+    if (!(err instanceof tts.TtsError)) throw err;
+    res.status(err.status || 400).json({ error: res.locals.t(PREVIEW_ERR[err.code] || 'error.server') });
+  }
+}
+router.post('/voices/:id/preview', verifyCsrf, (req, res) => previewJson(req, res, req.params.id, req.body.text));
+router.get('/preview/:token', (req, res, next) => {
+  const p = tts.getPreview(req.params.token);
+  if (!p) return next();
+  res.set({ 'Content-Type': p.mime, 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' });
+  res.send(p.buffer);
+});
 function ownJob(req) {
   const j = get(
     `SELECT j.*, v.title AS voice_title, v.category AS voice_category, v.legend_name FROM tts_jobs j
@@ -130,3 +151,4 @@ router.get('/api-docs', (req, res) => {
 });
 
 module.exports = router;
+module.exports.previewJson = previewJson;

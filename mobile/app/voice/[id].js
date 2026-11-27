@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { get, money, post } from '../../src/api';
-import { AudioButton, Badge, Button, Card, Check, ErrorBox, Field, H, Loading, Notice, Screen, T, useLoad } from '../../src/ui';
+import { AudioButton, Badge, Button, Card, Check, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
 
 export default function Voice() {
   const { id } = useLocalSearchParams();
@@ -56,6 +56,7 @@ export default function Voice() {
             <>
               <Field multiline placeholder={t('voice.tts_ph')} value={text} onChangeText={setText} maxLength={cfg.ai_max_chars} />
               <T muted small>{text.length} / {cfg.ai_max_chars} {t('chars')}</T>
+              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text })} disabled={!text.trim()} />
               <ErrorBox error={tts.error} />
               <Button title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
               {tts.job ? (

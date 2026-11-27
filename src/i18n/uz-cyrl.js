@@ -890,4 +890,9 @@ module.exports = {
   "admin.tts_original": "Асл намуна",
   "admin.tts_current": "ҳозирги",
   "admin.tts_settings": "Ўхшашлик: {sim} · Барқарорлик: {stab} (Render → Environment: ELEVENLABS_SIMILARITY, ELEVENLABS_STABILITY)",
+  "tts.preview_btn": "Синаб эшитиш (бепул)",
+  "tts.preview_busy": "Тайёрланмоқда...",
+  "tts.preview_hint": "Синаб эшитиш — матннинг боши (~{n} белги) бепул ўқилади. Ёқса, бутун матнни овозлаштиринг.",
+  "tts.err_preview_limit": "Бугунги бепул синовлар тугади. Эртага яна уриниб кўринг ёки бутун матнни овозлаштиринг.",
+  "video.preview_voice": "Шу овозда эшитиш (1-саҳна)",
 };

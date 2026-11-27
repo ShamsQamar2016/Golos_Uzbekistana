@@ -53,6 +53,7 @@ app.use((req, res, next) => {
   res.locals.publicUrl = config.PUBLIC_URL;
   res.locals.useCases = require('./usecases');
   res.locals.tryPerDay = config.FREE_TRY_PER_IP_DAY;
+  res.locals.previewChars = config.PREVIEW_CHARS;
   next();
 });
 

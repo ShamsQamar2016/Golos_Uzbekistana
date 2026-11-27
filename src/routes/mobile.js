@@ -253,6 +253,25 @@ router.get('/tts/:id/audio', needUser, (req, res) => {
   res.sendFile(up.absPath(j.result_path));
 });
 
+// Sinab eshitish (bepul, matnning boshi). Javob: { url } — audio shu manzildan olinadi
+async function mPreview(req, res, voiceId, text) {
+  const map = { VOICE_NOT_AVAILABLE: 'tts.err_voice', TEXT_REQUIRED: 'tts.err_text', PREVIEW_LIMIT: 'tts.err_preview_limit', TRY_DAILY_LIMIT: 'try.err_daily', PROVIDER_FAILED: 'tts.err_provider' };
+  try {
+    const r = await tts.preview({ voiceId, text, ip: req.ip });
+    res.json({ url: '/api/m/v1/preview/' + r.token, text: r.text, left: r.left });
+  } catch (err) {
+    if (!(err instanceof tts.TtsError)) throw err;
+    fail(res, err.status || 400, err.code, map[err.code] || 'error.server');
+  }
+}
+router.post('/voices/:id/preview', (req, res) => mPreview(req, res, req.params.id, (req.body || {}).text));
+router.get('/preview/:token', (req, res) => {
+  const p = tts.getPreview(req.params.token);
+  if (!p) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.set({ 'Content-Type': p.mime, 'Cache-Control': 'no-store' });
+  res.send(p.buffer);
+});
+
 /* ---------- Jonli buyurtmalar (escrow) ---------- */
 
 const ORDER_ERR = {
@@ -435,6 +454,15 @@ function ownProject(req, res) {
   if (!p) { fail(res, 404, 'NOT_FOUND', 'error.not_found'); return null; }
   return p;
 }
+
+// "Shu ovozda eshitish": 1-sahna matni tanlangan ovozda; tirik diktor — namunasi
+router.post('/videos/:id/preview-voice', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const v = String((req.body || {}).voice || '');
+  const live = v.match(/^live:(\d+)$/);
+  if (live) return res.json({ url: '/api/m/v1/voices/' + Number(live[1]) + '/sample', sample: true });
+  return mPreview(req, res, v, video.scenesOf(p).map((s) => s.narration).find(Boolean) || '');
+});
 
 // Fayldan ssenariy matni (TXT, DOCX, PDF, PPTX): multipart, maydon "file"
 const docUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });

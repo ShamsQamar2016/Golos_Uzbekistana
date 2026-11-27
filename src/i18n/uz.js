@@ -890,4 +890,9 @@ module.exports = {
   "admin.tts_original": "Asl namuna",
   "admin.tts_current": "hozirgi",
   "admin.tts_settings": "O'xshashlik: {sim} · Barqarorlik: {stab} (Render → Environment: ELEVENLABS_SIMILARITY, ELEVENLABS_STABILITY)",
+  "tts.preview_btn": "Sinab eshitish (bepul)",
+  "tts.preview_busy": "Tayyorlanmoqda...",
+  "tts.preview_hint": "Sinab eshitish — matnning boshi (~{n} belgi) bepul o'qiladi. Yoqsa, butun matnni ovozlashtiring.",
+  "tts.err_preview_limit": "Bugungi bepul sinovlar tugadi. Ertaga yana urinib ko'ring yoki butun matnni ovozlashtiring.",
+  "video.preview_voice": "Shu ovozda eshitish (1-sahna)",
 };

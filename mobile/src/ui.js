@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router } from 'expo-router';
 import { useApp } from './app-context';
-import { mediaSource } from './api';
+import { mediaSource, post } from './api';
 
 export function Screen({ children, refreshing, onRefresh, scroll = true, style }) {
   const { c } = useApp();
@@ -169,6 +169,30 @@ export function AudioButton({ path, playTitle, stopTitle, small }) {
       title={status.playing ? stopTitle : playTitle}
       onPress={() => (status.playing ? player.pause() : player.play())}
     />
+  );
+}
+
+/** "Sinab eshitish": serverdan qisqa audio so'raydi va darhol ijro etadi */
+export function PreviewButton({ path, body, title, small, disabled }) {
+  const { t, c } = useApp();
+  const player = useAudioPlayer(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const run = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await post(path, body());
+      player.replace(mediaSource(r.url));
+      player.play();
+      if (r.text) setMsg({ ok: true, text: '▶ «' + r.text + '»' });
+    } catch (e) { setMsg({ ok: false, text: String(e.message) }); }
+    setBusy(false);
+  };
+  return (
+    <View style={{ gap: 4 }}>
+      <Button small={small} kind="ghost" title={title || t('voice.preview')} busy={busy} disabled={disabled} onPress={run} />
+      {msg ? <Text style={{ color: msg.ok ? c.muted : c.red, fontSize: 13, fontStyle: msg.ok ? 'italic' : 'normal' }}>{msg.text}</Text> : null}
+    </View>
   );
 }
 

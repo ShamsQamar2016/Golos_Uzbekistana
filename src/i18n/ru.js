@@ -890,4 +890,9 @@ module.exports = {
   "admin.tts_original": "Оригинал",
   "admin.tts_current": "текущая",
   "admin.tts_settings": "Похожесть: {sim} · Стабильность: {stab} (Render → Environment: ELEVENLABS_SIMILARITY, ELEVENLABS_STABILITY)",
+  "tts.preview_btn": "Прослушать пробно (бесплатно)",
+  "tts.preview_busy": "Готовится...",
+  "tts.preview_hint": "Пробное прослушивание — бесплатно читается начало текста (~{n} символов). Понравится — озвучьте весь текст.",
+  "tts.err_preview_limit": "Бесплатные пробы на сегодня закончились. Попробуйте завтра или озвучьте весь текст.",
+  "video.preview_voice": "Прослушать этим голосом (сцена 1)",
 };
