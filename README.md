@@ -144,6 +144,14 @@ o'z kalitlari bilan ishlaydi, mijoz balansidan yagona paket narxi yechiladi.
   Mijoz yozuvni qabul qilgach video avtomatik yig'iladi; buyurtma bekor bo'lsa — video puli ham qaytadi.
 - Kalitlar: `ANTHROPIC_API_KEY`, `FAL_KEY`. Kalitsiz — sinov rejimi (butun jarayon ishlaydi).
 
+## Parolni tiklash
+
+- Kirish sahifasida **«Parolni unutdingizmi?»** → email → 1 soat amal qiladigan bir martalik havola.
+- Email xizmati (`RESEND_API_KEY`, `MAIL_FROM`) ulanmagan bo'lsa, so'rov **adminga Telegram orqali** keladi — admin havolani mijozga yuboradi.
+- Admin → Foydalanuvchilar → 🔑 — istalgan foydalanuvchi uchun havola yaratish.
+- Shoshilinch (masalan, admin o'z parolini unutsa): Render → Shell →
+  `npm run reset-password -- email@example.com YangiParol123`
+
 ## Zaxira nusxalar
 
 Sayt ishlab turganda har 24 soatda `backups/` papkasiga avtomatik nusxa olinadi (baza + barcha fayllar),

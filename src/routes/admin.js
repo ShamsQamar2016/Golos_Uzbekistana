@@ -286,6 +286,14 @@ router.post('/users/:id/topup', verifyCsrf, (req, res) => {
   res.redirect('/admin/users');
 });
 
+// Parolni tiklash havolasi (mijoz parolni unutganda; admin havolani unga o'zi yuboradi)
+router.post('/users/:id/reset-link', verifyCsrf, (req, res, next) => {
+  const u = get('SELECT id, name, email FROM users WHERE id = ?', Number(req.params.id));
+  if (!u) return next();
+  const pr = require('../password-reset');
+  res.render('admin/reset-link', { title: res.locals.t('admin.reset_link'), u, link: pr.createLink(u.id, pr.baseUrl(req)) });
+});
+
 router.post('/users/:id/block', verifyCsrf, (req, res) => {
   const id = Number(req.params.id);
   if (id !== req.user.id) {

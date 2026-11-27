@@ -198,6 +198,15 @@ CREATE TABLE IF NOT EXISTS video_projects (
 CREATE INDEX IF NOT EXISTS idx_video_user ON video_projects(user_id, id);
 
 -- Sozlamalar (kalit-qiymat): masalan, admin panel orqali ulangan Telegram chat ID
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  token_hash TEXT NOT NULL UNIQUE,     -- havolaning o'zi saqlanmaydi, faqat xeshi
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT

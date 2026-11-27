@@ -59,6 +59,42 @@ router.post('/register', auth.verifyCsrf, (req, res) => {
   res.redirect('/dashboard');
 });
 
+/* ---------- Parolni tiklash ---------- */
+
+router.get('/forgot', (req, res) => {
+  res.render('forgot', { title: res.locals.t('auth.forgot_title'), sent: false, email: '' });
+});
+
+router.post('/forgot', auth.verifyCsrf, async (req, res) => {
+  const email = String(req.body.email || '').trim().slice(0, 200);
+  await require('../password-reset').request(email, req, res.locals.t);
+  // Hisob bor-yo'qligidan qat'i nazar bir xil javob
+  res.render('forgot', { title: res.locals.t('auth.forgot_title'), sent: true, email });
+});
+
+router.get('/reset/:token', (req, res) => {
+  const user = require('../password-reset').check(req.params.token);
+  res.render('reset', { title: res.locals.t('auth.reset_title'), resetUser: user, token: req.params.token, error: null });
+});
+
+router.post('/reset/:token', auth.verifyCsrf, (req, res) => {
+  const pr = require('../password-reset');
+  const t = res.locals.t;
+  const user = pr.check(req.params.token);
+  const password = String(req.body.password || '');
+  let error = null;
+  if (!user) error = null;
+  else if (password.length < 8) error = 'auth.err_password_short';
+  else if (password !== String(req.body.password2 || '')) error = 'auth.err_password_match';
+  if (!user || error) {
+    return res.status(400).render('reset', { title: t('auth.reset_title'), resetUser: user, token: req.params.token, error: error ? t(error) : null });
+  }
+  pr.reset(req.params.token, password);
+  auth.createSession(res, user.id);
+  res.flash('auth.reset_done');
+  res.redirect('/dashboard');
+});
+
 router.post('/logout', auth.verifyCsrf, (req, res) => {
   auth.destroySession(req, res);
   res.redirect('/');

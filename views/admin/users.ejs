@@ -18,7 +18,12 @@
           <button class="btn btn-sm">+</button>
         </form>
       </td>
-      <td><% if (u.id !== user.id) { %>
+      <td>
+        <form method="post" action="/admin/users/<%= u.id %>/reset-link" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost" title="<%= t('admin.reset_link') %>">🔑</button>
+        </form>
+        <% if (u.id !== user.id) { %>
         <form method="post" action="/admin/users/<%= u.id %>/block" class="inline">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-sm btn-ghost"><%= u.is_blocked ? t('admin.unblock') : t('admin.block') %></button>

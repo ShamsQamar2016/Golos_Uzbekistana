@@ -1,0 +1,10 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🔑 <%= t('admin.reset_link') %></h1>
+<div class="card">
+  <p><b><%= u.name %></b> · <%= u.email %></p>
+  <p class="muted small"><%= t('admin.reset_link_hint') %></p>
+  <input type="text" readonly value="<%= link %>" onclick="this.select()" style="width:100%">
+  <p><a class="btn btn-ghost" href="/admin/users">← <%= t('admin.users') %></a></p>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<section class="card auth-card">
+  <h1 class="h2">🔑 <%= t('auth.reset_title') %></h1>
+  <% if (!resetUser) { %>
+    <div class="flash flash-err"><%= t('auth.reset_bad') %></div>
+    <a class="btn btn-block" href="/forgot"><%= t('auth.forgot_btn') %></a>
+  <% } else { %>
+    <p class="muted"><%= resetUser.email %></p>
+    <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
+    <form method="post" action="/reset/<%= token %>" class="form" data-pw-show="<%= t('auth.show_password') %>" data-pw-hide="<%= t('auth.hide_password') %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label><%= t('auth.new_password') %><input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+      <label><%= t('auth.password2') %><input type="password" name="password2" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn btn-block"><%= t('auth.reset_btn') %></button>
+    </form>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

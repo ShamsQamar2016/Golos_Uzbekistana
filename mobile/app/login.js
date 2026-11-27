@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Linking } from 'react-native';
 import { router } from 'expo-router';
+import { API_URL } from '../src/api';
 import { useApp } from '../src/app-context';
 import { Button, ErrorBox, Field, PasswordField, Screen } from '../src/ui';
 
@@ -20,6 +22,7 @@ export default function Login() {
       <PasswordField label={t('auth.password')} value={password} onChangeText={setPassword} autoComplete="password" />
       <ErrorBox error={error} />
       <Button title={t('auth.login')} onPress={submit} busy={busy} disabled={!email || !password} />
+      <Button kind="ghost" small title={t('auth.forgot')} onPress={() => Linking.openURL(API_URL + '/forgot')} />
       <Button kind="ghost" title={t('auth.no_account')} onPress={() => router.replace('/register')} />
     </Screen>
   );
