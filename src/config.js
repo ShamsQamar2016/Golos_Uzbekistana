@@ -108,6 +108,9 @@ module.exports = {
   PUBLIC_URL: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
   SESSION_DAYS: 30,
   MAX_AUDIO_MB: 20,
+  // Ovoz namunasi va rozilik yozuvining eng kam uzunligi (soniya)
+  MIN_SAMPLE_SEC: Number(process.env.MIN_SAMPLE_SEC) || 20,
+  MIN_CONSENT_SEC: Number(process.env.MIN_CONSENT_SEC) || 4,
   MAX_DOC_MB: 10,
   MAX_VIDEO_MB: Number(process.env.MAX_VIDEO_MB) || 100,
   SECURE_COOKIES: process.env.NODE_ENV === 'production',

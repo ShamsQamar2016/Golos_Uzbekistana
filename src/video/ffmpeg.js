@@ -69,6 +69,21 @@ function duration(file, cwd) {
   });
 }
 
+/** Audio haqiqiy uzunligi: faylni oxirigacha o'qib o'lchaydi (webm'da sarlavhada uzunlik bo'lmasligi mumkin). */
+function decodedDuration(absFile) {
+  return new Promise((resolve) => {
+    const p = spawn(bin(), ['-hide_banner', '-nostdin', '-i', absFile, '-vn', '-f', 'null', '-'], { windowsHide: true });
+    let out = '';
+    p.stderr.on('data', (d) => { out += d; if (out.length > 50000) out = out.slice(-20000); });
+    p.on('error', () => resolve(0));
+    p.on('close', () => {
+      const all = [...out.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+      const m = all[all.length - 1];
+      resolve(m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0);
+    });
+  });
+}
+
 const SIZES = {
   economy: { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [1080, 1080] },
   standard: { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [1080, 1080] },
@@ -179,4 +194,4 @@ async function assembleRaw({ cwd, videoParts, audioParts, assFile, music, total,
   await run(args, cwd);
 }
 
-module.exports = { SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };
+module.exports = { decodedDuration, SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };

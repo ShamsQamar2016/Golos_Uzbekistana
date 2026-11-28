@@ -898,4 +898,7 @@ module.exports = {
   "flash.voice_published": "Ovozingiz katalogga qo'shildi! Endi mijozlar uni topib, buyurtma bera oladi.",
   "admin.auto_approved": "avtomatik",
   "admin.auto_approved_hint": "Moderatorsiz e'lon qilingan oddiy ovoz — eshitib ko'ring, muammo bo'lsa rad eting",
+  "new.err_sample_short": "Ovoz namunasi juda qisqa. Kamida {n} soniya (yaxshisi 1–3 daqiqa) matnni ovoz chiqarib o'qib yozing.",
+  "new.err_consent_short": "Rozilik yozuvi juda qisqa. Rozilik matnini to'liq ovoz chiqarib o'qing.",
+  "new.sample_min": "Kamida {n} soniya. Yozishni to'xtatishdan oldin taymerga qarang.",
 };

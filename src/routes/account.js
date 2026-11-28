@@ -66,7 +66,8 @@ function renderNew(req, res, form, error, status = 200) {
   res.status(status).render('voice-new', {
     title: t('new.title'),
     form,
-    error: error ? t(error) : null,
+    error: error ? t(error, { n: config.MIN_SAMPLE_SEC, c: config.MIN_CONSENT_SEC }) : null,
+    minSample: config.MIN_SAMPLE_SEC,
     consentText: t('consent.text', vars),
     consentTextAi: t('consent.text_ai', vars),
     consentTextMinor: t('consent.text_minor', vars),
@@ -91,7 +92,8 @@ router.post(
     { name: 'ddoc', maxCount: 1 }, { name: 'idoc', maxCount: 1 }, { name: 'ndoc', maxCount: 1 }, { name: 'rdoc', maxCount: 1 },
   ]),
   verifyCsrf,
-  (req, res) => {
+  async (req, res, next) => {
+   try {
     const b = req.body;
     const str = (v, n) => String(v || '').trim().slice(0, n);
     const form = {
@@ -138,6 +140,14 @@ router.post(
     if (!error && form.kind === 'famous' && (!doc || !PROFESSIONS.includes(form.profession))) error = 'new.err_doc';
     if (!error && [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc].some((x) => x && x.size > up.MAX_DOC_BYTES)) error = 'new.err_too_big';
     if (form.portfolio_url && !/^https?:\/\//i.test(form.portfolio_url)) form.portfolio_url = '';
+    // Juda qisqa yozuvlar (masalan, 3 soniyalik "a-a-a") AI uchun ham, mijoz uchun ham yaroqsiz
+    if (!error) {
+      const { decodedDuration } = require('../video/ffmpeg');
+      const [cs, ss] = await Promise.all([decodedDuration(consent.path), decodedDuration(sample.path)]);
+      // 0 — o'lchab bo'lmadi (ffmpeg yo'q va h.k.): bu holda to'xtatmaymiz
+      if (cs > 0 && cs < config.MIN_CONSENT_SEC) error = 'new.err_consent_short';
+      else if (ss > 0 && ss < config.MIN_SAMPLE_SEC) error = 'new.err_sample_short';
+    }
 
     if (error) {
       up.removeFiles(req);
@@ -186,6 +196,7 @@ router.post(
     require('../telegram').notifyAdmin(`🎙️ Yangi ovoz moderatsiyaga: «${form.title}» — ${req.user.name}${tag}\n${config.PUBLIC_URL || ''}/admin/voices`);
     res.flash('flash.voice_submitted');
     res.redirect('/dashboard');
+   } catch (err) { up.removeFiles(req); next(err); }
   },
 );
 
