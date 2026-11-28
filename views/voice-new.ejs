@@ -124,6 +124,7 @@
       <p class="small adult-or-child" style="color:var(--gold);font-weight:600" <%= form.who === 'legend' ? 'hidden' : '' %>>⏱ <%= t('new.sample_min', { n: minSample }) %></p>
       <p class="note note-legend legend-only" <%= form.who === 'legend' ? '' : 'hidden' %>>🏛️ <%= t('legend.sample_hint') %></p>
       <blockquote class="read-text"><%= t('new.sample_text') %></blockquote>
+      <p class="note small sample-tip adult-or-child" <%= form.who === 'legend' ? 'hidden' : '' %>>💡 <%= t('new.sample_tip') %></p>
       <%- include('partials/recorder', { field: 'sample' }) %>
     </fieldset>
 

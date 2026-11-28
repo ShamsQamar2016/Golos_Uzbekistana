@@ -901,4 +901,5 @@ module.exports = {
   "new.err_sample_short": "Ovoz namunasi juda qisqa. Kamida {n} soniya (yaxshisi 1–3 daqiqa) matnni ovoz chiqarib o'qib yozing.",
   "new.err_consent_short": "Rozilik yozuvi juda qisqa. Rozilik matnini to'liq ovoz chiqarib o'qing.",
   "new.sample_min": "Kamida {n} soniya. Yozishni to'xtatishdan oldin taymerga qarang.",
+  "new.sample_tip": "Maslahat: yuqoridagi hikoyani o'qish shart emas — o'zingiz xohlagan matnni ham o'qishingiz mumkin: kitobdan parcha, she'r, reklama yoki o'zingiz haqingizda hikoya. Asosiysi — tabiiy ovozda, ravon va kamida 20 soniya gapiring.",
 };
