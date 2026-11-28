@@ -153,7 +153,7 @@ router.post(
         : famous ? [rel(doc), null, null, null] : [null, null, null, null];
     const consentKey = legend ? 'consent.text_legend' : minor ? 'consent.text_minor' : form.ai ? 'consent.text_ai' : 'consent.text';
     const aiPrice = legend || famous ? config.AI_PRICE_CENTS_PER_1K * 3 : config.AI_PRICE_CENTS_PER_1K;
-    run(
+    const ins = run(
       `INSERT INTO voices (owner_id, title, description, gender, age_group, language, category,
         requested_famous, requested_category, profession, portfolio_url, doc_path, doc2_path, doc3_path, doc4_path,
         price_cents, sample_path, consent_path, consent_text, ai_consent, ai_enabled, ai_price_cents, is_minor,
@@ -174,6 +174,15 @@ router.post(
     const kept = new Set(docs.filter(Boolean));
     for (const x of [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc]) if (x && !kept.has(rel(x))) fs.rm(x.path, { force: true }, () => {});
     const tag = legend ? " (🏛️ afsonaviy, merosxo'r)" : minor ? ' (👶 bola)' : famous ? ' (★ taniqli)' : form.kind === 'retro' ? ' (📻 retro)' : '';
+    const voiceId = Number(ins.lastInsertRowid);
+    // Oddiy ovoz: darhol katalogga (admin keyin ko'rib, kerak bo'lsa yashiradi yoki rad etadi)
+    if (config.AUTO_APPROVE_REGULAR && requested === 'regular' && !minor && !legend) {
+      run("UPDATE voices SET status = 'approved', auto_approved = 1 WHERE id = ?", voiceId);
+      require('../telegram').notifyAdmin(`✅ Yangi ovoz avtomatik e'lon qilindi: «${form.title}» — ${req.user.name}\n`
+        + `Eshitib ko'ring, muammo bo'lsa rad eting: ${config.PUBLIC_URL || ''}/admin/voices?status=approved\n${config.PUBLIC_URL || ''}/voices/${voiceId}`);
+      res.flash('flash.voice_published');
+      return res.redirect('/voices/' + voiceId);
+    }
     require('../telegram').notifyAdmin(`🎙️ Yangi ovoz moderatsiyaga: «${form.title}» — ${req.user.name}${tag}\n${config.PUBLIC_URL || ''}/admin/voices`);
     res.flash('flash.voice_submitted');
     res.redirect('/dashboard');

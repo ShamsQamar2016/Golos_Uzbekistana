@@ -93,6 +93,8 @@ module.exports = {
   API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
   // Afsonaviy ovozlar bo'limi: yurist shartnomasi tayyor bo'lmaguncha o'chiq (faqat "bog'lanish" formasi)
   LEGEND_ENABLED: process.env.LEGEND_ENABLED === 'true',
+  // Oddiy (kattalar, o'z ovozi) ovozlar moderatorsiz darhol katalogga chiqadi; taniqli, retro, bola va afsonaviy — tekshiruvdan keyin
+  AUTO_APPROVE_REGULAR: process.env.AUTO_APPROVE_REGULAR !== 'false',
   // Telegram bot: adminga xabarnomalar va yozishma
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_ADMIN_CHAT_ID: process.env.TELEGRAM_ADMIN_CHAT_ID || '',

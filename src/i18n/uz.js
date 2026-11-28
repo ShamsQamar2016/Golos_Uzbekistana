@@ -107,7 +107,7 @@ module.exports = {
   'auth.err_agree': 'Qoidalarga rozilik bildiring.',
 
   'new.title': "Ovoz qo'shish",
-  'new.intro': "Ovozingiz faqat moderator tekshiruvidan keyin katalogda paydo bo'ladi. Faqat o'zingizning ovozingizni joylashingiz mumkin.",
+  'new.intro': "Faqat o'zingizning ovozingizni joylashingiz mumkin — boshqa odamning ovozini uning roziligisiz joylash taqiqlanadi va hisob bloklanadi. Oddiy ovozlar darhol katalogga chiqadi; taniqli, retro, bola va afsonaviy ovozlar moderator tekshiruvidan keyin chiqadi.",
   'new.step_info': "1. Ovoz haqida ma'lumot",
   'new.title_label': 'Ovoz nomi',
   'new.title_ph': "Masalan: Yumshoq erkak ovozi, reklama uchun",
@@ -895,4 +895,7 @@ module.exports = {
   "tts.preview_hint": "Sinab eshitish — matnning boshi (~{n} belgi) bepul o'qiladi. Yoqsa, butun matnni ovozlashtiring.",
   "tts.err_preview_limit": "Bugungi bepul sinovlar tugadi. Ertaga yana urinib ko'ring yoki butun matnni ovozlashtiring.",
   "video.preview_voice": "Shu ovozda eshitish (1-sahna)",
+  "flash.voice_published": "Ovozingiz katalogga qo'shildi! Endi mijozlar uni topib, buyurtma bera oladi.",
+  "admin.auto_approved": "avtomatik",
+  "admin.auto_approved_hint": "Moderatorsiz e'lon qilingan oddiy ovoz — eshitib ko'ring, muammo bo'lsa rad eting",
 };
