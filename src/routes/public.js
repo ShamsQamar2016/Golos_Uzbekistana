@@ -102,7 +102,16 @@ function catalog(category) {
 }
 router.get('/voices', catalog(null));
 
-// Retro bo'limi: afsonaviy ovozlar (merosxo'rlar ruxsati bilan) va retro uslubidagi tirik ovozlar
+// Afsonaviy ovozlar: o'tib ketgan diktorlar va dublyaj ustalari (merosxo'rlar ruxsati bilan) — alohida bo'lim
+router.get('/afsonaviy', (req, res) => {
+  res.render('legends', {
+    title: res.locals.t('legends.title'),
+    description: res.locals.t('legends.intro'),
+    legends: config.LEGEND_ENABLED ? listVoices({ category: 'legend' }) : [],
+  });
+});
+
+// Retro bo'limi: bugungi diktorlar retro uslubida o'qiydi
 router.get('/retro', (req, res) => {
   res.render('retro', {
     title: res.locals.t('retro.title'),
@@ -166,14 +175,14 @@ router.post('/retro/contact', verifyCsrf, (req, res) => {
     deceased: str(req.body.deceased_name, 120), relation: str(req.body.relation, 100), note: str(req.body.note, 1000),
   };
   // Spam: yashirin maydon to'ldirilgan bo'lsa — qabul qilgandek ko'rsatamiz, lekin saqlamaymiz
-  if (req.body.website) { res.flash('lead.sent'); return res.redirect('/retro#legend'); }
+  if (req.body.website) { res.flash('lead.sent'); return res.redirect('/afsonaviy#legend'); }
   const ip = req.ip || 'x';
   const now = Date.now();
   const hits = (leadHits.get(ip) || []).filter((t) => now - t < 3600 * 1000);
-  if (hits.length >= 5) { res.flash('lead.err_limit', 'err'); return res.redirect('/retro#legend'); }
+  if (hits.length >= 5) { res.flash('lead.err_limit', 'err'); return res.redirect('/afsonaviy#legend'); }
   if (!lead.name || !lead.contact || !lead.deceased || !lead.relation) {
     res.flash('auth.err_required', 'err');
-    return res.redirect('/retro#legend');
+    return res.redirect('/afsonaviy#legend');
   }
   hits.push(now); leadHits.set(ip, hits);
   const r = run(
@@ -190,7 +199,7 @@ router.post('/retro/contact', verifyCsrf, (req, res) => {
   lines.push(`${config.PUBLIC_URL || ''}/admin/leads`);
   require('../telegram').notifyAdmin(lines.join('\n'));
   res.flash('lead.sent');
-  res.redirect('/retro#legend');
+  res.redirect('/afsonaviy#legend');
 });
 
 /* ---------- AI yordamchi ---------- */
@@ -255,7 +264,7 @@ router.get('/robots.txt', (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
-  const pages = ['/', '/voices', '/famous', '/retro', '/namunalar', '/api-docs', '/rules']
+  const pages = ['/', '/voices', '/famous', '/retro', '/afsonaviy', '/video', '/namunalar', '/api-docs', '/rules']
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
     .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id));
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');

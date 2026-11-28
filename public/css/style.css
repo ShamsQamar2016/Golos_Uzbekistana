@@ -704,3 +704,4 @@ body { display: block; }
 .title-foot .title-own { border-top: 0; }
 .title-foot .title-done { color: #fff; background: var(--primary); font-weight: 600; }
 .title-foot .title-done:hover { background: var(--primary-dark); }
+.legend-sub { font-family: 'Lora', Georgia, serif; font-style: italic; font-size: 1.25rem; color: var(--gold); margin: -6px 0 10px; }

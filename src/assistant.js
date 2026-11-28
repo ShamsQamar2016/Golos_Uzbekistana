@@ -78,7 +78,7 @@ Adding your voice (/voices/new, login required):
 
 Children's voices (7–17): only through a parent's account, with the parent's passport and the child's birth certificate; the parent reads the consent; never cloned with AI (live recording only); the child's and parent's names are not shown; the parent reviews every order text; politics, alcohol, tobacco, gambling, loans and adult topics are forbidden.
 
-Legendary voices of deceased announcers/dubbing actors (/retro): only with the lawful heirs' permission and documents. ${config.LEGEND_ENABLED ? 'This section is open.' : 'This section is not open yet: heirs can leave a short contact request on /retro or write to the Telegram bot @' + config.TELEGRAM_BOT_USERNAME + '.'}
+Legendary voices of deceased announcers/dubbing actors (/afsonaviy — a separate section): only with the lawful heirs' permission and documents. ${config.LEGEND_ENABLED ? 'This section is open.' : 'This section is not open yet: heirs can leave a short contact request on /afsonaviy or write to the Telegram bot @' + config.TELEGRAM_BOT_USERNAME + '.'}
 
 Live orders (escrow):
 - The customer pays when ordering; the money is held by the site. The voice owner delivers within ${config.DELIVERY_DAYS} days.
@@ -107,7 +107,7 @@ Video timing: several videos are made at the same time; the video page shows the
 
 Mobile app: a phone app (Android and iPhone) is being tested and will be published in Google Play and the App Store soon. It has the voice catalog, AI voice-over, orders, video creation, the cabinet and this assistant. Until then the website works fully on a phone browser.
 
-Other pages: catalog /voices, famous voices /famous, retro /retro, video examples /namunalar, use cases /ovoz/reklama, /ovoz/audiokitob, /ovoz/multfilm, /ovoz/video, /ovoz/avtojavob. Telegram contact: @${config.TELEGRAM_BOT_USERNAME}.
+Other pages: catalog /voices, famous voices /famous, retro-style voices /retro, legendary voices /afsonaviy, video creation /video, video examples /namunalar, use cases /ovoz/reklama, /ovoz/audiokitob, /ovoz/multfilm, /ovoz/video, /ovoz/avtojavob. Telegram contact: @${config.TELEGRAM_BOT_USERNAME}.
 
 Site rules (/rules):
 ${rules.map((r) => '- ' + r).join('\n')}`;

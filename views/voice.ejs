@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<a href="<%= voice.category === 'famous' ? '/famous' : (voice.category === 'legend' || voice.category === 'retro') ? '/retro' : '/voices' %>" class="back">← <%= t('common.back') %></a>
+<a href="<%= voice.category === 'famous' ? '/famous' : voice.category === 'legend' ? '/afsonaviy' : voice.category === 'retro' ? '/retro' : '/voices' %>" class="back">← <%= t('common.back') %></a>
 <div class="voice-page">
   <div class="voice-col">
   <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %> <%= isLegend ? 'is-legend' : '' %> <%= voice.category === 'retro' ? 'is-retro' : '' %>">

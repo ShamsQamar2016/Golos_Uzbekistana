@@ -99,6 +99,7 @@
         <label class="kind kind-retro"><input type="radio" name="kind" value="retro" <%= form.kind === 'retro' ? 'checked' : '' %>> <span>📻 <%= t('retro.type') %></span></label>
       </div>
       <p class="note note-retro retro-note" <%= form.kind === 'retro' ? '' : 'hidden' %>>📻 <%= t('retro.form_note') %></p>
+      <p class="muted small adult-or-child"><%= t('new.legend_hint') %> <a href="/afsonaviy" target="_blank"><%= t('legends.title') %> →</a></p>
       <div class="famous-fields" <%= form.kind === 'famous' ? '' : 'hidden' %>>
         <p class="note"><%= t('new.famous_note') %></p>
         <label><%= t('new.profession') %>
