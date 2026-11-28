@@ -905,4 +905,5 @@ module.exports = {
   "new.title_pick": "Tayyor variantlar:",
   "new.title_own": "O'zim yozaman",
   "new.title_options": ["Yumshoq erkak ovozi", "Iliq ayol ovozi", "Jarangdor reklama ovozi", "Sokin audiokitob ovozi", "Ishonchli diktor ovozi", "Quvnoq multfilm ovozi", "Yosh va energik ovoz", "Mehribon ertak ovozi", "Jiddiy biznes ovozi", "Radio boshlovchi ovozi"],
+  "new.title_done": "Tayyor",
 };

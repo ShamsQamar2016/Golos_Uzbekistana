@@ -533,19 +533,25 @@
         .then(function () { btn.disabled = false; btn.textContent = label; });
     });
   });
-  // ---- Ovoz nomi: ▾ tugmasi bosilganda tayyor variantlar ochiladi ----
+  // ---- Ovoz nomi: ▾ tugmasi — bir nechta variantni tanlash mumkin (nom " · " bilan birlashadi) ----
   document.querySelectorAll('.title-combo').forEach(function (box) {
     var input = box.querySelector('input');
     var list = box.querySelector('.title-list');
-    var toggle = box.querySelector('.title-toggle');
-    toggle.addEventListener('click', function () { list.hidden = !list.hidden; });
-    list.querySelectorAll('button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        list.hidden = true;
-        if (b.dataset.own) { input.value = ''; input.focus(); return; }
-        input.value = b.dataset.val;
+    var opts = Array.prototype.slice.call(list.querySelectorAll('button[data-val]'));
+    var SEP = ' · ';
+    var picked = function () { return input.value.split(SEP).map(function (x) { return x.trim(); }).filter(Boolean); };
+    var paint = function () { var cur = picked(); opts.forEach(function (o) { o.classList.toggle('on', cur.indexOf(o.dataset.val) !== -1); }); };
+    box.querySelector('.title-toggle').addEventListener('click', function () { paint(); list.hidden = !list.hidden; });
+    opts.forEach(function (o) {
+      o.addEventListener('click', function () {
+        var cur = picked(); var i = cur.indexOf(o.dataset.val);
+        if (i === -1) cur.push(o.dataset.val); else cur.splice(i, 1);
+        input.value = cur.join(SEP).slice(0, Number(input.maxLength) > 0 ? input.maxLength : 120);
+        paint();
       });
     });
+    list.querySelector('[data-own]').addEventListener('click', function () { list.hidden = true; input.value = ''; input.focus(); });
+    list.querySelector('[data-done]').addEventListener('click', function () { list.hidden = true; });
     document.addEventListener('click', function (e) { if (!box.contains(e.target)) list.hidden = true; });
   });
   var vw = document.getElementById('video-wait');

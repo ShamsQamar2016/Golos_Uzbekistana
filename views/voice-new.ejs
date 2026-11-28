@@ -59,7 +59,10 @@
           <button type="button" class="title-toggle" aria-label="<%= t('new.title_pick') %>" title="<%= t('new.title_pick') %>">▾</button>
           <span class="title-list" hidden>
             <% t('new.title_options').forEach(function (o) { %><button type="button" data-val="<%= o %>"><%= o %></button><% }) %>
-            <button type="button" class="title-own" data-own="1">✏️ <%= t('new.title_own') %></button>
+            <span class="title-foot">
+              <button type="button" class="title-own" data-own="1">✏️ <%= t('new.title_own') %></button>
+              <button type="button" class="title-done" data-done="1">✓ <%= t('new.title_done') %></button>
+            </span>
           </span>
         </span>
         <span class="muted small child-only" <%= form.who === 'child' ? '' : 'hidden' %>>⚠️ <%= t('new.child_title_hint') %></span>
