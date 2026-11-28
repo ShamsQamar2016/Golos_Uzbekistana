@@ -128,7 +128,7 @@ module.exports = {
   'new.consent_hint': "Quyidagi matnni ovoz chiqarib o'qing va yozib oling. Bu ovoz haqiqatan sizniki ekanini isbotlaydi.",
   'new.step_sample': '3. Ovoz namunasi',
   "new.sample_hint": "1–3 daqiqalik namuna yozing — qancha uzun va toza bo'lsa, AI ovozingizni shuncha aniq takrorlaydi. Tinch xonada, telefonni og'izdan 15–20 sm uzoqda tutib, bir xil ohangda o'qing. Quyidagi matnni yoki o'zingiz xohlagan matnni o'qishingiz mumkin.",
-  'new.sample_text': "Assalomu alaykum! Bugun sizga ajoyib yangilik haqida gapirib bermoqchiman. Toshkentning qoq markazida yangi kutubxona ochildi. U yerda o'n mingdan ortiq kitob bor, har kuni ertalab soat to'qqizdan kechki sakkizgacha ishlaydi. Kelib ko'ring — sizni kutib qolamiz!",
+  "new.sample_text": "Bahor kelib, qishlog'imizdagi o'rik daraxtlari oppoq gulga burkandi. Ertalab buvim hovliga chiqib, choynakda issiq choy damladi. Nevaralar birin-ketin uyg'onib, dasturxon atrofiga yig'ilishdi. Buvim har doimgidek eski bir ertakni boshladi: «Qadim zamonda bir mehnatkash bog'bon yashagan ekan. U har kuni bitta ko'chat ekar, kimdir so'rasa: „Mevasini men emas, nevaralarim yeydi“, — der ekan». Bolalar jim tinglashardi. Oradan yillar o'tdi. Bugun o'sha nevaralar o'z farzandlariga shu ertakni aytib berishadi, bog' esa har bahorda yana gullaydi. Chunki yaxshilik ham daraxtga o'xshaydi: bugun eksang, ertaga butun oilang uning soyasida dam oladi.",
   'new.submit': 'Tekshiruvga yuborish',
   'new.err_title': 'Ovoz nomini kiriting.',
   'new.err_fields': "Jins, yosh va tilni tanlang.",
@@ -146,7 +146,7 @@ module.exports = {
   'rec.no_mic': "Mikrofonga ruxsat berilmadi. Brauzer sozlamalarini tekshiring yoki faylni yuklang.",
   'rec.ready': 'Tayyor',
 
-  'consent.text': "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman. Ovozimni «Golos Uzbekistana» saytiga joylashtirishga va undan haq evaziga foydalanishga roziman. Sana: {date}.",
+  "consent.text": "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman va uni «Golos Uzbekistana» saytida ishlatishga roziman.",
 
   'dash.title': 'Shaxsiy kabinet',
   'dash.balance': 'Balans',
@@ -278,7 +278,7 @@ module.exports = {
   "tts.err_provider": "Ovoz yaratishda xatolik bo'ldi. Pul yechilmadi, birozdan keyin qayta urinib ko'ring.",
   "new.ai_label": "AI orqali ovozimni nusxalashga ruxsat beraman",
   "new.ai_hint": "Mijozlar matn yozadi va sun'iy intellekt uni sizning ovozingizda o'qiydi. Har bir foydalanishdan {share}% sizga tushadi. Istalgan vaqtda o'chirib qo'yishingiz mumkin.",
-  "consent.text_ai": "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman. Ovozimni «Golos Uzbekistana» saytiga joylashtirishga, sun'iy intellekt yordamida ovozimning nusxasini yaratishga va undan haq evaziga foydalanishga roziman. Sana: {date}.",
+  "consent.text_ai": "Men, {name}, ushbu ovoz menga tegishli ekanini tasdiqlayman va uni «Golos Uzbekistana» saytida ishlatishga roziman.",
   "dash.ai_no_consent": "Bu ovoz AI rozilik yozuvisiz yuklangan",
   "dash.ai_on": "Yoqilgan",
   "dash.ai_off": "O'chirilgan",
