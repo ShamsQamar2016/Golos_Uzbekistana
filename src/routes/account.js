@@ -104,7 +104,7 @@ router.post(
       profession: b.profession,
       portfolio_url: str(b.portfolio_url, 300),
       ai: b.ai === '1',
-      who: WHO.includes(b.who) ? b.who : 'self',
+      who: b.kind === 'legend' && b.who !== 'child' ? 'legend' : WHO.includes(b.who) ? b.who : 'self',
       child_age_ok: b.child_age_ok === '1',
       legend_name: str(b.legend_name, 120),
       legend_years: str(b.legend_years, 30),

@@ -287,7 +287,7 @@
     var ff = voiceForm.querySelector('.famous-fields');
     voiceForm.querySelectorAll('input[name=kind]').forEach(function (r) {
       r.addEventListener('change', function () {
-        var on = voiceForm.kind.value === 'famous';
+        var on = kindVal() === 'famous';
         ff.hidden = !on;
         voiceForm.profession.required = on;
         voiceForm.doc.required = on;
@@ -296,7 +296,12 @@
     // O'qiladigan rozilik matni: afsonaviy / bola / AI bilan / oddiy
     var aiBox = document.getElementById('ai-consent'), ct = document.getElementById('consent-text');
     var legendName = document.getElementById('legend-name');
-    var who = function () { return voiceForm.who ? voiceForm.who.value : 'self'; };
+    var legendOn = voiceForm.dataset.legendOn === '1';
+    var kindVal = function () { var k = voiceForm.querySelector('input[name=kind]:checked'); return k ? k.value : 'regular'; };
+    var who = function () {
+      var w = voiceForm.who ? voiceForm.who.value : 'self';
+      return w !== 'child' && kindVal() === 'legend' ? 'legend' : w;
+    };
     var syncConsent = function () {
       if (!ct) return;
       var w = who();
@@ -320,12 +325,15 @@
     // Retro uslubi tanlansa — eslatma
     var retroNote = voiceForm.querySelector('.retro-note');
     voiceForm.querySelectorAll('input[name=kind]').forEach(function (r) {
-      r.addEventListener('change', function () { retroNote.hidden = voiceForm.kind.value !== 'retro'; });
+      r.addEventListener('change', function () { retroNote.hidden = kindVal() !== 'retro'; });
     });
 
     // "Kimning ovozi": o'zim / farzandim / marhum yaqinim (merosxo'r)
     var syncWho = function () {
-      var w = who(), child = w === 'child', legend = w === 'legend';
+      var w = who(), child = w === 'child', soon = w === 'legend' && !legendOn, legend = w === 'legend' && legendOn;
+      voiceForm.querySelector('.kind-wrap').hidden = child;
+      voiceForm.querySelector('.legend-soon').hidden = !soon;
+      voiceForm.querySelectorAll('.hide-soon').forEach(function (el) { el.hidden = soon; });
       voiceForm.querySelectorAll('.child-fields, .child-only').forEach(function (el) { el.hidden = !child; });
       voiceForm.querySelectorAll('.legend-fields, .legend-only').forEach(function (el) { el.hidden = !legend; });
       voiceForm.querySelectorAll('.adult-only').forEach(function (el) { el.hidden = child || legend; });
@@ -339,7 +347,7 @@
       // Ikkita "kasb" ro'yxatidan faqat keraklisi yuboriladi
       legendProf.disabled = !legend; legendProf.required = legend;
       if (famousProf) famousProf.disabled = legend || child;
-      if (child || legend) {
+      if (child && kindVal() !== 'regular') {
         var reg = voiceForm.querySelector('input[name=kind][value=regular]');
         if (reg && !reg.checked) { reg.checked = true; reg.dispatchEvent(new Event('change')); }
       }
@@ -354,7 +362,7 @@
       syncRights();
       syncConsent();
     };
-    voiceForm.querySelectorAll('input[name=who]').forEach(function (r) { r.addEventListener('change', syncWho); });
+    voiceForm.querySelectorAll('input[name=who], input[name=kind]').forEach(function (r) { r.addEventListener('change', syncWho); });
     syncWho();
   }
 

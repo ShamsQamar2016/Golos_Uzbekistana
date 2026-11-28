@@ -3,7 +3,7 @@
   <h1><%= t('new.title') %></h1>
   <p class="lead"><%= t('new.intro') %> <a href="/rules" target="_blank"><%= t('nav.rules') %></a></p>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
-  <form method="post" action="/voices/new" enctype="multipart/form-data" class="form" id="voice-form">
+  <form data-legend-on="<%= legendEnabled ? 1 : 0 %>" method="post" action="/voices/new" enctype="multipart/form-data" class="form" id="voice-form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
 
     <fieldset class="card">
@@ -11,33 +11,6 @@
       <div class="kind-choice" role="radiogroup" aria-label="<%= t('new.who') %>">
         <label class="kind"><input type="radio" name="who" value="self" <%= form.who !== 'child' ? 'checked' : '' %>> <span>🙋 <%= t('new.who_self') %></span></label>
         <label class="kind kind-child"><input type="radio" name="who" value="child" <%= form.who === 'child' ? 'checked' : '' %>> <span>👶 <%= t('new.who_child') %></span></label>
-        <% if (legendEnabled) { %><label class="kind kind-legend"><input type="radio" name="who" value="legend" <%= form.who === 'legend' ? 'checked' : '' %>> <span>🏛️ <%= t('new.who_legend') %></span></label><% } %>
-      </div>
-      <div class="legend-fields" <%= form.who === 'legend' ? '' : 'hidden' %>>
-        <div class="note note-legend">
-          <b><%= t('legend.rules_title') %></b>
-          <ul><% t('legend.rules').forEach(function (r) { %><li><%= r %></li><% }) %></ul>
-        </div>
-        <div class="row-3">
-          <label><%= t('legend.f_name') %><input type="text" name="legend_name" id="legend-name" maxlength="120" value="<%= form.legend_name || '' %>"></label>
-          <label><%= t('legend.f_years') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="text" name="legend_years" maxlength="30" placeholder="1935–2004" value="<%= form.legend_years || '' %>"></label>
-          <label><%= t('new.profession') %>
-            <select name="profession" class="legend-prof" <%= form.who === 'legend' ? '' : 'disabled' %>>
-              <option value=""><%= t('common.choose') %></option>
-              <% ['announcer','radio','commentator','dubbing','other'].forEach(function (p) { %><option value="<%= p %>" <%= form.profession === p ? 'selected' : '' %>><%= t('profession.' + p) %></option><% }) %>
-            </select></label>
-        </div>
-        <label><%= t('legend.f_relation') %><input type="text" name="heir_relation" maxlength="120" placeholder="<%= t('legend.f_relation_ph') %>" value="<%= form.heir_relation || '' %>"></label>
-        <label><%= t('legend.f_ddoc') %><input type="file" name="ddoc" accept="application/pdf,image/jpeg,image/png"></label>
-        <label><%= t('legend.f_idoc') %><input type="file" name="idoc" accept="application/pdf,image/jpeg,image/png"></label>
-        <label><%= t('legend.f_ndoc') %><input type="file" name="ndoc" accept="application/pdf,image/jpeg,image/png"></label>
-        <div class="kind-choice" role="radiogroup" aria-label="<%= t('legend.f_rights') %>">
-          <label class="kind"><input type="radio" name="archive_rights" value="family" <%= form.archive_rights === 'family' ? 'checked' : '' %>> <span><%= t('legend.rights_family') %></span></label>
-          <label class="kind"><input type="radio" name="archive_rights" value="licensed" <%= form.archive_rights === 'licensed' ? 'checked' : '' %>> <span><%= t('legend.rights_licensed') %></span></label>
-        </div>
-        <label class="rdoc-field" <%= form.archive_rights === 'licensed' ? '' : 'hidden' %>><%= t('legend.f_rdoc') %><input type="file" name="rdoc" accept="application/pdf,image/jpeg,image/png"></label>
-        <span class="muted small"><%= t('new.doc_hint') %></span>
-        <label class="check"><input type="checkbox" name="legend_ok" value="1" <%= form.legend_ok ? 'checked' : '' %>> <span><%= t('legend.f_ok') %></span></label>
       </div>
       <div class="child-fields" <%= form.who === 'child' ? '' : 'hidden' %>>
         <div class="note note-child">
@@ -92,14 +65,41 @@
         </label>
       </div>
 
-      <div class="adult-only" <%= form.who === 'child' ? 'hidden' : '' %>>
+      <div class="kind-wrap" <%= form.who === 'child' ? 'hidden' : '' %>>
       <div class="kind-choice" role="radiogroup" aria-label="<%= t('new.type') %>">
-        <label class="kind"><input type="radio" name="kind" value="regular" <%= form.kind !== 'famous' ? 'checked' : '' %>> <span><%= t('new.type_regular') %></span></label>
+        <label class="kind"><input type="radio" name="kind" value="regular" <%= form.kind === 'regular' && form.who !== 'legend' ? 'checked' : '' %>> <span><%= t('new.type_regular') %></span></label>
         <label class="kind kind-famous"><input type="radio" name="kind" value="famous" <%= form.kind === 'famous' ? 'checked' : '' %>> <span>★ <%= t('new.type_famous') %></span></label>
         <label class="kind kind-retro"><input type="radio" name="kind" value="retro" <%= form.kind === 'retro' ? 'checked' : '' %>> <span>📻 <%= t('retro.type') %></span></label>
+        <label class="kind kind-legend"><input type="radio" name="kind" value="legend" <%= form.who === 'legend' ? 'checked' : '' %>> <span>🏛️ <%= t('legends.title') %> <span class="kind-sub">— <%= t('legends.subtitle_lc') %></span></span></label>
       </div>
       <p class="note note-retro retro-note" <%= form.kind === 'retro' ? '' : 'hidden' %>>📻 <%= t('retro.form_note') %></p>
-      <p class="muted small adult-or-child"><%= t('new.legend_hint') %> <a href="/afsonaviy" target="_blank"><%= t('legends.title') %> →</a></p>
+      <div class="note note-legend legend-soon" hidden>🏛️ <%= t('new.legend_soon') %> <a href="/afsonaviy#legend"><%= t('new.legend_soon_link') %> →</a></div>
+      <div class="legend-fields" <%= form.who === 'legend' ? '' : 'hidden' %>>
+        <div class="note note-legend">
+          <b><%= t('legend.rules_title') %></b>
+          <ul><% t('legend.rules').forEach(function (r) { %><li><%= r %></li><% }) %></ul>
+        </div>
+        <div class="row-3">
+          <label><%= t('legend.f_name') %><input type="text" name="legend_name" id="legend-name" maxlength="120" value="<%= form.legend_name || '' %>"></label>
+          <label><%= t('legend.f_years') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="text" name="legend_years" maxlength="30" placeholder="1935–2004" value="<%= form.legend_years || '' %>"></label>
+          <label><%= t('new.profession') %>
+            <select name="profession" class="legend-prof" <%= form.who === 'legend' ? '' : 'disabled' %>>
+              <option value=""><%= t('common.choose') %></option>
+              <% ['announcer','radio','commentator','dubbing','other'].forEach(function (p) { %><option value="<%= p %>" <%= form.profession === p ? 'selected' : '' %>><%= t('profession.' + p) %></option><% }) %>
+            </select></label>
+        </div>
+        <label><%= t('legend.f_relation') %><input type="text" name="heir_relation" maxlength="120" placeholder="<%= t('legend.f_relation_ph') %>" value="<%= form.heir_relation || '' %>"></label>
+        <label><%= t('legend.f_ddoc') %><input type="file" name="ddoc" accept="application/pdf,image/jpeg,image/png"></label>
+        <label><%= t('legend.f_idoc') %><input type="file" name="idoc" accept="application/pdf,image/jpeg,image/png"></label>
+        <label><%= t('legend.f_ndoc') %><input type="file" name="ndoc" accept="application/pdf,image/jpeg,image/png"></label>
+        <div class="kind-choice" role="radiogroup" aria-label="<%= t('legend.f_rights') %>">
+          <label class="kind"><input type="radio" name="archive_rights" value="family" <%= form.archive_rights === 'family' ? 'checked' : '' %>> <span><%= t('legend.rights_family') %></span></label>
+          <label class="kind"><input type="radio" name="archive_rights" value="licensed" <%= form.archive_rights === 'licensed' ? 'checked' : '' %>> <span><%= t('legend.rights_licensed') %></span></label>
+        </div>
+        <label class="rdoc-field" <%= form.archive_rights === 'licensed' ? '' : 'hidden' %>><%= t('legend.f_rdoc') %><input type="file" name="rdoc" accept="application/pdf,image/jpeg,image/png"></label>
+        <span class="muted small"><%= t('new.doc_hint') %></span>
+        <label class="check"><input type="checkbox" name="legend_ok" value="1" <%= form.legend_ok ? 'checked' : '' %>> <span><%= t('legend.f_ok') %></span></label>
+      </div>
       <div class="famous-fields" <%= form.kind === 'famous' ? '' : 'hidden' %>>
         <p class="note"><%= t('new.famous_note') %></p>
         <label><%= t('new.profession') %>
@@ -119,7 +119,7 @@
       </div>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card hide-soon">
       <legend><%= t('new.step_consent') %></legend>
       <p class="muted"><%= t('new.consent_hint') %></p>
       <p class="note note-child child-only" <%= form.who === 'child' ? '' : 'hidden' %>>👨‍👩‍👧 <%= t('new.child_consent_hint') %></p>
@@ -129,7 +129,7 @@
       <%- include('partials/recorder', { field: 'consent' }) %>
     </fieldset>
 
-    <fieldset class="card">
+    <fieldset class="card hide-soon">
       <legend><%= t('new.step_sample') %></legend>
       <p class="muted adult-or-child" <%= form.who === 'legend' ? 'hidden' : '' %>><%= t('new.sample_hint') %></p>
       <p class="small adult-or-child" style="color:var(--gold);font-weight:600" <%= form.who === 'legend' ? 'hidden' : '' %>>⏱ <%= t('new.sample_min', { n: minSample }) %></p>
@@ -139,7 +139,7 @@
       <%- include('partials/recorder', { field: 'sample' }) %>
     </fieldset>
 
-    <button class="btn btn-lg btn-block"><%= t('new.submit') %></button>
+    <button class="btn btn-lg btn-block hide-soon"><%= t('new.submit') %></button>
   </form>
 </section>
 <%- include('partials/footer') %>

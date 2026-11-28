@@ -705,3 +705,6 @@ body { display: block; }
 .title-foot .title-done { color: #fff; background: var(--primary); font-weight: 600; }
 .title-foot .title-done:hover { background: var(--primary-dark); }
 .legend-sub { font-family: 'Lora', Georgia, serif; font-style: italic; font-size: 1.25rem; color: var(--gold); margin: -6px 0 10px; }
+
+.kind-sub { font-weight: 400; font-style: italic; opacity: .8; }
+.hide-soon[hidden], .kind-wrap[hidden] { display: none !important; }
