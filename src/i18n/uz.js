@@ -910,6 +910,8 @@ module.exports = {
   "legends.subtitle_lc": "bir avlod yuragida qolgan ovozlar",
   "new.legend_soon": "Bu bo'lim tez orada ochiladi. Hozircha qisqa ariza qoldiring — o'zimiz bog'lanib, shartlarni birga kelishamiz.",
   "new.legend_soon_link": "Ariza qoldirish",
+  "contract.link": "Merosxo'r bilan shartnoma namunasi",
+  "contract.print": "Chop etish / PDF",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

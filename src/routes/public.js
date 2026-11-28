@@ -275,6 +275,13 @@ router.get('/sitemap.xml', (req, res) => {
   );
 });
 
+// Merosxo'r bilan shartnoma namunasi (chop etish mumkin)
+router.get('/afsonaviy/shartnoma', (req, res) => {
+  const all = require('../legal/legend-contract');
+  const c = all[res.locals.locale] || all.uz;
+  res.render('legend-contract', { title: c.title, c, share: config.OWNER_SHARE_PERCENT });
+});
+
 router.get('/rules', (req, res) => {
   res.render('rules', { title: res.locals.t('rules.title') });
 });

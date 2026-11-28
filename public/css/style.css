@@ -708,3 +708,17 @@ body { display: block; }
 
 .kind-sub { font-weight: 400; font-style: italic; opacity: .8; }
 .hide-soon[hidden], .kind-wrap[hidden] { display: none !important; }
+
+.contract h3 { margin: 22px 0 8px; }
+.contract p { line-height: 1.6; }
+.contract-place { white-space: pre; overflow-x: auto; }
+.contract-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.contract-sign .line { display: inline-block; min-width: 140px; border-bottom: 1px solid currentColor; }
+.contract .note .btn { margin-left: 8px; }
+.legend-hero .contract-link { color: #f0dfb5; font-weight: 600; }
+@media (max-width: 640px) { .contract-sign { grid-template-columns: 1fr; } }
+@media print {
+  .sidebar, .topbar, header, .footer, .no-print, .chat-fab { display: none !important; }
+  body, .contract { background: #fff !important; color: #000 !important; }
+  .shell, main { margin: 0 !important; padding: 0 !important; display: block !important; }
+}

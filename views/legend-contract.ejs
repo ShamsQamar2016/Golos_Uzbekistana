@@ -1,0 +1,19 @@
+<%- include('partials/header') %>
+<section class="narrow contract">
+  <p class="no-print"><a href="/afsonaviy">← <%= t('legends.title') %></a></p>
+  <div class="note note-legend no-print">📄 <%= c.note %>
+    <button type="button" class="btn btn-sm" onclick="window.print()">🖨 <%= t('contract.print') %></button></div>
+  <h1><%= c.title %> <span class="muted small">(<%= c.draft %>)</span></h1>
+  <p class="contract-place"><%= c.place %></p>
+  <% c.preamble.forEach(function (p) { %><p><%= p %></p><% }) %>
+  <% c.sections.forEach(function (s, si) { %>
+    <h3><%= s[0] %></h3>
+    <% s[1].forEach(function (item, i) { %><p><b><%= si + 1 %>.<%= i + 1 %>.</b> <%= item.replace('{share}', share) %></p><% }) %>
+  <% }) %>
+  <h3><%= c.sign_title %></h3>
+  <div class="contract-sign">
+    <div><b><%= c.side_a %></b><% c.side_a_rows.forEach(function (r) { %><p><%= r %>: <span class="line"></span></p><% }) %></div>
+    <div><b><%= c.side_b %></b><% c.side_b_rows.forEach(function (r) { %><p><%= r %>: <span class="line"></span></p><% }) %></div>
+  </div>
+</section>
+<%- include('partials/footer') %>

@@ -78,6 +78,7 @@
         <div class="note note-legend">
           <b><%= t('legend.rules_title') %></b>
           <ul><% t('legend.rules').forEach(function (r) { %><li><%= r %></li><% }) %></ul>
+          <a href="/afsonaviy/shartnoma" target="_blank">📄 <%= t('contract.link') %> →</a>
         </div>
         <div class="row-3">
           <label><%= t('legend.f_name') %><input type="text" name="legend_name" id="legend-name" maxlength="120" value="<%= form.legend_name || '' %>"></label>
