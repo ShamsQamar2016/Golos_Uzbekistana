@@ -533,17 +533,20 @@
         .then(function () { btn.disabled = false; btn.textContent = label; });
     });
   });
-  // ---- Ovoz nomi: tayyor variantlar ----
-  document.querySelectorAll('.title-chips').forEach(function (box) {
-    var input = document.querySelector(box.dataset.target);
-    if (!input) return;
-    box.querySelectorAll('button').forEach(function (b) {
+  // ---- Ovoz nomi: ▾ tugmasi bosilganda tayyor variantlar ochiladi ----
+  document.querySelectorAll('.title-combo').forEach(function (box) {
+    var input = box.querySelector('input');
+    var list = box.querySelector('.title-list');
+    var toggle = box.querySelector('.title-toggle');
+    toggle.addEventListener('click', function () { list.hidden = !list.hidden; });
+    list.querySelectorAll('button').forEach(function (b) {
       b.addEventListener('click', function () {
-        box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        list.hidden = true;
         if (b.dataset.own) { input.value = ''; input.focus(); return; }
         input.value = b.dataset.val;
       });
     });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) list.hidden = true; });
   });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);

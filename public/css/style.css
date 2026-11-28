@@ -684,3 +684,15 @@ body { display: block; }
 .try-all { font-size: .9rem; font-weight: 600; white-space: nowrap; padding: 6px 4px; }
 .title-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .tpl-own { border-style: dashed; }
+
+.title-combo { position: relative; display: block; }
+.title-combo input { width: 100%; padding-right: 48px; }
+.title-toggle { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 40px; border: 0; border-left: 1px solid var(--line);
+  background: transparent; color: var(--primary); font-size: 1.1rem; cursor: pointer; border-radius: 0 8px 8px 0; }
+.title-toggle:hover { background: var(--primary-soft); }
+.title-list { position: absolute; z-index: 15; left: 0; right: 0; top: calc(100% + 4px); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
+.title-list[hidden] { display: none; }
+.title-list button { text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 6px; font: inherit; color: var(--text); cursor: pointer; }
+.title-list button:hover { background: var(--primary-soft); }
+.title-list .title-own { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; color: var(--primary); }
