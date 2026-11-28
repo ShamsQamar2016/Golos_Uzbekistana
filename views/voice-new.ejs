@@ -57,6 +57,11 @@
         <input type="text" name="title" maxlength="120" required value="<%= form.title || '' %>" placeholder="<%= t('new.title_ph') %>">
         <span class="muted small child-only" <%= form.who === 'child' ? '' : 'hidden' %>>⚠️ <%= t('new.child_title_hint') %></span>
       </label>
+      <div class="title-chips" data-target="input[name=title]">
+        <span class="muted small"><%= t('new.title_pick') %></span>
+        <% t('new.title_options').forEach(function (o) { %><button type="button" class="tpl" data-val="<%= o %>"><%= o %></button><% }) %>
+        <button type="button" class="tpl tpl-own" data-own="1">✏️ <%= t('new.title_own') %></button>
+      </div>
       <label><%= t('new.description') %> <span class="muted">(<%= t('common.optional') %>)</span>
         <textarea name="description" rows="3" maxlength="2000" placeholder="<%= t('new.description_ph') %>"><%= form.description || '' %></textarea>
       </label>

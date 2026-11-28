@@ -682,3 +682,5 @@ body { display: block; }
 .preview-status.err { color: var(--red); }
 .try-voices { align-items: center; }
 .try-all { font-size: .9rem; font-weight: 600; white-space: nowrap; padding: 6px 4px; }
+.title-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.tpl-own { border-style: dashed; }

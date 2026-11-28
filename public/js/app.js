@@ -533,6 +533,18 @@
         .then(function () { btn.disabled = false; btn.textContent = label; });
     });
   });
+  // ---- Ovoz nomi: tayyor variantlar ----
+  document.querySelectorAll('.title-chips').forEach(function (box) {
+    var input = document.querySelector(box.dataset.target);
+    if (!input) return;
+    box.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        if (b.dataset.own) { input.value = ''; input.focus(); return; }
+        input.value = b.dataset.val;
+      });
+    });
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

@@ -902,4 +902,7 @@ module.exports = {
   "new.err_consent_short": "Rozilik yozuvi juda qisqa. Rozilik matnini to'liq ovoz chiqarib o'qing.",
   "new.sample_min": "Kamida {n} soniya. Yozishni to'xtatishdan oldin taymerga qarang.",
   "new.sample_tip": "Maslahat: yuqoridagi hikoyani o'qish shart emas — o'zingiz xohlagan matnni ham o'qishingiz mumkin: kitobdan parcha, she'r, reklama yoki o'zingiz haqingizda hikoya. Asosiysi — tabiiy ovozda, ravon va kamida 20 soniya gapiring.",
+  "new.title_pick": "Tayyor variantlar:",
+  "new.title_own": "O'zim yozaman",
+  "new.title_options": ["Yumshoq erkak ovozi", "Iliq ayol ovozi", "Jarangdor reklama ovozi", "Sokin audiokitob ovozi", "Ishonchli diktor ovozi", "Quvnoq multfilm ovozi", "Yosh va energik ovoz", "Mehribon ertak ovozi", "Jiddiy biznes ovozi", "Radio boshlovchi ovozi"],
 };
