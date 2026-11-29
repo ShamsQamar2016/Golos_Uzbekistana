@@ -93,6 +93,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
         // Pul ushlab turiladi: merosxo'r yoki admin tasdiqlagach egasiga o'tadi
         run("UPDATE tts_jobs SET status = 'review', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
         require('../telegram').notifyAdmin(`🏛️ Afsonaviy ovoz: AI #${jobId} tekshiruv kutmoqda\n${config.PUBLIC_URL || ''}/admin/ai-review`);
+        require('../telegram-tts').notifyUser(voice.owner_id, 'n_legend_review', { voice: voice.title });
       } else {
         run("UPDATE tts_jobs SET status = 'done', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
         if (ownerShare > 0) changeBalance(voice.owner_id, ownerShare, 'tts_earning', `AI #${jobId}`);

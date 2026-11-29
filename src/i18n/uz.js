@@ -928,7 +928,7 @@ module.exports = {
   "docs.example_js": "Misol (JavaScript / Node.js)",
   "docs.example_curl": "Misol (curl)",
   "tg.title": "Telegram bot orqali ovozlashtirish",
-  "tg.text": "Hisobingizni botga ulang — keyin matnni Telegramga yuborasiz, tayyor audio shu yerning o'zida keladi. Pul saytdagi balansingizdan yechiladi.",
+  "tg.text": "Hisobingizni botga ulang: matnni Telegramga yuborib, tayyor audioni shu yerda olasiz (pul balansdan yechiladi). Yangi buyurtma, tayyor ish, tuzatish so'rovi va to'lovlar haqida ham darhol xabar keladi.",
   "tg.link": "Telegramni ulash",
   "tg.linked": "Telegram ulangan. Botga matn yuboring.",
   "tg.open": "Botni ochish",

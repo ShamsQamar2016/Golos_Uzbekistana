@@ -59,4 +59,4 @@ function middleware(req, res, next) {
   next();
 }
 
-module.exports = { middleware, money, LOCALES, translatorFor: translator };
+module.exports = { dt, middleware, money, LOCALES, translatorFor: translator };

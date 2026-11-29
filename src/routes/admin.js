@@ -76,6 +76,8 @@ router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
        reject_reason = NULL WHERE id = ?`,
       famous, price, aiPrice, Number(req.params.id),
     );
+    const v = get('SELECT id, title, owner_id FROM voices WHERE id = ?', Number(req.params.id));
+    if (v) require('../telegram-tts').notifyUser(v.owner_id, 'n_voice_approved', { id: v.id, voice: v.title });
     res.flash('flash.saved');
   } else {
     res.flash('auth.err_required', 'err');
@@ -88,6 +90,8 @@ router.post('/voices/:id/reject', verifyCsrf, (req, res) => {
     "UPDATE voices SET status = 'rejected', reject_reason = ? WHERE id = ?",
     String(req.body.reason || '').trim().slice(0, 500) || null, Number(req.params.id),
   );
+  const rv = get('SELECT id, title, owner_id, reject_reason FROM voices WHERE id = ?', Number(req.params.id));
+  if (rv) require('../telegram-tts').notifyUser(rv.owner_id, 'n_voice_rejected', { voice: rv.title, reason: rv.reject_reason ? '\n«' + rv.reject_reason + '»' : '' });
   res.flash('flash.saved');
   res.redirect('/admin/voices');
 });

@@ -40,6 +40,16 @@ const TXT = {
     settings: "⚙️ Tezlik va ohangni tanlang:",
     speed: { slow: '🐢 Sekinroq', normal: 'Oddiy tezlik', fast: '🐇 Tezroq' },
     mood: { calm: '😌 Vazmin', normal: 'Oddiy ohang', lively: '😃 Jonli' },
+    n_order_new: "🎙 Yangi buyurtma #{id}: «{voice}»\n⏱ {hours} soat · sizga {share}\n🎯 Maqsad: {purpose}\n📅 Topshirish muddati: {due}\n\nMatn va tafsilotlar: {site}/dashboard",
+    n_order_delivered: "✅ Buyurtma #{id} tayyor: «{voice}»\nTinglab ko'ring va qabul qiling yoki tuzatish so'rang. {days} kun ichida javob bo'lmasa, avtomatik qabul qilinadi.\n{site}/dashboard",
+    n_order_completed: "💰 Buyurtma #{id} qabul qilindi — balansingizga {share} qo'shildi.",
+    n_order_revision: "✏️ Buyurtma #{id} bo'yicha tuzatish so'raldi:\n«{note}»\n📅 Yangi muddat: {due}\n{site}/dashboard",
+    n_order_cancelled: "↩️ Buyurtma #{id} bekor qilindi — {price} balansingizga qaytarildi.",
+    n_order_dispute: "⚖️ Buyurtma #{id} bo'yicha mijoz nizo ochdi. Administrator ko'rib chiqadi.\n{site}/dashboard",
+    n_order_resolved: "⚖️ Buyurtma #{id} bo'yicha nizo hal qilindi.{note}\n{site}/dashboard",
+    n_voice_approved: "🎉 «{voice}» ovozingiz tasdiqlandi va katalogga chiqdi!\n{site}/voices/{id}",
+    n_voice_rejected: "⚠️ «{voice}» ovozingiz rad etildi.{reason}\nTuzatib, qayta yuborishingiz mumkin: {site}/voices/new",
+    n_legend_review: "🏛️ «{voice}» ovozida yangi audio tayyorlandi va sizning tekshiruvingizni kutmoqda.\n{site}/dashboard",
   },
   ru: {
     linked: "✅ Аккаунт подключён: {name}.\n\n",
@@ -64,6 +74,16 @@ const TXT = {
     settings: "⚙️ Выберите скорость и интонацию:",
     speed: { slow: '🐢 Медленнее', normal: 'Обычная скорость', fast: '🐇 Быстрее' },
     mood: { calm: '😌 Спокойная', normal: 'Обычная интонация', lively: '😃 Живая' },
+    n_order_new: "🎙 Новый заказ #{id}: «{voice}»\n⏱ {hours} ч · вам {share}\n🎯 Цель: {purpose}\n📅 Срок сдачи: {due}\n\nТекст и детали: {site}/dashboard",
+    n_order_delivered: "✅ Заказ #{id} готов: «{voice}»\nПрослушайте и примите или попросите правку. Если не ответить за {days} дн., заказ примется автоматически.\n{site}/dashboard",
+    n_order_completed: "💰 Заказ #{id} принят — на баланс зачислено {share}.",
+    n_order_revision: "✏️ По заказу #{id} запрошена правка:\n«{note}»\n📅 Новый срок: {due}\n{site}/dashboard",
+    n_order_cancelled: "↩️ Заказ #{id} отменён — {price} возвращено на баланс.",
+    n_order_dispute: "⚖️ Клиент открыл спор по заказу #{id}. Администратор рассмотрит.\n{site}/dashboard",
+    n_order_resolved: "⚖️ Спор по заказу #{id} решён.{note}\n{site}/dashboard",
+    n_voice_approved: "🎉 Ваш голос «{voice}» одобрен и добавлен в каталог!\n{site}/voices/{id}",
+    n_voice_rejected: "⚠️ Ваш голос «{voice}» отклонён.{reason}\nМожно исправить и отправить снова: {site}/voices/new",
+    n_legend_review: "🏛️ Для голоса «{voice}» подготовлено новое аудио, оно ждёт вашей проверки.\n{site}/dashboard",
   },
 };
 const langOf = (from) => (/^(ru|be|kk|uk)/.test((from && from.language_code) || '') ? 'ru' : 'uz');
@@ -126,7 +146,7 @@ async function handleMessage(msg, tg) {
     if (!row) { await tg.send(chatId, tr(lang, 'bad_code')); return true; }
     run('DELETE FROM tg_link_codes WHERE code = ?', row.code);
     run('DELETE FROM tg_accounts WHERE user_id = ? OR chat_id = ?', row.user_id, chatId);
-    run('INSERT INTO tg_accounts (chat_id, user_id) VALUES (?, ?)', chatId, row.user_id);
+    run('INSERT INTO tg_accounts (chat_id, user_id, lang) VALUES (?, ?, ?)', chatId, row.user_id, lang);
     const u = get('SELECT name FROM users WHERE id = ?', row.user_id);
     await tg.send(chatId, tr(lang, 'linked', { name: u.name }) + tr(lang, 'help'));
     return true;
@@ -227,4 +247,24 @@ async function handleCallback(cq, tg) {
   }
 }
 
-module.exports = { handleMessage, handleCallback, createCode, accountOf, unlinkUser };
+/**
+ * Foydalanuvchiga Telegram xabarnoma (hisobini botga ulagan bo'lsa). Hech qachon xato tashlamaydi.
+ * key — TXT dagi n_* kaliti; vars — {id}, {voice}, ... (pul qiymatlarini sentda: *_cents)
+ */
+function notifyUser(userId, key, vars = {}) {
+  try {
+    const tg = require('./telegram');
+    if (!tg.isEnabled() || !userId) return;
+    const acc = get('SELECT a.chat_id, a.lang FROM tg_accounts a JOIN users u ON u.id = a.user_id WHERE a.user_id = ? AND u.is_blocked = 0', userId);
+    if (!acc) return;
+    const lang = acc.lang === 'ru' ? 'ru' : 'uz';
+    const v = { ...vars };
+    for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0);
+    if (v.due) v.due = require('./i18n').dt(v.due); // Toshkent vaqti
+    tg.sendTo(acc.chat_id, tr(lang, key, v));
+  } catch (err) {
+    console.error('Telegram notifyUser:', err.message);
+  }
+}
+
+module.exports = { handleMessage, handleCallback, createCode, accountOf, unlinkUser, notifyUser };

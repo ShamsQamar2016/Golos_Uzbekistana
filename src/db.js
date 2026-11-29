@@ -234,6 +234,8 @@ CREATE TABLE IF NOT EXISTS tg_link_codes (
   expires_at TEXT NOT NULL
 );
 
+-- (tg_accounts.lang: bot xabarlari tili — uz | ru)
+
 -- Merosxo'rlarning qisqa arizalari (hujjatsiz, faqat bog'lanish uchun)
 CREATE TABLE IF NOT EXISTS heir_leads (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -299,6 +301,7 @@ addColumn('voices', 'doc4_path', 'TEXT');            // arxiv yozuvlariga huquq 
 addColumn('tts_jobs', 'purpose', 'TEXT');
 addColumn('tts_jobs', 'review_note', 'TEXT');
 addColumn('tts_jobs', 'reviewed_at', 'TEXT');
+addColumn('tg_accounts', 'lang', 'TEXT');
 addColumn('tts_jobs', 'speed', 'TEXT');                // slow | normal | fast
 addColumn('tts_jobs', 'mood', 'TEXT');                 // calm | normal | lively
 addColumn('support_requests', 'transcript', 'TEXT');  // mijozning o'z so'zlari (yordamchiga yozgan oxirgi xabarlari)

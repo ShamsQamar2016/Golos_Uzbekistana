@@ -221,8 +221,14 @@ function start() {
   console.log('Telegram bot ishga tushdi' + (adminChat() ? '' : " (TELEGRAM_ADMIN_CHAT_ID yo'q: botga /myid yozing)"));
 }
 
+/** Istalgan chatga xabar (xato tashlamaydi) */
+function sendTo(chatId, text) {
+  if (!enabled()) return;
+  send(chatId, text).catch((err) => console.error('Telegram sendTo:', err.message));
+}
+
 module.exports = {
-  start, notifyAdmin, createLinkCode, unlink, adminChat,
+  start, notifyAdmin, sendTo, createLinkCode, unlink, adminChat,
   isEnabled: enabled,
   botUsername: () => config.TELEGRAM_BOT_USERNAME,
 };

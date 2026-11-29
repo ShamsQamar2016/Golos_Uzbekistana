@@ -24,6 +24,15 @@ function videoHook(order) {
   try { require('./video/service').onOrderClosed(order.id); } catch (err) { console.error('video hook', order.id, err.message); }
 }
 
+/** Telegram xabarnoma (ovoz nomi bilan) */
+function notify(userId, key, order, extra = {}) {
+  const v = get('SELECT title FROM voices WHERE id = ?', order.voice_id);
+  require('./telegram-tts').notifyUser(userId, key, {
+    id: order.id, voice: v ? v.title : '', hours: order.hours, purpose: order.purpose || '—',
+    share_cents: order.owner_share_cents, price_cents: order.price_cents, days: config.REVIEW_DAYS, ...extra,
+  });
+}
+
 function load(id) {
   return get('SELECT * FROM orders WHERE id = ?', Number(id));
 }
@@ -41,6 +50,7 @@ function deliver(order, resultPath, note) {
        review_until = datetime('now', ?)`,
       resultPath, note || null, `+${config.REVIEW_DAYS} days`);
   });
+  notify(order.buyer_id, 'n_order_delivered', order);
 }
 
 /** Mijoz qabul qiladi yoki muddat o'tadi -> ijrochiga ulush. */
@@ -49,6 +59,7 @@ function complete(order, from = 'delivered', note = null) {
     transition(order.id, from, "status = 'completed', closed_at = datetime('now'), resolution_note = COALESCE(?, resolution_note)", note);
     changeBalance(order.owner_id, order.owner_share_cents, 'earning', `#${order.id}`);
   });
+  notify(order.owner_id, 'n_order_completed', order);
   videoHook(order);
 }
 
@@ -59,10 +70,12 @@ function requestRevision(order, note) {
       `status = 'pending', revisions_used = revisions_used + 1, revision_note = ?, due_at = datetime('now', ?)`,
       note, `+${config.DELIVERY_DAYS} days`);
   });
+  notify(order.owner_id, 'n_order_revision', order, { note, due: load(order.id).due_at });
 }
 
 function openDispute(order, reason) {
   tx(() => transition(order.id, 'delivered', "status = 'disputed', dispute_reason = ?", reason));
+  notify(order.owner_id, 'n_order_dispute', order);
 }
 
 /** Topshirilmagan buyurtmani bekor qilish -> pul mijozga to'liq qaytadi. */
@@ -71,6 +84,7 @@ function cancel(order, note) {
     transition(order.id, 'pending', "status = 'cancelled', owner_note = COALESCE(?, owner_note), closed_at = datetime('now')", note || null);
     changeBalance(order.buyer_id, order.price_cents, 'refund', `#${order.id}`);
   });
+  notify(order.buyer_id, 'n_order_cancelled', order);
   videoHook(order);
 }
 
@@ -90,6 +104,9 @@ function resolveDispute(order, refundPercent, note) {
     if (refund > 0) changeBalance(order.buyer_id, refund, 'refund', `#${order.id}`);
     if (ownerShare > 0) changeBalance(order.owner_id, ownerShare, 'earning', `#${order.id}`);
   });
+  const resolved = { note: note ? '\n«' + note + '»' : '' };
+  notify(order.buyer_id, 'n_order_resolved', order, resolved);
+  notify(order.owner_id, 'n_order_resolved', order, resolved);
   videoHook(order);
 }
 
@@ -114,7 +131,7 @@ function create({ buyerId, voiceId, hours, purpose, script, minorOk }) {
   const price = v.price_cents * h;
   const ownerShare = Math.floor((price * config.OWNER_SHARE_PERCENT) / 100);
   try {
-    return tx(() => {
+    const id = tx(() => {
       const r = run(
         `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
@@ -123,6 +140,9 @@ function create({ buyerId, voiceId, hours, purpose, script, minorOk }) {
       changeBalance(buyerId, -price, 'order', `#${r.lastInsertRowid} — ${v.title}`);
       return Number(r.lastInsertRowid);
     });
+    const o = load(id);
+    notify(o.owner_id, 'n_order_new', o, { due: o.due_at });
+    return id;
   } catch (err) {
     if (err.code === 'INSUFFICIENT_FUNDS') throw new OrderError('INSUFFICIENT_FUNDS');
     throw err;
