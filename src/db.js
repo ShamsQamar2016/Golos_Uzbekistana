@@ -219,6 +219,21 @@ CREATE TABLE IF NOT EXISTS tg_threads (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Telegram bot orqali ovozlashtirish: sayt hisobi <-> Telegram chat
+CREATE TABLE IF NOT EXISTS tg_accounts (
+  chat_id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL UNIQUE REFERENCES users(id),
+  voice_id INTEGER,
+  speed TEXT,
+  mood TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS tg_link_codes (
+  code TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
 -- Merosxo'rlarning qisqa arizalari (hujjatsiz, faqat bog'lanish uchun)
 CREATE TABLE IF NOT EXISTS heir_leads (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

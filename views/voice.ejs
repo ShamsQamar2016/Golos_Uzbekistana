@@ -83,6 +83,7 @@
         <% if (!isLegend) { %><p class="small preview-status" hidden></p><p class="muted small"><%= t('tts.preview_hint', { n: previewChars }) %></p><% } %>
       </form>
     <% } %>
+    <% if (!isLegend && tgBot) { %><p class="small"><a href="https://t.me/<%= tgBot %>?start=v_<%= voice.id %>" target="_blank" rel="noopener">✈️ <%= t('tg.use_voice') %> →</a></p><% } %>
     <% if (!isLegend) { %><p class="muted small api-hint">🤖 <%= t('tts.api_hint') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p><% } %>
   </section>
   <% } %>

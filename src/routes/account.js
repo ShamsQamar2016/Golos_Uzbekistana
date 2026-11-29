@@ -55,7 +55,20 @@ router.get('/dashboard', requireUser, (req, res) => {
     isOverdue: orders.isOverdue,
     history: all('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 30', uid),
     payouts: all('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC LIMIT 20', uid),
+    tgAccount: require('../telegram-tts').accountOf(uid),
+    tgOn: require('../telegram').isEnabled(),
   });
+});
+
+// Telegram botni hisobga ulash: bir martalik havola (15 daqiqa)
+router.post('/telegram/link', requireUser, verifyCsrf, (req, res) => {
+  const code = require('../telegram-tts').createCode(req.user.id);
+  res.redirect(`https://t.me/${config.TELEGRAM_BOT_USERNAME}?start=acc_${code}`);
+});
+router.post('/telegram/unlink', requireUser, verifyCsrf, (req, res) => {
+  require('../telegram-tts').unlinkUser(req.user.id);
+  res.flash('tg.unlinked');
+  res.redirect('/dashboard#telegram');
 });
 
 /* ---------- Ovoz qo'shish ---------- */

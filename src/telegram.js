@@ -53,6 +53,20 @@ function send(chatId, text, extra) {
   return api('sendMessage', { chat_id: chatId, text: String(text).slice(0, 4000), disable_web_page_preview: true, ...extra });
 }
 
+/** Audio faylni yuborish (multipart) */
+async function sendAudio(chatId, buffer, filename, extra = {}) {
+  const fd = new FormData();
+  fd.append('chat_id', String(chatId));
+  for (const [k, v] of Object.entries(extra)) if (v !== undefined) fd.append(k, String(v));
+  fd.append('audio', new Blob([buffer], { type: 'audio/mpeg' }), filename);
+  const res = await fetch(`${config.TELEGRAM_API_BASE}/bot${config.TELEGRAM_BOT_TOKEN}/sendAudio`, {
+    method: 'POST', body: fd, signal: AbortSignal.timeout(60000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!json.ok) throw new Error('Telegram sendAudio: ' + (json.description || res.status));
+  return json.result;
+}
+
 /** Adminga xabar. Hech qachon xato tashlamaydi — sayt ishi to'xtamasligi kerak. */
 function notifyAdmin(text) {
   if (!enabled() || !adminChat()) return;
@@ -65,6 +79,9 @@ const WELCOME = [
   '',
   'Здравствуйте! Это бот связи с «Golos Uzbekistana».',
   'Напишите ваш вопрос или обращение — администратор ответит.',
+  '',
+  "🎙 Matnni ovozlashtirish: saytda Kabinet → «🤖 Telegram» → «Ulash».",
+  '🎙 Озвучка текста: на сайте Кабинет → «🤖 Telegram» → «Подключить».',
 ].join('\n');
 
 const WELCOME_LEGEND = [
@@ -91,7 +108,10 @@ function who(from) {
   return `${name}${from.username ? ' (@' + from.username + ')' : ''} · id ${from.id}`;
 }
 
+const tgTools = { api, send, sendAudio, forward: (m) => forward(m) };
+
 async function handleUpdate(u) {
+  if (u.callback_query) return require('./telegram-tts').handleCallback(u.callback_query, tgTools);
   const msg = u.message;
   if (!msg || !msg.chat || msg.chat.type !== 'private') return;
   const chatId = String(msg.chat.id);
@@ -123,11 +143,18 @@ async function handleUpdate(u) {
     return send(chatId, '✓ Javob yuborildi', { reply_to_message_id: msg.message_id });
   }
 
+  // Ovozlashtirish (hisobini ulagan foydalanuvchilar)
+  if (await require('./telegram-tts').handleMessage(msg, tgTools)) return;
+
   if (text.startsWith('/start')) {
     return send(chatId, text.includes('legend') ? WELCOME_LEGEND : WELCOME);
   }
+  return forward(msg);
+}
 
-  // Oddiy foydalanuvchi xabari -> adminga
+/** Foydalanuvchi xabarini adminga yetkazadi (admin «Reply» qilsa, javob qaytadi) */
+async function forward(msg) {
+  const chatId = String(msg.chat.id);
   if (!adminChat()) return send(chatId, RECEIVED);
   const head = await send(adminChat(), `✉️ Botga murojaat\n${who(msg.from || {})}\n↩️ Javob berish uchun shu yoki keyingi xabarga «Reply» qiling.`);
   const copy = await api('copyMessage', { chat_id: adminChat(), from_chat_id: chatId, message_id: msg.message_id });
@@ -147,7 +174,7 @@ async function poll() {
   let netFails = 0; // ketma-ket tarmoq xatolari (internet yo'q / kompyuter uyqu rejimida)
   while (polling) {
     try {
-      const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] });
+      const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: ['message', 'callback_query'] });
       if (netFails) {
         console.log(`Telegram: aloqa tiklandi (${netFails} marta ulanib bo'lmagan edi)`);
         netFails = 0;

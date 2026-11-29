@@ -20,6 +20,24 @@
   </div>
 </div>
 
+<% if (tgOn) { %>
+<section id="telegram" class="card tg-card">
+  <h2 class="h3">🤖 <%= t('tg.title') %></h2>
+  <p class="muted small"><%= t('tg.text') %></p>
+  <% if (tgAccount) { %>
+    <p>✅ <%= t('tg.linked') %></p>
+    <div class="row-actions">
+      <a class="btn btn-sm btn-tg" href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ <%= t('tg.open') %></a>
+      <form method="post" action="/telegram/unlink" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm btn-ghost"><%= t('tg.unlink') %></button></form>
+    </div>
+  <% } else { %>
+    <form method="post" action="/telegram/link" target="_blank"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-tg">✈️ <%= t('tg.link') %></button></form>
+  <% } %>
+</section>
+<% } %>
+
 <section>
   <div class="section-head">
     <h2><%= t('dash.my_voices') %></h2>

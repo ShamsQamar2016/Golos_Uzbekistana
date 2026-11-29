@@ -725,3 +725,7 @@ body { display: block; }
 
 .tts-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tts-opts label { font-size: .9rem; }
+
+.tg-card { margin: 16px 0; }
+.tg-card .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tg-card form.inline { display: inline; }
