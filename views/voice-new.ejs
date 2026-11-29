@@ -121,16 +121,6 @@
     </fieldset>
 
     <fieldset class="card hide-soon">
-      <legend><%= t('new.step_consent') %></legend>
-      <p class="muted"><%= t('new.consent_hint') %></p>
-      <p class="note note-child child-only" <%= form.who === 'child' ? '' : 'hidden' %>>👨‍👩‍👧 <%= t('new.child_consent_hint') %></p>
-      <label class="check ai-check adult-only" <%= form.who === 'child' ? 'hidden' : '' %>><input type="checkbox" name="ai" value="1" id="ai-consent" <%= form.ai ? 'checked' : '' %>>
-        <span><b>✨ <%= t('new.ai_label') %></b><br><span class="muted small"><%= t('new.ai_hint') %></span></span></label>
-      <blockquote class="read-text" id="consent-text" data-plain="<%= consentText %>" data-ai="<%= consentTextAi %>" data-minor="<%= consentTextMinor %>" data-legend="<%= consentTextLegend %>"><%= form.who === 'legend' ? consentTextLegend.replace('{person}', form.legend_name || '…') : form.who === 'child' ? consentTextMinor : form.ai ? consentTextAi : consentText %></blockquote>
-      <%- include('partials/recorder', { field: 'consent' }) %>
-    </fieldset>
-
-    <fieldset class="card hide-soon">
       <legend><%= t('new.step_sample') %></legend>
       <p class="muted adult-or-child" <%= form.who === 'legend' ? 'hidden' : '' %>><%= t('new.sample_hint') %></p>
       <p class="small adult-or-child" style="color:var(--gold);font-weight:600" <%= form.who === 'legend' ? 'hidden' : '' %>>⏱ <%= t('new.sample_min', { n: minSample }) %></p>
@@ -138,6 +128,16 @@
       <blockquote class="read-text"><%= t('new.sample_text') %></blockquote>
       <p class="note small sample-tip adult-or-child" <%= form.who === 'legend' ? 'hidden' : '' %>>💡 <%= t('new.sample_tip') %></p>
       <%- include('partials/recorder', { field: 'sample' }) %>
+    </fieldset>
+
+    <fieldset class="card hide-soon">
+      <legend><%= t('new.step_consent') %></legend>
+      <p class="muted"><%= t('new.consent_hint') %></p>
+      <p class="note note-child child-only" <%= form.who === 'child' ? '' : 'hidden' %>>👨‍👩‍👧 <%= t('new.child_consent_hint') %></p>
+      <label class="check ai-check adult-only" <%= form.who === 'child' ? 'hidden' : '' %>><input type="checkbox" name="ai" value="1" id="ai-consent" <%= form.ai ? 'checked' : '' %>>
+        <span><b>✨ <%= t('new.ai_label') %></b><br><span class="muted small"><%= t('new.ai_hint') %></span></span></label>
+      <blockquote class="read-text" id="consent-text" data-plain="<%= consentText %>" data-ai="<%= consentTextAi %>" data-minor="<%= consentTextMinor %>" data-legend="<%= consentTextLegend %>"><%= form.who === 'legend' ? consentTextLegend.replace('{person}', form.legend_name || '…') : form.who === 'child' ? consentTextMinor : form.ai ? consentTextAi : consentText %></blockquote>
+      <%- include('partials/recorder', { field: 'consent' }) %>
     </fieldset>
 
     <button class="btn btn-lg btn-block hide-soon"><%= t('new.submit') %></button>
