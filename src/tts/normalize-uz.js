@@ -194,7 +194,13 @@ function normalizeCyr(text) {
 function detect(text) {
   const cyr = (text.match(/\p{Script=Cyrillic}/gu) || []).length;
   const lat = (text.match(/[A-Za-z]/g) || []).length;
-  if (cyr > lat) return /[ўқғҳЎҚҒҲ]/.test(text) ? 'uz-cyrl' : 'ru';
+  if (cyr > lat) {
+    if (/[ўқғҳЎҚҒҲ]/.test(text)) return 'uz-cyrl';
+    // Ruscha belgilar: ы, щ, ь yoki ko'p uchraydigan qisqa so'zlar (и, в, на, не, что, до...)
+    if (/[ыщьЫЩ]/.test(text) || /(^|[\s,.(])(и|в|на|не|что|это|до|по|для|от|с|к|за|из|как|мы|вы|он|она|они|у|о|а|при|или|но)(?=[\s,.!?)]|$)/i.test(text)
+      || /\p{L}(ого|его|ому|ему|ться|ется|ает|ует|ей|ых|ах|ям|ями)(?=[\s,.!?)]|$)/iu.test(text)) return 'ru';
+    return 'uz-cyrl';
+  }
   return 'uz';
 }
 
