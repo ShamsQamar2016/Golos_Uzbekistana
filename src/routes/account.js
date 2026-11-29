@@ -135,7 +135,9 @@ router.post(
     if (!error && legend && (!ddoc || !idoc || !ndoc)) error = 'new.err_legend_docs';
     if (!error && legend && (!form.archive_rights || (form.archive_rights === 'licensed' && !rdoc))) error = 'new.err_legend_rights';
     if (!error && legend && !form.legend_ok) error = 'new.err_legend_ok';
-    if (!error && !consent) error = 'new.err_consent';
+    // Oddiy ovoz: rozilik gapi namuna yozuvining boshida o'qiladi (bitta yozuv). Bola va afsonaviy — alohida
+    const combined = !minor && !legend;
+    if (!error && !combined && !consent) error = 'new.err_consent';
     if (!error && !sample) error = 'new.err_sample';
     if (!error && form.kind === 'famous' && (!doc || !PROFESSIONS.includes(form.profession))) error = 'new.err_doc';
     if (!error && [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc].some((x) => x && x.size > up.MAX_DOC_BYTES)) error = 'new.err_too_big';
@@ -143,7 +145,7 @@ router.post(
     // Juda qisqa yozuvlar (masalan, 3 soniyalik "a-a-a") AI uchun ham, mijoz uchun ham yaroqsiz
     if (!error) {
       const { decodedDuration } = require('../video/ffmpeg');
-      const [cs, ss] = await Promise.all([decodedDuration(consent.path), decodedDuration(sample.path)]);
+      const [cs, ss] = await Promise.all([combined ? 0 : decodedDuration(consent.path), decodedDuration(sample.path)]);
       // 0 — o'lchab bo'lmadi (ffmpeg yo'q va h.k.): bu holda to'xtatmaymiz
       if (cs > 0 && cs < config.MIN_CONSENT_SEC) error = 'new.err_consent_short';
       else if (ss > 0 && ss < config.MIN_SAMPLE_SEC) error = 'new.err_sample_short';
@@ -173,7 +175,7 @@ router.post(
       famous ? 1 : 0, requested, famous || legend ? form.profession : null, form.portfolio_url || null,
       ...docs,
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
-      up.relPath(sample), up.relPath(consent),
+      up.relPath(sample), up.relPath(combined ? sample : consent),
       res.locals.t(consentKey, { name: req.user.name, date: today(), person: form.legend_name }),
       form.ai ? 1 : 0, form.ai ? 1 : 0, aiPrice, minor ? 1 : 0,
       legend ? form.legend_name : null, legend ? form.legend_years || null : null,
@@ -182,6 +184,7 @@ router.post(
     // Keraksiz yuklangan hujjatlarni saqlamaymiz
     const fs = require('node:fs');
     const kept = new Set(docs.filter(Boolean));
+    if (combined && consent) fs.rm(consent.path, { force: true }, () => {});
     for (const x of [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc]) if (x && !kept.has(rel(x))) fs.rm(x.path, { force: true }, () => {});
     const tag = legend ? " (🏛️ afsonaviy, merosxo'r)" : minor ? ' (👶 bola)' : famous ? ' (★ taniqli)' : form.kind === 'retro' ? ' (📻 retro)' : '';
     const voiceId = Number(ins.lastInsertRowid);

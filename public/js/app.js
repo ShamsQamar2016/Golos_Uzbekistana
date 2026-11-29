@@ -302,7 +302,9 @@
       var w = voiceForm.who ? voiceForm.who.value : 'self';
       return w !== 'child' && kindVal() === 'legend' ? 'legend' : w;
     };
+    var lead = document.getElementById('consent-lead');
     var syncConsent = function () {
+      if (lead) lead.textContent = aiBox && aiBox.checked ? ct.dataset.ai : ct.dataset.plain;
       if (!ct) return;
       var w = who();
       if (w === 'legend') ct.textContent = ct.dataset.legend.replace('{person}', (legendName && legendName.value.trim()) || '…');
@@ -334,6 +336,11 @@
       voiceForm.querySelector('.kind-wrap').hidden = child;
       voiceForm.querySelector('.legend-soon').hidden = !soon;
       voiceForm.querySelectorAll('.hide-soon').forEach(function (el) { el.hidden = soon; });
+      // Oddiy (o'zim) ovoz: rozilik gapi namuna boshida — bitta yozuv. Bola / afsonaviy: alohida rozilik yozuvi
+      var separate = child || legend;
+      voiceForm.querySelector('.consent-step').hidden = !separate;
+      voiceForm.querySelector('.recorder[data-field=consent] .rec-file').required = separate;
+      voiceForm.querySelectorAll('.self-only').forEach(function (el) { el.hidden = separate || soon; });
       voiceForm.querySelectorAll('.child-fields, .child-only').forEach(function (el) { el.hidden = !child; });
       voiceForm.querySelectorAll('.legend-fields, .legend-only').forEach(function (el) { el.hidden = !legend; });
       voiceForm.querySelectorAll('.adult-only').forEach(function (el) { el.hidden = child || legend; });

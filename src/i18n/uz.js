@@ -912,6 +912,7 @@ module.exports = {
   "new.legend_soon_link": "Ariza qoldirish",
   "contract.link": "Merosxo'r bilan shartnoma namunasi",
   "contract.print": "Chop etish / PDF",
+  "new.combined_hint": "Bitta yozuv: avval qalin harflardagi rozilik gapini, so'ng hikoyani to'xtamasdan o'qing. Rozilik gapi ovoz haqiqatan sizniki ekanini isbotlaydi.",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",
