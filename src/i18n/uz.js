@@ -935,6 +935,8 @@ module.exports = {
   "tg.unlink": "Uzish",
   "tg.unlinked": "Telegram hisobingizdan uzildi.",
   "tg.use_voice": "Bu ovozni Telegram botda ishlatish",
+  "tx.video": "Video yaratish",
+  "tx.video_refund": "Video puli qaytarildi",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",
