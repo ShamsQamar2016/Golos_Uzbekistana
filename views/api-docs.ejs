@@ -26,13 +26,21 @@
   <pre class="code">POST <%= base %>/api/v1/tts
 Content-Type: application/json
 
-{ "voice_id": 12, "text": "Assalomu alaykum! Bugun sizga yangilik bor." }</pre>
+{ "voice_id": 12, "text": "Assalomu alaykum! Bugun sizga yangilik bor.",
+  "speed": "normal", "mood": "lively" }</pre>
   <pre class="code">{
   "id": 345, "status": "done", "voice_id": 12, "characters": 43,
   "cost_usd": 0.05, "balance_usd": 19.95,
-  "audio_url": "<%= base %>/api/v1/tts/345/audio"
+  "speed": "normal", "mood": "lively",
+  "audio_url": "<%= base %>/api/v1/tts/345/audio",
+  "audio_url_wav": "<%= base %>/api/v1/tts/345/audio?format=wav"
 }</pre>
   <p><%= t('docs.tts_note', { max: maxChars }) %></p>
+  <div class="table-wrap"><table><tbody>
+    <tr><td><code>speed</code></td><td><code>slow</code> · <code>normal</code> · <code>fast</code> — <%= t('docs.speed') %></td></tr>
+    <tr><td><code>mood</code></td><td><code>calm</code> · <code>normal</code> · <code>lively</code> — <%= t('docs.mood') %></td></tr>
+  </tbody></table></div>
+  <p class="note">🔢 <%= t('docs.normalize') %></p>
 
   <h3>⚡ <%= t('docs.auto') %></h3>
   <p><%= t('docs.auto_text') %></p>
@@ -53,8 +61,10 @@ Content-Type: application/json
   </tbody></table></div>
 
   <h2>3. <%= t('docs.download') %></h2>
-  <pre class="code">GET <%= base %>/api/v1/tts/345/audio
+  <pre class="code">GET <%= base %>/api/v1/tts/345/audio              → MP3
+GET <%= base %>/api/v1/tts/345/audio?format=wav   → WAV (44.1 kHz, 16-bit, mono)
 Authorization: Bearer gu_xxxxxxxxxxxxxxxx</pre>
+  <p><%= t('docs.wav') %></p>
 
   <h2><%= t('docs.balance') %></h2>
   <pre class="code">GET <%= base %>/api/v1/me   →  { "id": 7, "name": "...", "balance_usd": 19.95 }</pre>
@@ -70,6 +80,26 @@ r = requests.post(f"{API}/tts", headers=KEY,
 r.raise_for_status()
 audio = requests.get(r.json()["audio_url"], headers=KEY).content
 open("ovoz.mp3", "wb").write(audio)</pre>
+
+  <h2><%= t('docs.example_js') %></h2>
+  <pre class="code">const API = "<%= base %>/api/v1";
+const KEY = { Authorization: "Bearer gu_xxxxxxxxxxxxxxxx" };
+
+const r = await fetch(`${API}/tts`, {
+  method: "POST",
+  headers: { ...KEY, "Content-Type": "application/json" },
+  body: JSON.stringify({ voice_id: 12, text: "Assalomu alaykum!", speed: "slow" }),
+});
+const job = await r.json();
+if (!r.ok) throw new Error(job.error?.message || r.status);
+const audio = await fetch(job.audio_url_wav, { headers: KEY });
+require("node:fs").writeFileSync("ovoz.wav", Buffer.from(await audio.arrayBuffer()));</pre>
+
+  <h2><%= t('docs.example_curl') %></h2>
+  <pre class="code">curl -X POST <%= base %>/api/v1/tts \
+  -H "Authorization: Bearer gu_xxxxxxxxxxxxxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{"voice_id": 12, "text": "Assalomu alaykum!"}'</pre>
 
   <h2><%= t('docs.errors') %></h2>
   <div class="table-wrap"><table>

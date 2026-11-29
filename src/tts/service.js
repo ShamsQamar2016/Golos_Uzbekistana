@@ -29,6 +29,14 @@ function aiVoice(voiceId) {
   );
 }
 
+/** Tezlik / kayfiyat: faqat ma'lum qiymatlar, qolgani — oddiy */
+function voiceOpts(speed, mood) {
+  return {
+    speed: ['slow', 'fast'].includes(speed) ? speed : 'normal',
+    mood: ['calm', 'lively'].includes(mood) ? mood : 'normal',
+  };
+}
+
 function normalizeText(text) {
   return String(text || '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
 }
@@ -39,7 +47,8 @@ function normalizeText(text) {
  *  2) AI xizmatini chaqiradi
  *  3) muvaffaqiyatli bo'lsa egasiga ulush o'tadi, xato bo'lsa pul to'liq qaytadi
  */
-async function generate({ userId, voiceId, text, source, apiKeyId = null, purpose = null }) {
+async function generate({ userId, voiceId, text, source, apiKeyId = null, purpose = null, speed, mood }) {
+  const vo = voiceOpts(speed, mood);
   const voice = aiVoice(voiceId);
   if (!voice) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
   // Afsonaviy ovozlar: faqat saytda, maqsad ko'rsatilgan holda, har bir natija tekshiruvdan o'tadi
@@ -58,10 +67,10 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
   const jobId = tx(() => {
     const r = run(
       `INSERT INTO tts_jobs (user_id, voice_id, owner_id, api_key_id, source, text, chars, price_cents,
-        owner_share_cents, platform_cents, provider, purpose)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        owner_share_cents, platform_cents, provider, purpose, speed, mood)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       userId, voice.id, voice.owner_id, apiKeyId, source, clean, clean.length, price,
-      ownerShare, price - ownerShare, provider.name, purpose ? String(purpose).trim().slice(0, 300) : null,
+      ownerShare, price - ownerShare, provider.name, purpose ? String(purpose).trim().slice(0, 300) : null, vo.speed, vo.mood,
     );
     const id = Number(r.lastInsertRowid);
     if (price > 0) {
@@ -76,7 +85,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
   });
 
   try {
-    const out = await providers.speak(voice, clean);
+    const out = await providers.speak(voice, clean, vo);
     const file = crypto.randomBytes(16).toString('hex') + out.ext;
     fs.writeFileSync(path.join(TTS_DIR, file), out.buffer);
     tx(() => {
@@ -179,7 +188,7 @@ function getPreview(token) {
  * "Sinab eshitish": matnning boshini bepul o'qiydi (kuniga cheklangan). Natija saqlanmaydi.
  * Qaytaradi: { token, text } — audio getPreview(token) orqali olinadi.
  */
-async function preview({ voiceId, text, ip }) {
+async function preview({ voiceId, text, ip, speed, mood }) {
   const voice = aiVoice(voiceId);
   if (!voice || voice.category === 'legend') throw new TtsError('VOICE_NOT_AVAILABLE', 404);
   const part = previewText(text);
@@ -191,7 +200,7 @@ async function preview({ voiceId, text, ip }) {
   if (total >= config.PREVIEW_DAILY_TOTAL) throw new TtsError('TRY_DAILY_LIMIT', 429);
   const r = run("INSERT INTO free_tries (ip_hash, voice_id, chars, kind) VALUES (?, ?, ?, 'preview')", ipHash, voice.id, part.length);
   try {
-    const out = await providers.speak(voice, part);
+    const out = await providers.speak(voice, part, voiceOpts(speed, mood));
     return { token: keepPreview(out), text: part, left: Math.max(0, config.PREVIEW_PER_DAY - mine - 1) };
   } catch (err) {
     console.error('Preview failed:', err.message);
@@ -200,4 +209,4 @@ async function preview({ voiceId, text, ip }) {
   }
 }
 
-module.exports = { preview, getPreview, previewText, freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };
+module.exports = { voiceOpts, preview, getPreview, previewText, freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };

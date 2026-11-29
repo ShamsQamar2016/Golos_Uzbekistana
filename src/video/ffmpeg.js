@@ -194,4 +194,4 @@ async function assembleRaw({ cwd, videoParts, audioParts, assFile, music, total,
   await run(args, cwd);
 }
 
-module.exports = { decodedDuration, SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };
+module.exports = { heavy, decodedDuration, SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };

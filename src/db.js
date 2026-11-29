@@ -284,6 +284,8 @@ addColumn('voices', 'doc4_path', 'TEXT');            // arxiv yozuvlariga huquq 
 addColumn('tts_jobs', 'purpose', 'TEXT');
 addColumn('tts_jobs', 'review_note', 'TEXT');
 addColumn('tts_jobs', 'reviewed_at', 'TEXT');
+addColumn('tts_jobs', 'speed', 'TEXT');                // slow | normal | fast
+addColumn('tts_jobs', 'mood', 'TEXT');                 // calm | normal | lively
 addColumn('support_requests', 'transcript', 'TEXT');  // mijozning o'z so'zlari (yordamchiga yozgan oxirgi xabarlari)
 
 // Buyurtmalar: escrow tartibi. Eski tartibda 'delivered' buyurtmalar puli egasiga allaqachon o'tgan,

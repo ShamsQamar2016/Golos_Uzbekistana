@@ -722,3 +722,6 @@ body { display: block; }
   body, .contract { background: #fff !important; color: #000 !important; }
   .shell, main { margin: 0 !important; padding: 0 !important; display: block !important; }
 }
+
+.tts-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tts-opts label { font-size: .9rem; }

@@ -28,7 +28,10 @@ function jobJson(req, j) {
     voice_id: j.voice_id,
     characters: j.chars,
     cost_usd: usd(j.price_cents),
+    speed: j.speed || 'normal',
+    mood: j.mood || 'normal',
     audio_url: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio` : null,
+    audio_url_wav: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio?format=wav` : null,
     created_at: j.created_at,
   };
 }
@@ -93,11 +96,18 @@ router.post('/tts', async (req, res) => {
     return apiError(res, 400, 'BAD_REQUEST',
       'JSON body must contain "text" (string) and "voice_id" (number, or "auto" with optional gender/language/age_group/category)');
   }
+  if (body.speed !== undefined && !['slow', 'normal', 'fast'].includes(body.speed)) {
+    return apiError(res, 400, 'BAD_REQUEST', '"speed" must be one of: slow, normal, fast');
+  }
+  if (body.mood !== undefined && !['calm', 'normal', 'lively'].includes(body.mood)) {
+    return apiError(res, 400, 'BAD_REQUEST', '"mood" must be one of: calm, normal, lively');
+  }
   const voiceId = auto ? pickAutoVoice(body) : numericId;
   if (!voiceId) return apiError(res, 404, 'NO_MATCHING_VOICE', 'No AI-enabled voice matches the given filters');
   try {
     const job = await tts.generate({
       userId: req.apiUser.id, voiceId, text: body.text, source: 'api', apiKeyId: req.apiKeyId,
+      speed: body.speed, mood: body.mood,
     });
     const balance = get('SELECT balance_cents FROM users WHERE id = ?', req.apiUser.id).balance_cents;
     const voice = get('SELECT title FROM voices WHERE id = ?', job.voice_id);
@@ -121,10 +131,27 @@ router.get('/tts/:id', (req, res) => {
   res.json(jobJson(req, j));
 });
 
-router.get('/tts/:id/audio', (req, res) => {
+router.get('/tts/:id/audio', async (req, res) => {
   const j = get("SELECT * FROM tts_jobs WHERE id = ? AND user_id = ? AND status = 'done'", Number(req.params.id), req.apiUser.id);
   if (!j) return apiError(res, 404, 'NOT_FOUND', 'Audio not found');
-  res.sendFile(absPath(j.result_path));
+  const format = String(req.query.format || 'mp3').toLowerCase();
+  if (!['mp3', 'wav'].includes(format)) return apiError(res, 400, 'BAD_REQUEST', '"format" must be mp3 or wav');
+  const src = absPath(j.result_path);
+  if (format === 'mp3' || !/\.mp3$/i.test(src)) return res.sendFile(src);
+  // WAV: birinchi so'rovda yaratiladi va yonida saqlanadi (44.1 kHz, 16-bit, mono)
+  const wav = src.replace(/\.mp3$/i, '.wav');
+  try {
+    if (!require('node:fs').existsSync(wav)) {
+      const ff = require('../video/ffmpeg');
+      const tmp = wav + '.part.wav';
+      await ff.heavy(() => ff.run(['-i', src, '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', tmp]));
+      require('node:fs').renameSync(tmp, wav);
+    }
+    res.sendFile(wav);
+  } catch (err) {
+    console.error('WAV conversion failed:', err.message);
+    apiError(res, 500, 'CONVERT_FAILED', 'Could not convert audio to WAV, try format=mp3');
+  }
 });
 
 router.use((req, res) => apiError(res, 404, 'NOT_FOUND', 'Unknown API endpoint'));

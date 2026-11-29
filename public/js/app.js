@@ -528,6 +528,11 @@
         if (!ta || !ta.value.trim()) { if (ta) ta.focus(); return; }
         body.append('text', ta.value);
       }
+      // Tezlik va kayfiyat (forma ichida bo'lsa)
+      ['speed', 'mood'].forEach(function (n) {
+        var f = btn.form || btn.closest('form');
+        if (f && f[n] && f[n].value) body.append(n, f[n].value);
+      });
       if (btn.dataset.voiceSelect) {
         var sel = document.querySelector(btn.dataset.voiceSelect);
         if (!sel || !sel.value) return;

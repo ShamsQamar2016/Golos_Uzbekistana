@@ -8,6 +8,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const config = require('../config');
+
+// Tezlik va kayfiyat (buyurtmachi tanlaydi)
+const SPEEDS = { slow: 0.85, normal: 1, fast: 1.15 };
+const MOODS = { calm: { stability: 0.7, style: 0 }, lively: { stability: 0.3, style: 0.35 } };
 const { absPath } = require('../uploads');
 
 const MIME_BY_EXT = {
@@ -110,10 +114,12 @@ const elevenlabs = {
         model_id: opts.model || config.ELEVENLABS_MODEL,
         // O'xshashlikni oshirish: ovoz egasiga imkon qadar yaqin
         voice_settings: {
-          stability: config.ELEVENLABS_STABILITY,
+          // Kayfiyat: vazmin — barqarorroq, jonli — ohang erkinroq va ifodaliroq
+          stability: MOODS[opts.mood] ? MOODS[opts.mood].stability : config.ELEVENLABS_STABILITY,
           similarity_boost: config.ELEVENLABS_SIMILARITY,
-          style: 0,
+          style: MOODS[opts.mood] ? MOODS[opts.mood].style : 0,
           use_speaker_boost: true,
+          ...(SPEEDS[opts.speed] && SPEEDS[opts.speed] !== 1 ? { speed: SPEEDS[opts.speed] } : {}),
         },
       }),
     });
@@ -195,8 +201,10 @@ async function voiceIdFor(voice) {
 }
 
 /** Matnni ovozga aylantiradi. Klon tashqarida o'chirilgan bo'lsa — qayta yaratib, bir marta qayta urinadi. */
-async function speak(voice, text, opts) {
+async function speak(voice, text, opts = {}) {
   const { run } = require('../db');
+  // O'zbekcha raqam, sana, qisqartmalarni so'zga aylantiramiz (narx asl matn bo'yicha hisoblangan)
+  text = require('./normalize-uz').normalize(text);
   const provider = current();
   const id = await voiceIdFor(voice);
   try {
@@ -208,4 +216,4 @@ async function speak(voice, text, opts) {
   }
 }
 
-module.exports = { current, speak, voiceIdFor, ProviderError };
+module.exports = { current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS };

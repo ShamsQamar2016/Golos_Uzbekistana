@@ -230,7 +230,8 @@ router.post('/voices/:id/tts', needUser, async (req, res, next) => {
   // Afsonaviy ovozlar faqat saytda (maqsad va tekshiruv bilan)
   if (!v || v.category === 'legend') return fail(res, 404, 'VOICE_NOT_AVAILABLE', 'tts.err_voice');
   try {
-    const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: (req.body || {}).text, source: 'web' });
+    const b = req.body || {};
+    const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: b.text, source: 'web', speed: b.speed, mood: b.mood });
     const row = get('SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id WHERE j.id = ?', job.id);
     res.status(201).json({ job: ttsJson(row) });
   } catch (err) {
@@ -257,7 +258,7 @@ router.get('/tts/:id/audio', needUser, (req, res) => {
 async function mPreview(req, res, voiceId, text) {
   const map = { VOICE_NOT_AVAILABLE: 'tts.err_voice', TEXT_REQUIRED: 'tts.err_text', PREVIEW_LIMIT: 'tts.err_preview_limit', TRY_DAILY_LIMIT: 'try.err_daily', PROVIDER_FAILED: 'tts.err_provider' };
   try {
-    const r = await tts.preview({ voiceId, text, ip: req.ip });
+    const r = await tts.preview({ voiceId, text, ip: req.ip, speed: (req.body || {}).speed, mood: (req.body || {}).mood });
     res.json({ url: '/api/m/v1/preview/' + r.token, text: r.text, left: r.left });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) throw err;

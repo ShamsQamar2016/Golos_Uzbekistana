@@ -4,13 +4,15 @@ import { View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { get, money, post } from '../../src/api';
-import { AudioButton, Badge, Button, Card, Check, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
+import { AudioButton, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
 
 export default function Voice() {
   const { id } = useLocalSearchParams();
   const { t, user, refreshUser } = useApp();
   const { data, error, loading, reload } = useLoad(() => Promise.all([get(`/voices/${id}`), get('/config')]), [id]);
   const [text, setText] = useState('');
+  const [speed, setSpeed] = useState('normal');
+  const [mood, setMood] = useState('normal');
   const [tts, setTts] = useState({ busy: false, error: null, job: null });
   const [ord, setOrd] = useState({ hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
 
@@ -21,7 +23,7 @@ export default function Voice() {
 
   const runTts = async () => {
     setTts({ busy: true, error: null, job: null });
-    try { const r = await post(`/voices/${v.id}/tts`, { text }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
+    try { const r = await post(`/voices/${v.id}/tts`, { text, speed, mood }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
   };
   const order = async () => {
     setOrd((o) => ({ ...o, busy: true, error: null }));
@@ -56,7 +58,15 @@ export default function Voice() {
             <>
               <Field multiline placeholder={t('voice.tts_ph')} value={text} onChangeText={setText} maxLength={cfg.ai_max_chars} />
               <T muted small>{text.length} / {cfg.ai_max_chars} {t('chars')}</T>
-              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text })} disabled={!text.trim()} />
+              <T small>{t('voice.speed')}</T>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {['slow', 'normal', 'fast'].map((o) => <Chip key={o} title={t('voice.speed_' + o)} active={speed === o} onPress={() => setSpeed(o)} />)}
+              </View>
+              <T small>{t('voice.mood')}</T>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {['calm', 'normal', 'lively'].map((o) => <Chip key={o} title={t('voice.mood_' + o)} active={mood === o} onPress={() => setMood(o)} />)}
+              </View>
+              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text, speed, mood })} disabled={!text.trim()} />
               <ErrorBox error={tts.error} />
               <Button title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
               {tts.job ? (
