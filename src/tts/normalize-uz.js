@@ -13,7 +13,7 @@ const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avg
 function below1000(n) {
   const out = [];
   const h = Math.floor(n / 100), t = Math.floor((n % 100) / 10), o = n % 10;
-  if (h) out.push(h === 1 ? 'yuz' : ONES[h] + ' yuz');
+  if (h) out.push(ONES[h] + ' yuz'); // 120 -> "bir yuz yigirma"
   if (t) out.push(TENS[t]);
   if (o) out.push(ONES[o]);
   return out.join(' ');
@@ -77,7 +77,7 @@ const ABBR = {
   "O'zR": "O'zbekiston Respublikasi",
   "O'ZR": "O'zbekiston Respublikasi",
   BMT: spell(['B', 'M', 'T']),
-  AQSH: spell(['A', 'Q', 'SH']),
+  AQSH: 'Aqsh',
   MDH: spell(['M', 'D', 'H']),
   IIV: spell(['I', 'I', 'V']),
   FVV: spell(['F', 'V', 'V']),
@@ -121,7 +121,9 @@ function normalizeLatin(text) {
   // Vaqt: 14:30 -> "o'n to'rt o'ttiz", 09:05 -> "to'qqiz nol besh"
   s = s.replace(/(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])/g, (m, h, mi) => {
     if (+h > 24 || +mi > 59) return m;
-    return `${cardinal(+h)}${+mi ? ' ' + digitsGroup(mi) : ''}`;
+    // 14:30 -> "o'n to'rtu o'ttiz", 12:15 -> "o'n ikkiyu o'n besh"
+    const hw = cardinal(+h);
+    return +mi ? `${hw}${/[aeiou]$/.test(hw) ? 'yu' : 'u'} ${cardinal(+mi)}` : hw;
   });
   // Rim raqamlari + asr: "XX asr" -> "yigirmanchi asr"
   s = s.replace(/\b([IVXLC]{1,6})(\s*-?\s*)(asr|asrda|asrning|asrga|asrdan)\b/g, (m, r, sp, w) => `${ordinal(roman(r))} ${w}`);
@@ -172,7 +174,7 @@ function toCyr(word) {
  * Kirill matn: raqamli bo'laklarni lotinda normallashtirib, natijani kirillga qaytaradi.
  * Kirill qisqartmalar alohida (ЎзР, АҚШ, БМТ, МДҲ).
  */
-const CYR_ABBR = { 'ЎзР': 'Ўзбекистон Республикаси', 'АҚШ': 'а-қо-ша', 'БМТ': 'бе-эм-тэ', 'МДҲ': 'эм-дэ-ҳа', 'ИИВ': 'и-и-вэ', 'МЧЖ': 'эм-че-же' };
+const CYR_ABBR = { 'ЎзР': 'Ўзбекистон Республикаси', 'АҚШ': 'Ақш', 'БМТ': 'бе-эм-тэ', 'МДҲ': 'эм-дэ-ҳа', 'ИИВ': 'и-и-вэ', 'МЧЖ': 'эм-че-же' };
 function normalizeCyr(text) {
   let s = text;
   for (const [k, v] of Object.entries(CYR_ABBR)) s = s.replace(new RegExp(`(^|[^\\p{L}])${k}(?=$|[^\\p{L}])`, 'gu'), `$1${v}`);
