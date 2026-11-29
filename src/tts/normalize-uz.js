@@ -67,26 +67,21 @@ function roman(s) {
   return n;
 }
 
-// Harf-harf o'qiladigan qisqartmalar (lotin yozuvida)
-const LETTER = {
-  A: 'a', B: 'be', D: 'de', E: 'e', F: 'ef', G: 'ge', H: 'ha', I: 'i', J: 'je', K: 'ka', L: 'el', M: 'em', N: 'en', O: 'o',
-  P: 'pe', Q: 'qo', R: 'er', S: 'es', T: 'te', U: 'u', V: 've', X: 'xa', Y: 'ye', Z: 'ze', SH: 'sha', CH: 'che',
-};
-const spell = (parts) => parts.map((p) => LETTER[p] || p.toLowerCase()).join('-');
+// Qisqartmalar so'z sifatida: o'qiladiganlari (Aqsh) — so'z, unlisizlari — to'liq nomi bilan
 const ABBR = {
   "O'zR": "O'zbekiston Respublikasi",
   "O'ZR": "O'zbekiston Respublikasi",
-  BMT: spell(['B', 'M', 'T']),
+  BMT: "Birlashgan Millatlar Tashkiloti",
   AQSH: 'Aqsh',
-  MDH: spell(['M', 'D', 'H']),
-  IIV: spell(['I', 'I', 'V']),
-  FVV: spell(['F', 'V', 'V']),
-  DTM: spell(['D', 'T', 'M']),
-  OTM: spell(['O', 'T', 'M']),
-  YHXB: spell(['Y', 'H', 'X', 'B']),
-  MChJ: spell(['M', 'CH', 'J']),
-  MCHJ: spell(['M', 'CH', 'J']),
-  QQS: spell(['Q', 'Q', 'S']),
+  MDH: "Mustaqil Davlatlar Hamdo'stligi",
+  IIV: "Ichki ishlar vazirligi",
+  FVV: "Favqulodda vaziyatlar vazirligi",
+  DTM: "Davlat test markazi",
+  OTM: "oliy ta'lim muassasasi",
+  YHXB: "Yo'l harakati xavfsizligi boshqarmasi",
+  MChJ: "mas'uliyati cheklangan jamiyat",
+  MCHJ: "mas'uliyati cheklangan jamiyat",
+  QQS: "qo'shilgan qiymat solig'i",
   "va h.k.": "va hokazo",
   'h.k.': 'hokazo',
   'm-n': 'masalan',
@@ -174,7 +169,12 @@ function toCyr(word) {
  * Kirill matn: raqamli bo'laklarni lotinda normallashtirib, natijani kirillga qaytaradi.
  * Kirill qisqartmalar alohida (ЎзР, АҚШ, БМТ, МДҲ).
  */
-const CYR_ABBR = { 'ЎзР': 'Ўзбекистон Республикаси', 'АҚШ': 'Ақш', 'БМТ': 'бе-эм-тэ', 'МДҲ': 'эм-дэ-ҳа', 'ИИВ': 'и-и-вэ', 'МЧЖ': 'эм-че-же' };
+// Qisqartmalar so'z sifatida: o'qiladiganlari (Ақш) — so'z, unlisizlari — to'liq nomi bilan
+const CYR_ABBR = {
+  'ЎзР': 'Ўзбекистон Республикаси', 'АҚШ': 'Ақш', 'БМТ': 'Бирлашган Миллатлар Ташкилоти', 'МДҲ': 'Мустақил Давлатлар Ҳамдўстлиги',
+  'ИИВ': 'Ички ишлар вазирлиги', 'ФВВ': 'Фавқулодда вазиятлар вазирлиги', 'ДТМ': 'Давлат тест маркази', 'ОТМ': 'олий таълим муассасаси',
+  'ЙҲХБ': 'Йўл ҳаракати хавфсизлиги бошқармаси', 'МЧЖ': 'масъулияти чекланган жамият', 'ҚҚС': 'қўшилган қиймат солиғи',
+};
 function normalizeCyr(text) {
   let s = text;
   for (const [k, v] of Object.entries(CYR_ABBR)) s = s.replace(new RegExp(`(^|[^\\p{L}])${k}(?=$|[^\\p{L}])`, 'gu'), `$1${v}`);
