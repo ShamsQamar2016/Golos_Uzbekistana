@@ -43,7 +43,7 @@
       <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span class="logo-text"><span>Golos <b>Uzbekistana</b></span><small>sonomedia.uz</small></span>
     </a>
-    <% var isVoices = path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
+    <% var isVoices = path.startsWith('/api-') || path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
        var isServices = path.startsWith('/video') || path.startsWith('/reklama') || path.startsWith('/api-'); %>
     <nav class="tnav-links">
       <details class="dd tnav-dd <%= isVoices ? 'active' : '' %>">
@@ -54,17 +54,13 @@
           <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
           <a href="/retro">📻 <%= t('nav.retro') %></a>
           <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
-        </div>
-      </details>
-      <details class="dd tnav-dd <%= isServices ? 'active' : '' %>">
-        <summary><%= t('nav.services') %></summary>
-        <div class="dd-menu">
           <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
-          <a href="/reklama">📢 <%= t('nav.ad') %></a>
-          <a href="/video">🎥 <%= t('nav.video') %></a>
           <a href="/api-docs">🤖 API</a>
         </div>
       </details>
+      <a href="/#try"><%= t('nav.try_short') %></a>
+      <a href="/reklama" class="<%= path.startsWith('/reklama') ? 'active' : '' %>"><%= t('nav.ad') %></a>
+      <a href="/video" class="<%= path.startsWith('/video') ? 'active' : '' %>"><%= t('nav.video_short') %></a>
       <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
       <a href="/aloqa" class="<%= path === '/aloqa' ? 'active' : '' %>"><%= t('contacts.title') %></a>
     </nav>
@@ -101,6 +97,7 @@
     <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
     <a href="/retro">📻 <%= t('nav.retro') %></a>
     <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
+    <a href="/#try">🎧 <%= t('nav.try_short') %></a>
     <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
     <a href="/reklama">📢 <%= t('nav.ad') %></a>
     <a href="/video">🎥 <%= t('nav.video') %></a>

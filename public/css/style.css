@@ -941,7 +941,7 @@ h1, h2, h3, .h2, .h3 { letter-spacing: -.02em; font-weight: 800; }
 .tnav-burger span, .tnav-burger span::before, .tnav-burger span::after { position: absolute; left: 10px; width: 22px; height: 2px; background: var(--text); content: ""; border-radius: 2px; }
 .tnav-burger span { top: 20px; } .tnav-burger span::before { top: -7px; left: 0; } .tnav-burger span::after { top: 7px; left: 0; }
 .tnav-mobile { display: none; }
-@media (max-width: 980px) {
+@media (max-width: 1180px) {
   .tnav-links, .tnav-auth { display: none !important; }
   .tnav-burger { display: block; }
   .tnav-in { height: 62px; gap: 12px; padding: 0 14px; }
@@ -1313,3 +1313,15 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(11,122,143,.
 @media (prefers-color-scheme: dark) { .od-check { background: rgba(19,138,82,.2); } }
 @media (max-width: 760px) { .cat-filters .cat-open { grid-column: auto !important; } }
 @media (max-width: 760px) { .cat-filters .cat-open { padding: 10px 12px; } }
+.cchip-all.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+@media (max-width: 1240px) and (min-width: 1181px) {
+  .tnav-in { gap: 14px; }
+  .tnav-links { gap: 2px; }
+  .tnav-links > a, .tnav-dd > summary { padding: 8px 8px; font-size: .88rem; }
+  .tnav-logo .logo-text small { display: none; }
+  .tnav-user .pill { display: none; }
+}
+.ad2-main, .ad2-block { grid-template-columns: minmax(0, 1fr); min-width: 0; } .ad2-row > * { min-width: 0; }
+.ad2-preview { grid-template-columns: minmax(0, 1fr); } .ad2-preview .btn { white-space: normal; }
+.nh-hero { overflow-x: clip; }
+.tnav-links > a, .tnav-dd > summary, .tnav-auth a { white-space: nowrap; }

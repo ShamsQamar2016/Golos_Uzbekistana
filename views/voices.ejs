@@ -11,6 +11,8 @@
        return action + (out ? '?' + out : '');
      }; %>
   <div class="cat-chips">
+    <% var anyF = filters.language || filters.gender || filters.ai || filters.q || filters.age || (filters.sort && filters.sort !== 'popular'); %>
+    <a href="<%= action %>" class="cchip cchip-all <%= anyF ? '' : 'on' %>"><%= anyF ? '✕ ' : '' %><%= t('filter.all_chip') %></a>
     <a href="<%= qs('language', 'uz') %>" class="cchip <%= filters.language === 'uz' ? 'on' : '' %>"><%= t('lang.uz') %><%= filters.language === 'uz' ? ' ✓' : '' %></a>
     <a href="<%= qs('language', 'ru') %>" class="cchip <%= filters.language === 'ru' ? 'on' : '' %>"><%= t('lang.ru') %><%= filters.language === 'ru' ? ' ✓' : '' %></a>
     <a href="<%= qs('gender', 'male') %>" class="cchip o <%= filters.gender === 'male' ? 'on' : '' %>">♂ <%= t('gender.male') %></a>
