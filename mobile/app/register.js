@@ -30,7 +30,7 @@ export default function Register() {
       <Check label={t('auth.agree')} value={f.agree} onChange={set('agree')} />
       <Button kind="ghost" small title={t('auth.rules')} onPress={() => Linking.openURL(API_URL + '/rules')} />
       <ErrorBox error={error} />
-      <Button title={t('auth.register')} onPress={submit} busy={busy} disabled={!f.name || !f.email || !f.password || !f.password2 || mismatch || !f.agree} />
+      <Button kind="accent" title={t('auth.register')} onPress={submit} busy={busy} disabled={!f.name || !f.email || !f.password || !f.password2 || mismatch || !f.agree} />
       <Button kind="ghost" title={t('auth.have_account')} onPress={() => router.replace('/login')} />
     </Screen>
   );

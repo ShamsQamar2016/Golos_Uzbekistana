@@ -42,8 +42,9 @@ export function Button({ title, onPress, kind = 'primary', busy, disabled, style
   const { c } = useApp();
   const ghost = kind === 'ghost';
   const danger = kind === 'danger';
-  const bg = ghost ? 'transparent' : danger ? c.red : c.primary;
-  const fg = ghost ? c.primary : danger ? '#fff' : c.onPrimary;
+  const accent = kind === 'accent';
+  const bg = ghost ? 'transparent' : danger ? c.red : accent ? c.accent : c.btn;
+  const fg = ghost ? c.primary : danger ? '#fff' : accent ? c.onAccent : c.onPrimary;
   return (
     <Pressable
       onPress={onPress}
@@ -117,7 +118,7 @@ export function Check({ label, value, onChange }) {
 
 export function Badge({ title, tone = 'muted' }) {
   const { c } = useApp();
-  const map = { green: [c.greenSoft, c.green], red: [c.redSoft, c.red], gold: [c.goldSoft, c.gold], primary: [c.primarySoft, c.primary], muted: [c.bg, c.muted] };
+  const map = { green: [c.greenSoft, c.green], red: [c.redSoft, c.red], gold: [c.goldSoft, c.gold], primary: [c.primarySoft, c.primary], accent: [c.accentSoft, c.accent], muted: ['#1B2834', c.muted] };
   const [bg, fg] = map[tone] || map.muted;
   return <View style={[s.badge, { backgroundColor: bg }]}><Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{title}</Text></View>;
 }
@@ -145,13 +146,38 @@ export function Notice({ children, tone = 'primary' }) {
   return <View style={[s.err, { backgroundColor: bg }]}><Text style={{ color: fg, lineHeight: 20 }}>{children}</Text></View>;
 }
 
+/** Katalog tepasidagi katta blok (sayt bosh sahifasidagi kabi) */
+export function Hero({ eyebrow, title, accent, sub, children }) {
+  const { c } = useApp();
+  return (
+    <View style={{ backgroundColor: c.hero, borderColor: c.heroLine, borderWidth: 1, borderRadius: 24, padding: 20, gap: 10, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', width: 320, height: 320, borderRadius: 160, right: -150, top: -170, backgroundColor: '#13A3B8', opacity: 0.22 }} />
+      <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, right: -80, top: -100, backgroundColor: '#13A3B8', opacity: 0.18 }} />
+      <View style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, left: -110, bottom: -120, backgroundColor: c.accent, opacity: 0.14 }} />
+      {eyebrow ? <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600', alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10, overflow: 'hidden' }}>{eyebrow}</Text> : null}
+      <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800', lineHeight: 32, letterSpacing: -0.5 }}>{title} <Text style={{ color: '#FFB27A' }}>{accent}</Text></Text>
+      {sub ? <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>{sub}</Text> : null}
+      {children}
+    </View>
+  );
+}
+
+/** Ovoz avatari: bosh harf, jinsga qarab rang */
+export function Avatar({ title, female, size = 44 }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: female ? '#C2477D' : '#0D8EA3' }}>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.4 }}>{(title || '?').trim().charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
 /** Kirish talab qilinadigan joylar uchun */
 export function NeedLogin() {
   const { t } = useApp();
   return (
     <Card style={{ alignItems: 'center', gap: 12 }}>
       <T style={{ textAlign: 'center' }}>{t('login_needed')}</T>
-      <Button title={t('auth.login')} onPress={() => router.push('/login')} />
+      <Button kind="accent" title={t('auth.login')} onPress={() => router.push('/login')} />
       <Button kind="ghost" title={t('auth.register')} onPress={() => router.push('/register')} />
     </Card>
   );
@@ -209,10 +235,10 @@ export function useLoad(fn, deps) {
 }
 
 const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
-  btn: { borderWidth: 1, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
+  btn: { borderWidth: 1, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   btnSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   chip: { borderWidth: 1, borderRadius: 99, paddingVertical: 6, paddingHorizontal: 12 },
   box: { width: 22, height: 22, borderWidth: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   badge: { borderRadius: 99, paddingVertical: 2, paddingHorizontal: 8, alignSelf: 'flex-start' },

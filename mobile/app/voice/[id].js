@@ -91,7 +91,7 @@ export default function Voice() {
               </View>
               <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text, speed, mood })} disabled={!text.trim()} />
               <ErrorBox error={tts.error} />
-              <Button title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
+              <Button kind="accent" title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
               {tts.job ? (
                 <Notice tone="green">{t('voice.tts_result')} · {money(tts.job.price_cents)}</Notice>
               ) : null}
@@ -126,6 +126,7 @@ export default function Voice() {
               {v.is_minor ? <Check label={t('voice.minor_ok')} value={ord.minor} onChange={(x) => setOrd((o) => ({ ...o, minor: x }))} /> : null}
               <ErrorBox error={ord.error} />
               <Button
+                kind="accent"
                 title={t('voice.order_btn', { price: money(pkgPrice(ord.pkg)) })}
                 onPress={order}
                 busy={ord.busy}

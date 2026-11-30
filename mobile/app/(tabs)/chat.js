@@ -38,7 +38,7 @@ export default function Chat() {
         renderItem={({ item: m }) => (
           <View style={{
             alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: 12, borderRadius: 14,
-            backgroundColor: m.role === 'user' ? c.primary : m.error ? c.redSoft : c.card, borderWidth: m.role === 'user' ? 0 : 1, borderColor: c.line,
+            backgroundColor: m.role === 'user' ? c.btn : m.error ? c.redSoft : c.card, borderWidth: m.role === 'user' ? 0 : 1, borderColor: c.line,
           }}>
             <T style={{ color: m.role === 'user' ? c.onPrimary : m.error ? c.red : c.text, fontStyle: m.note ? 'italic' : 'normal' }}>{m.text}</T>
           </View>

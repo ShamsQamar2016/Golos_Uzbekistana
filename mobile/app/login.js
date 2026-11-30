@@ -21,7 +21,7 @@ export default function Login() {
       <Field label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <PasswordField label={t('auth.password')} value={password} onChangeText={setPassword} autoComplete="password" />
       <ErrorBox error={error} />
-      <Button title={t('auth.login')} onPress={submit} busy={busy} disabled={!email || !password} />
+      <Button kind="accent" title={t('auth.login')} onPress={submit} busy={busy} disabled={!email || !password} />
       <Button kind="ghost" small title={t('auth.forgot')} onPress={() => Linking.openURL(API_URL + '/forgot')} />
       <Button kind="ghost" title={t('auth.no_account')} onPress={() => router.replace('/register')} />
     </Screen>

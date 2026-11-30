@@ -117,7 +117,7 @@ export default function Video() {
         <>
           <Check label={t('video.agree')} value={agree} onChange={setAgree} />
           <ErrorBox error={error} />
-          <Button title={busy ? t('video.busy') : t('video.preview_btn')} onPress={create} busy={busy} disabled={!agree || (own ? !script.trim() : idea.trim().length < 10)} />
+          <Button kind="accent" title={busy ? t('video.busy') : t('video.preview_btn')} onPress={create} busy={busy} disabled={!agree || (own ? !script.trim() : idea.trim().length < 10)} />
           <T muted small style={{ textAlign: 'center' }}>{t('video.pay_later')}</T>
 
           <H size={18} style={{ marginTop: 10 }}>{t('video.mine')}</H>

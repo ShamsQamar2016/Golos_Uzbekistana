@@ -4,7 +4,7 @@ import { FlatList, RefreshControl, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { get, money } from '../../src/api';
-import { Badge, Card, Chip, ErrorBox, Field, Loading, T, useLoad } from '../../src/ui';
+import { Avatar, Badge, Card, Chip, ErrorBox, Field, Hero, Loading, T, useLoad } from '../../src/ui';
 
 export default function Voices() {
   const { t, c } = useApp();
@@ -17,6 +17,7 @@ export default function Voices() {
 
   const header = (
     <View style={{ gap: 10, marginBottom: 6 }}>
+      <Hero eyebrow={'🎧 ' + t('home.eyebrow')} title={t('home.title_a')} accent={t('home.title_b')} sub={t('home.sub')} />
       <Field placeholder={t('voices.search')} value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} returnKeyType="search" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip title={t('voices.all')} active={!category} onPress={() => setCategory('')} />
@@ -40,14 +41,18 @@ export default function Voices() {
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => reload()} tintColor={c.primary} />}
       renderItem={({ item: v }) => (
         <Card onPress={() => router.push(`/voice/${v.id}`)} highlight={v.category === 'famous'}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <T style={{ fontWeight: '700', flex: 1 }}>{v.category === 'famous' ? '★ ' : ''}{v.title}</T>
-            <T muted small>{money(v.price_per_hour_cents)} {t('voices.per_hour')}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Avatar title={v.title} female={v.gender === 'female'} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <T style={{ fontWeight: '700' }} numberOfLines={1}>{v.category === 'famous' ? '★ ' : ''}{v.title}</T>
+              <T muted small>{money(v.price_per_hour_cents)} {t('voices.per_hour')}</T>
+            </View>
+            <T style={{ color: c.primary, fontWeight: '700' }}>›</T>
           </View>
           {v.description ? <T muted small numberOfLines={2}>{v.description}</T> : null}
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             {v.is_minor ? <Badge title={t('voices.child')} tone="gold" /> : null}
-            {v.ai_on ? <Badge title={t('voices.ai')} tone="primary" /> : null}
+            {v.ai_on ? <Badge title={t('voices.ai')} tone="accent" /> : null}
             <Badge title={v.gender === 'female' ? t('voices.female') : t('voices.male')} />
           </View>
         </Card>

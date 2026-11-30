@@ -160,7 +160,7 @@ export default function VideoProject() {
             {p.quote.live_cents > 0 ? <T muted small>{t('video.live_part', { sum: money(p.quote.live_cents) })}</T> : null}
             <T muted small>{t('acc.balance')}: {money(user.balance_cents)}</T>
             <ErrorBox error={err} />
-            <Button title={t('video.confirm', { sum: money(p.quote.total_cents) })} busy={busy === 'confirm'} onPress={() => act('confirm', () => post(`/videos/${p.id}/confirm`))} />
+            <Button kind="accent" title={t('video.confirm', { sum: money(p.quote.total_cents) })} busy={busy === 'confirm'} onPress={() => act('confirm', () => post(`/videos/${p.id}/confirm`))} />
           </Card>
         </>
       ) : <ErrorBox error={err} />}

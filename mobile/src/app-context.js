@@ -1,22 +1,17 @@
 // Ilova holati: til, foydalanuvchi (kirish), ranglar (kunduzgi / tungi rejim).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { getLocales } from 'expo-localization';
 import STRINGS from './strings';
 import * as api from './api';
 
-const LIGHT = {
-  bg: '#F4F6F8', card: '#FFFFFF', text: '#14202B', muted: '#5F6B76', line: '#E2E7EC',
-  primary: '#0E7C86', primarySoft: '#E3F3F4', onPrimary: '#FFFFFF',
-  green: '#1E8E4E', greenSoft: '#E6F5EC', red: '#C0392B', redSoft: '#FBEAEA', gold: '#B7791F', goldSoft: '#FDF3E1',
-  input: '#FFFFFF',
-};
+// Studiya (qorong'i) mavzusi — sayt bilan bir xil ranglar
 const DARK = {
-  bg: '#0F1720', card: '#18232E', text: '#E6EDF3', muted: '#9AA7B2', line: '#2A3744',
-  primary: '#3FB8C2', primarySoft: '#16343A', onPrimary: '#06232A',
-  green: '#4CC57F', greenSoft: '#143524', red: '#EF6F61', redSoft: '#3A1D1A', gold: '#E2B254', goldSoft: '#3A2E14',
-  input: '#111B24',
+  bg: '#0A0F14', card: '#141D27', text: '#EEF4F7', muted: '#8EA2B2', line: '#223040',
+  primary: '#2BB8CC', primarySoft: '#10303A', onPrimary: '#FFFFFF', btn: '#0D8EA3',
+  accent: '#FF7A1A', accentSoft: '#3A2414', onAccent: '#FFFFFF', hero: '#06343F', heroLine: '#145866',
+  green: '#3CC17A', greenSoft: '#12301F', red: '#EF6B6B', redSoft: '#3A1717', gold: '#E0B14A', goldSoft: '#33290F',
+  input: '#101821',
 };
 
 const Ctx = createContext(null);
@@ -32,7 +27,6 @@ function deviceLang() {
 }
 
 export function AppProvider({ children }) {
-  const scheme = useColorScheme();
   const [lang, setLangState] = useState(deviceLang());
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
@@ -85,8 +79,8 @@ export function AppProvider({ children }) {
 
   const value = useMemo(() => ({
     t, lang, setLang, user, ready, login, register, logout, refreshUser,
-    c: scheme === 'dark' ? DARK : LIGHT, dark: scheme === 'dark',
-  }), [t, lang, setLang, user, ready, login, register, logout, refreshUser, scheme]);
+    c: DARK, dark: true,
+  }), [t, lang, setLang, user, ready, login, register, logout, refreshUser]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
