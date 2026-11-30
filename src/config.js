@@ -99,6 +99,9 @@ module.exports = {
   API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
   // Afsonaviy ovozlar bo'limi: yurist shartnomasi tayyor bo'lmaguncha o'chiq (faqat "bog'lanish" formasi)
   LEGEND_ENABLED: process.env.LEGEND_ENABLED === 'true',
+  // Taklif dasturi: taklif qilingan odamning birinchi yakunlangan buyurtmasi (kamida REF_MIN_ORDER) uchun bonus
+  REF_BONUS_CENTS: process.env.REF_BONUS_CENTS !== undefined ? Number(process.env.REF_BONUS_CENTS) : 100,
+  REF_MIN_ORDER_CENTS: Number(process.env.REF_MIN_ORDER_CENTS) || 500,
   // Tashriflar statistikasi (ixtiyoriy): Yandex Metrika hisoblagich raqami va/yoki Google Analytics (G-XXXX)
   YANDEX_METRIKA_ID: (process.env.YANDEX_METRIKA_ID || '').replace(/\D/g, ''),
   GA_MEASUREMENT_ID: /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '',

@@ -54,6 +54,7 @@ router.post('/register', auth.verifyCsrf, (req, res) => {
     'INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)',
     form.name, form.email, form.phone || null, auth.hashPassword(password),
   );
+  if (req.cookies.gu_ref) { require('../referral').attach(Number(r.lastInsertRowid), req.cookies.gu_ref); res.clearCookie('gu_ref'); }
   auth.createSession(res, Number(r.lastInsertRowid));
   res.flash('flash.registered');
   res.redirect('/dashboard');

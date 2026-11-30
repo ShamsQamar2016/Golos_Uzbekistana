@@ -55,6 +55,10 @@ app.use((req, res, next) => {
   res.locals.metrikaId = config.YANDEX_METRIKA_ID;
   res.locals.gaId = config.GA_MEASUREMENT_ID;
   res.locals.siteImg = require('./site-images').all();
+  // Taklif havolasi: ?ref=KOD — 30 kun eslab qolinadi (ro'yxatdan o'tganda ishlatiladi)
+  if (req.query.ref && !req.user && /^[0-9a-f]{8}$/.test(String(req.query.ref))) {
+    res.cookie('gu_ref', String(req.query.ref), { maxAge: 30 * 864e5, httpOnly: true, sameSite: 'lax' });
+  }
   // Foydalanuvchining tili — xabarnomalarni shu tilda yuborish uchun
   if (req.user && req.user.locale !== res.locals.locale) {
     require('./db').run('UPDATE users SET locale = ? WHERE id = ?', res.locals.locale, req.user.id);

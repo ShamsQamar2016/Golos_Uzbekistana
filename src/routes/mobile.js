@@ -105,6 +105,7 @@ router.post('/auth/register', (req, res) => {
   if (err) return fail(res, 400, 'BAD_INPUT', err);
   const r = run('INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)',
     name, email, phone || null, auth.hashPassword(password));
+  if (b.ref) require('../referral').attach(Number(r.lastInsertRowid), String(b.ref).trim().toLowerCase());
   const user = get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid));
   res.status(201).json({ token: newSession(user.id), user: userJson(user) });
 });

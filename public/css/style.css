@@ -803,3 +803,6 @@ form.inline { display: inline; }
   .as-list .voice-card { grid-template-columns: 1fr; gap: 8px; }
   .as-list .voice-card .vc-foot { justify-content: flex-start; }
 }
+
+.invite-link { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.invite-link code { background: var(--bg); padding: 6px 10px; border-radius: 8px; word-break: break-all; font-size: .9rem; }

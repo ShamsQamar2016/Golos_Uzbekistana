@@ -58,6 +58,10 @@ router.get('/dashboard', requireUser, (req, res) => {
     tgAccount: require('../telegram-tts').accountOf(uid),
     reviewsByOrder: require('../reviews').byOrders(all('SELECT id FROM orders WHERE (buyer_id = ? OR owner_id = ?) AND status = \'completed\' ORDER BY id DESC LIMIT 200', uid, uid).map((o) => o.id)),
     tgOn: require('../telegram').isEnabled(),
+    refLink: (config.PUBLIC_URL || '') + '/?ref=' + require('../referral').codeOf(uid),
+    refStats: require('../referral').stats(uid),
+    refBonus: config.REF_BONUS_CENTS,
+    refMin: config.REF_MIN_ORDER_CENTS,
   });
 });
 

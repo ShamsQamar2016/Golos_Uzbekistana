@@ -332,6 +332,10 @@ addColumn('voices', 'rating_sum', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('voices', 'rating_count', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'locale', 'TEXT');                  // oxirgi tanlangan til (xabarnomalar uchun)
 addColumn('users', 'email_notify', 'INTEGER NOT NULL DEFAULT 1'); // email xabarnomalar (Telegram ulanmagan bo'lsa)
+addColumn('users', 'ref_code', 'TEXT');               // taklif havolasi kodi
+addColumn('users', 'referred_by', 'INTEGER');          // kim taklif qilgan
+addColumn('users', 'ref_rewarded', 'INTEGER NOT NULL DEFAULT 0'); // taklif bonusi to'langanmi
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_ref_code ON users(ref_code)');
 addColumn('tg_accounts', 'lang', 'TEXT');
 addColumn('orders', 'package', 'TEXT');
 addColumn('tts_jobs', 'mix_path', 'TEXT');           // audio reklama: ovoz + fon musiqasi

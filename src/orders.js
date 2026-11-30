@@ -60,6 +60,7 @@ function complete(order, from = 'delivered', note = null) {
     changeBalance(order.owner_id, order.owner_share_cents, 'earning', `#${order.id}`);
   });
   notify(order.owner_id, 'n_order_completed', order);
+  try { require('./referral').onOrderCompleted(order); } catch (err) { console.error('Referal bonus:', err.message); }
   // Avtomatik qabul bo'lsa — mijozdan baho so'raymiz (o'zi qabul qilganda formani sahifada ko'radi)
   if (note === 'auto') notify(order.buyer_id, 'n_review_ask', order);
   videoHook(order);

@@ -20,6 +20,15 @@
   </div>
 </div>
 
+<% if (refBonus > 0) { %>
+<section id="invite" class="card tg-card invite-card">
+  <h2 class="h3">🎁 <%= t('ref.title') %></h2>
+  <p class="small"><%= t('ref.text', { bonus: money(refBonus), min: money(refMin) }) %></p>
+  <div class="invite-link"><code id="ref-link"><%= refLink %></code> <button type="button" class="btn btn-sm" data-copy="#ref-link">📋 <%= t('ref.copy') %></button>
+    <a class="btn btn-sm btn-tg" href="https://t.me/share/url?url=<%= encodeURIComponent(refLink) %>&text=<%= encodeURIComponent(t('ref.share_text')) %>" target="_blank" rel="noopener">✈️ <%= t('ref.share') %></a></div>
+  <p class="muted small"><%= t('ref.stats', { invited: refStats.invited, rewarded: refStats.rewarded, earned: money(refStats.earned) }) %></p>
+</section>
+<% } %>
 <section id="notify" class="card tg-card">
   <h2 class="h3">🔔 <%= t('notify.title') %></h2>
   <p class="muted small"><%= tgAccount ? t('notify.via_tg') : t('notify.via_email', { email: user.email }) %></p>
