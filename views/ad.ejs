@@ -1,74 +1,104 @@
 <%- include('partials/header') %>
-<section class="narrow ad-page">
-  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
-    <div class="ph-text"><h1>📢 <%= t('ad.title') %></h1>
-    <p class="lead"><%= t('ad.intro') %></p>
-    <ol class="ad-steps small"><li><%= t('ad.s1') %></li><li><%= t('ad.s2') %></li><li><%= t('ad.s3') %></li></ol></div>
-    <% if (siteImg.ad) { %><div class="ph-img" style="background-image:url('<%= siteImg.ad %>')" aria-hidden="true"></div><% } %>
+<section class="ad2">
+  <div class="ad2-top">
+    <div><h1>📢 <%= t('ad.title') %></h1><p class="muted"><%= t('ad.tagline') %></p></div>
+    <span class="ad2-badge">🛡 <%= t('ad.badge') %></span>
   </div>
+  <ol class="stepper" id="ad-steps">
+    <li class="on"><b>1</b><span><strong><%= t('ad.st1') %></strong><small><%= t('ad.st1_s') %></small></span></li>
+    <li><b>2</b><span><strong><%= t('ad.st2') %></strong><small><%= t('ad.st2_s') %></small></span></li>
+    <li><b>3</b><span><strong><%= t('ad.st3') %></strong><small><%= t('ad.st3_s') %></small></span></li>
+  </ol>
 
   <% if (!voices.length) { %>
     <p class="empty"><%= t('ad.no_voices') %></p>
   <% } else { %>
-  <div class="card" id="ad-brief">
-    <h2 class="h3">1. <%= t('ad.step1') %></h2>
-    <textarea id="brief" rows="4" maxlength="2000" placeholder="<%= t('ad.brief_ph') %>"></textarea>
-    <div class="row-2">
-      <label><%= t('ad.duration') %>
-        <select id="seconds"><% durations.forEach(function (d) { %><option value="<%= d %>" <%= d === 30 ? 'selected' : '' %>><%= d %> <%= t('video.sec') %></option><% }) %></select></label>
-      <label><%= t('ad.language') %>
-        <select id="language">
-          <option value="uz" <%= locale === 'uz' ? 'selected' : '' %>>O'zbekcha (lotin)</option>
-          <option value="uz-cyrl" <%= locale === 'uz-cyrl' ? 'selected' : '' %>>Ўзбекча (кирилл)</option>
-          <option value="ru" <%= locale === 'ru' ? 'selected' : '' %>>Русский</option>
-        </select></label>
-    </div>
-    <% if (user) { %>
-      <button type="button" class="btn" id="write-btn" data-busy="⏳ <%= t('ad.writing') %>">✍️ <%= t('ad.write') %></button>
-      <button type="button" class="btn btn-ghost" id="own-btn">📝 <%= t('ad.own_text') %></button>
-      <p class="small ad-msg" hidden></p>
-    <% } else { %>
-      <a class="btn" href="/login?next=/reklama"><%= t('ad.login') %></a>
-    <% } %>
-  </div>
-
-  <% if (user) { %>
-  <form method="post" action="/reklama" class="card form" id="ad-form" hidden>
+  <form method="post" action="/reklama" class="ad2-grid" id="ad-form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <h2 class="h3">2. <%= t('ad.step2') %></h2>
-    <label><%= t('ad.text') %>
-      <textarea name="text" id="ad-text" rows="7" maxlength="<%= 3000 %>" required></textarea></label>
-    <p class="muted small"><span id="ad-count">0</span> <%= t('tts.chars') %> · <%= t('ad.edit_hint') %></p>
+    <div class="ad2-main">
+      <!-- 1. Matn -->
+      <div class="card ad2-block" id="ad-brief">
+        <h2 class="ad2-h">📝 1. <%= t('ad.st1') %></h2>
+        <details class="ad2-idea" <%= user ? 'open' : '' %>>
+          <summary>✨ <%= t('ad.ai_write') %></summary>
+          <textarea id="brief" rows="2" maxlength="2000" placeholder="<%= t('ad.brief_ph') %>"></textarea>
+          <div class="ad2-row">
+            <select id="seconds"><% durations.forEach(function (d) { %><option value="<%= d %>" <%= d === 30 ? 'selected' : '' %>><%= d %> <%= t('video.sec') %></option><% }) %></select>
+            <select id="language">
+              <option value="uz" <%= locale === 'uz' ? 'selected' : '' %>>O'zbekcha (lotin)</option>
+              <option value="uz-cyrl" <%= locale === 'uz-cyrl' ? 'selected' : '' %>>Ўзбекча (кирилл)</option>
+              <option value="ru" <%= locale === 'ru' ? 'selected' : '' %>>Русский</option>
+            </select>
+            <% if (user) { %><button type="button" class="btn" id="write-btn" data-busy="⏳ <%= t('ad.writing') %>">✍️ <%= t('ad.write') %></button><% } %>
+          </div>
+          <p class="small ad-msg" hidden></p>
+        </details>
+        <div class="ad2-text">
+          <textarea name="text" id="ad-text" rows="5" maxlength="3000" required placeholder="<%= t('ad.text_ph') %>"></textarea>
+          <span class="ad2-count"><span id="ad-count">0</span> <%= t('tts.chars') %></span>
+        </div>
+        <p class="ad2-tip">💡 <%= t('ad.tip') %></p>
+      </div>
 
-    <label><%= t('ad.voice') %>
-      <select name="voice_id" id="ad-voice" required>
-        <optgroup label="⭐ <%= t('ad.suggested') %>" id="ad-suggested"></optgroup>
-        <optgroup label="<%= t('ad.all_voices') %>" id="ad-all">
-          <% voices.forEach(function (v) { %><option value="<%= v.id %>" data-price="<%= v.ai_price_cents %>"><%= v.category === 'famous' ? '★ ' : '' %><%= v.title %> · <%= t('gender.' + v.gender) %> · ID <%= v.id %></option><% }) %>
-        </optgroup>
-      </select></label>
-    <button type="button" class="btn btn-ghost btn-sm" id="ad-preview" data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('ad.preview') %></button>
-    <p class="small ad-pmsg" hidden></p>
+      <!-- 2. Ovoz -->
+      <div class="card ad2-block">
+        <h2 class="ad2-h">👤 2. <%= t('ad.st2') %></h2>
+        <div class="ad2-voices" id="ad-voices">
+          <% voices.forEach(function (v, i) { %>
+          <label class="ad2-card" data-id="<%= v.id %>"><input type="radio" name="voice_id" value="<%= v.id %>" data-price="<%= v.ai_price_cents %>" <%= i === 0 ? 'checked' : '' %>>
+            <% if (voicePhoto(v)) { %><img class="ad2-av" src="<%= voicePhoto(v) %>" alt=""><% } else { %><span class="ad2-av vm-av <%= v.gender %>"><%= (v.title || '?').charAt(0).toUpperCase() %></span><% } %>
+            <span class="ad2-ct"><b><%= v.title %></b><small><%= t('gender.' + v.gender) %> · <%= t('lang.' + v.language) %><%= v.category === 'famous' ? ' · ★' : '' %></small></span>
+            <span class="ad2-sugg">⭐</span><span class="ad2-tick">✓</span>
+          </label>
+          <% }) %>
+        </div>
+        <div class="tts-opts">
+          <label><%= t('tts.speed') %><select name="speed"><% ['slow','normal','fast'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'normal' ? 'selected' : '' %>><%= t('tts.speed_' + o) %></option><% }) %></select></label>
+          <label><%= t('tts.mood') %><select name="mood"><% ['calm','normal','lively'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'lively' ? 'selected' : '' %>><%= t('tts.mood_' + o) %></option><% }) %></select></label>
+        </div>
+      </div>
 
-    <div class="tts-opts">
-      <label><%= t('tts.speed') %>
-        <select name="speed"><% ['slow','normal','fast'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'normal' ? 'selected' : '' %>><%= t('tts.speed_' + o) %></option><% }) %></select></label>
-      <label><%= t('tts.mood') %>
-        <select name="mood"><% ['calm','normal','lively'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'lively' ? 'selected' : '' %>><%= t('tts.mood_' + o) %></option><% }) %></select></label>
+      <!-- 3. Musiqa -->
+      <div class="card ad2-block">
+        <h2 class="ad2-h o">🎵 3. <%= t('ad.st3') %></h2>
+        <div class="ad2-music" id="ad-music">
+          <% musicMoods.forEach(function (m, i) { %>
+          <label class="ad2-card o"><input type="radio" name="music" value="<%= m %>" <%= i === 0 ? 'checked' : '' %>>
+            <span class="ad2-ic"><%= t('ad.mood_' + m).split(' ')[0] %></span><span class="ad2-ct"><b><%= t('ad.mood_' + m).split(' ').slice(1).join(' ') %></b><span class="mini-wave o" aria-hidden="true"><% for (var j = 0; j < 14; j++) { %><i style="height:<%= 25 + ((j * 37 + i * 11) % 70) %>%"></i><% } %></span></span><span class="ad2-tick">✓</span></label>
+          <% }) %>
+          <label class="ad2-card o"><input type="radio" name="music" value="none" <%= musicMoods.length ? '' : 'checked' %>>
+            <span class="ad2-ic">🔇</span><span class="ad2-ct"><b><%= t('ad.no_music') %></b></span><span class="ad2-tick">✓</span></label>
+        </div>
+        <% if (!musicMoods.length) { %><p class="muted small"><%= t('ad.music_soon') %></p><% } %>
+      </div>
     </div>
-    <label><%= t('ad.music') %>
-      <select name="music" id="ad-music">
-        <option value="none"><%= t('ad.no_music') %></option>
-        <% musicMoods.forEach(function (m) { %><option value="<%= m %>"><%= t('ad.mood_' + m) %></option><% }) %>
-      </select></label>
-    <% if (!musicMoods.length) { %><p class="muted small"><%= t('ad.music_soon') %></p><% } %>
 
-    <div class="total-row"><span><%= t('voice.total') %>:</span> <b id="ad-total"><%= money(aiMinCents) %></b>
-      <span class="muted small">· <%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></span></div>
-    <button class="btn btn-lg btn-block" data-busy="⏳ <%= t('ad.making') %>">🎙 <%= t('ad.make') %></button>
+    <!-- O'ng: oldindan eshitish -->
+    <aside class="ad2-side">
+      <div class="card ad2-preview">
+        <h2 class="ad2-h">🎧 <%= t('ad.preview_title') %></h2>
+        <button type="button" class="btn btn-ghost btn-block" id="ad-preview" data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('ad.preview') %></button>
+        <audio id="ad-paudio" controls hidden></audio>
+        <p class="small ad-pmsg" hidden></p>
+        <blockquote class="ad2-quote" id="ad-quote"><%= t('ad.quote_empty') %></blockquote>
+        <div class="ad2-wave" aria-hidden="true"><% for (var k = 0; k < 40; k++) { %><i style="height:<%= 15 + Math.round(Math.abs(Math.sin(k * .6)) * 80) %>%"></i><% } %></div>
+      </div>
+    </aside>
+
+    <!-- Pastki qator: narx va tugma -->
+    <div class="ad2-bottom">
+      <div class="card ad2-price">
+        <span>🏷 <%= t('ad.total_label') %>: <b id="ad-total"><%= money(aiMinCents) %></b></span>
+        <span class="muted small"><%= user ? t('voice.your_balance') + ': ' + money(user.balance_cents) : '' %> · ✓ <%= t('ad.perks') %></span>
+      </div>
+      <% if (user) { %>
+        <button class="btn btn-accent btn-lg btn-block ad2-make" data-busy="⏳ <%= t('ad.making') %>">📢 <%= t('ad.make') %></button>
+      <% } else { %>
+        <a class="btn btn-accent btn-lg btn-block" href="/login?next=/reklama"><%= t('ad.login') %></a>
+      <% } %>
+    </div>
   </form>
   <% } %>
-  <% } %>
 </section>
-<script>window.AD = { min: <%= aiMinCents %> };</script>
+<script>window.AD = { min: <%= aiMinCents %>, empty: <%- JSON.stringify(t('ad.quote_empty')) %> };</script>
 <%- include('partials/footer') %>

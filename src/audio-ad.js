@@ -112,7 +112,7 @@ async function writeAd({ userId, brief, seconds, language }) {
 /** AI ga ruxsat berilgan ovozlar: avval mos (jinsi, tili, yoshi), keyin qolganlari */
 function aiVoices() {
   return all(
-    `SELECT v.id, v.title, v.gender, v.age_group, v.language, v.category, v.ai_price_cents, v.plays FROM voices v JOIN users u ON u.id = v.owner_id
+    `SELECT v.id, v.title, v.gender, v.age_group, v.language, v.category, v.ai_price_cents, v.plays, v.photo_path, v.is_minor FROM voices v JOIN users u ON u.id = v.owner_id
      WHERE v.status = 'approved' AND v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0 AND v.category != 'legend' AND u.is_blocked = 0
      ORDER BY v.category = 'famous' DESC, v.plays DESC, v.id DESC LIMIT 200`,
   );

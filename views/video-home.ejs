@@ -1,15 +1,15 @@
 <%- include('partials/header') %>
-<section class="video-hero page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
-  <div class="ph-text">
-  <h1>🎥 <%= t('video.title') %></h1>
-  <p class="lead"><%= t('video.lead2') %></p>
-  <ol class="video-steps">
-    <li><b>1</b> <%= t('video.step1') %></li>
-    <li><b>2</b> <%= t('video.step2') %></li>
-    <li><b>3</b> <%= t('video.step3') %></li>
-  </ol>
+<section class="vh2">
+  <div class="ad2-top">
+    <div><h1>🎥 <%= t('video.title') %></h1><p class="muted"><%= t('video.lead2') %></p></div>
+    <span class="ad2-badge">✨ <%= t('video.badge') %></span>
   </div>
-  <% if (siteImg.video) { %><div class="ph-img" style="background-image:url('<%= siteImg.video %>')" aria-hidden="true"></div><% } %>
+  <ol class="stepper" style="--n:4">
+    <li class="on"><b>1</b><span><strong><%= t('video.vst1') %></strong><small><%= t('video.vst1_s') %></small></span></li>
+    <li><b>2</b><span><strong><%= t('video.vst2') %></strong><small><%= t('video.vst2_s') %></small></span></li>
+    <li><b>3</b><span><strong><%= t('video.vst3') %></strong><small><%= t('video.vst3_s') %></small></span></li>
+    <li><b>4</b><span><strong><%= t('video.vst4') %></strong><small><%= t('video.vst4_s') %></small></span></li>
+  </ol>
 </section>
 
 <form method="post" action="/video/new" class="form video-create" id="video-form" data-prices='<%- JSON.stringify(prices) %>'>
@@ -23,12 +23,16 @@
       <label class="kind"><input type="radio" name="mode" value="own" <%= form.mode === 'own' ? 'checked' : '' %>> <span>📝 <%= t('video.mode_own') %></span></label>
     </div>
     <div class="mode-ai" <%= form.mode === 'own' ? 'hidden' : '' %>>
-      <label class="big-label"><%= t('video.f_idea2') %>
-        <textarea name="idea" rows="4" maxlength="2000" placeholder="<%= t('video.f_idea_ph') %>"></textarea></label>
-      <div class="tpl-row">
-        <span class="muted small"><%= t('video.tpl_title') %>:</span>
-        <% [['kids', '9:16', 30], ['ad', '9:16', 15], ['greet', '9:16', 30], ['edu', '16:9', 60], ['reels', '9:16', 15], ['story', '16:9', 60]].forEach(function (x) { %>
-          <button type="button" class="tpl" data-idea="<%= t('video.tpl.' + x[0] + '.idea') %>" data-aspect="<%= x[1] %>" data-duration="<%= x[2] %>"><%= t('video.tpl.' + x[0]) %></button>
+      <label class="big-label vh2-idea">💡 <%= t('video.f_idea2') %>
+        <textarea name="idea" rows="5" maxlength="2000" placeholder="<%= t('video.f_idea_ph') %>"></textarea></label>
+      <p class="muted small vh2-tpl-h"><%= t('video.tpl_title') %>:</p>
+      <div class="tpl-cards">
+        <% [['kids', '9:16', 30, 'a'], ['ad', '9:16', 15, 'b'], ['greet', '9:16', 30, 'c'], ['edu', '16:9', 60, 'd'], ['reels', '9:16', 15, 'e'], ['story', '16:9', 60, 'f']].forEach(function (x) { var nm = t('video.tpl.' + x[0]); %>
+          <button type="button" class="tpl tpl-card g-<%= x[3] %>" data-idea="<%= t('video.tpl.' + x[0] + '.idea') %>" data-aspect="<%= x[1] %>" data-duration="<%= x[2] %>">
+            <span class="tpl-ic"><%= nm.split(' ')[0] %></span>
+            <b><%= nm.split(' ').slice(1).join(' ') %></b>
+            <small><%= x[1] %> · <%= x[2] %> <%= t('video.sec') %></small>
+          </button>
         <% }) %>
       </div>
     </div>
@@ -100,7 +104,7 @@
   </details>
 
   <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('video.agree') %> <a href="/rules" target="_blank"><%= t('nav.rules') %></a></span></label>
-  <button class="btn btn-lg btn-block" data-busy="<%= t('video.busy_script') %>">✨ <%= t('video.cta_preview') %></button>
+  <button class="btn btn-accent btn-lg btn-block vh2-make" data-busy="<%= t('video.busy_script') %>">✨ <%= t('video.cta_preview') %></button>
   <p class="muted small center"><%= user ? t('video.pay_later') : t('video.login_needed') %></p>
 </form>
 

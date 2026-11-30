@@ -72,32 +72,40 @@
   }
 
   /* ---------- Audio reklama (/reklama) ---------- */
-  var adBrief = document.getElementById('ad-brief'), adForm = document.getElementById('ad-form');
-  if (adBrief && adForm) {
-    var adText = document.getElementById('ad-text'), adVoice = document.getElementById('ad-voice');
-    var adMsg = adBrief.querySelector('.ad-msg'), adSugg = document.getElementById('ad-suggested');
-    var DRAFT = 'gu_ad_draft';
-    var adSay = function (el, msg, err) { el.hidden = !msg; el.textContent = msg || ''; el.className = el.className.replace(/ (ok|err)$/, '') + (err ? ' err' : ' ok'); };
+  var adForm = document.getElementById('ad-form');
+  if (adForm) {
+    var adText = document.getElementById('ad-text'), adMsg = document.querySelector('.ad-msg');
+    var adQuote = document.getElementById('ad-quote'), adSteps = document.querySelectorAll('#ad-steps li');
+    var DRAFT = 'gu_ad_draft2';
+    var adSay = function (el, msg, err) { if (!el) return; el.hidden = !msg; el.textContent = msg || ''; el.className = el.className.replace(/ (ok|err)$/, '') + (err ? ' err' : ' ok'); };
+    var adVoiceEl = function () { return adForm.querySelector('input[name=voice_id]:checked'); };
+    var adStep = function () {
+      var n = adText.value.trim() ? (adVoiceEl() ? 3 : 2) : 1;
+      adSteps.forEach(function (li, i) { li.classList.toggle('on', i < n); });
+    };
     var adPrice = function () {
-      var o = adVoice.options[adVoice.selectedIndex];
-      var per = o ? Number(o.dataset.price) : 0;
+      var v = adVoiceEl(); var per = v ? Number(v.dataset.price) : 0;
       var n = adText.value.replace(/[ \t]+/g, ' ').trim().length;
       var c = Math.max(window.AD.min, Math.ceil(n * per / 1000));
       document.getElementById('ad-count').textContent = n;
       document.getElementById('ad-total').textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+      adQuote.textContent = adText.value.trim() ? '“' + adText.value.trim() + '”' : window.AD.empty;
+      adStep();
     };
-    var adSave = function () { try { localStorage.setItem(DRAFT, JSON.stringify({ text: adText.value, voice: adVoice.value })); } catch (e) {} };
-    var showForm = function () { adForm.hidden = false; adPrice(); adForm.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    var adSave = function () { try { var v = adVoiceEl(); localStorage.setItem(DRAFT, JSON.stringify({ text: adText.value, voice: v ? v.value : '' })); } catch (e) {} };
     adText.addEventListener('input', function () { adPrice(); adSave(); });
-    adVoice.addEventListener('change', function () { adPrice(); adSave(); });
-    // Saqlangan qoralama (masalan, balans yetmay qaytganda)
+    adForm.querySelectorAll('input[name=voice_id]').forEach(function (r) { r.addEventListener('change', function () { adPrice(); adSave(); }); });
     try {
       var adDraft = JSON.parse(localStorage.getItem(DRAFT) || 'null');
-      if (adDraft && adDraft.text) { adText.value = adDraft.text; if (adDraft.voice) adVoice.value = adDraft.voice; adForm.hidden = false; adPrice(); }
+      if (adDraft && adDraft.text) {
+        adText.value = adDraft.text;
+        var dv = adDraft.voice && adForm.querySelector('input[name=voice_id][value="' + adDraft.voice + '"]');
+        if (dv) dv.checked = true;
+      }
     } catch (e) {}
-    document.getElementById('own-btn').addEventListener('click', function () { showForm(); adText.focus(); });
+    adPrice();
     var wb = document.getElementById('write-btn');
-    wb.addEventListener('click', function () {
+    if (wb) wb.addEventListener('click', function () {
       var brief = document.getElementById('brief');
       if (!brief.value.trim()) { brief.focus(); return; }
       var label = wb.textContent; wb.disabled = true; wb.textContent = wb.dataset.busy; adSay(adMsg, '');
@@ -107,41 +115,42 @@
         .then(function (res) {
           if (!res.ok) return adSay(adMsg, res.j.error || 'Error', true);
           adText.value = res.j.text;
-          // Tavsiya etilgan ovozlar ro'yxat boshiga
-          adSugg.innerHTML = '';
-          (res.j.voices || []).forEach(function (id) {
-            var src = adForm.querySelector('#ad-all option[value="' + id + '"]');
-            if (src) adSugg.appendChild(src.cloneNode(true));
+          // Tavsiya etilgan ovozlar ro'yxat boshiga, ⭐ belgisi bilan
+          var box = document.getElementById('ad-voices');
+          box.querySelectorAll('.ad2-card').forEach(function (c) { c.classList.remove('sugg'); });
+          (res.j.voices || []).slice().reverse().forEach(function (id) {
+            var c = box.querySelector('.ad2-card[data-id="' + id + '"]');
+            if (c) { c.classList.add('sugg'); box.insertBefore(c, box.firstChild); }
           });
-          if (adSugg.firstChild) adVoice.value = adSugg.firstChild.value;
-          var mus = document.getElementById('ad-music');
-          if (res.j.mood && mus.querySelector('option[value="' + res.j.mood + '"]')) mus.value = res.j.mood;
-          else if (mus.options.length > 1) mus.selectedIndex = 1;
-          adSave(); showForm();
+          var first = box.querySelector('.ad2-card.sugg input');
+          if (first) first.checked = true;
+          if (res.j.mood) { var m = adForm.querySelector('input[name=music][value="' + res.j.mood + '"]'); if (m) m.checked = true; }
+          adPrice(); adSave();
+          adText.scrollIntoView({ behavior: 'smooth', block: 'center' });
         })
         .catch(function () { adSay(adMsg, 'Error', true); })
         .then(function () { wb.disabled = false; wb.textContent = label; });
     });
     // Tanlangan ovozda matn boshini eshitish
-    var pb = document.getElementById('ad-preview'), pmsg = adForm.querySelector('.ad-pmsg'), pa = null;
+    var pb = document.getElementById('ad-preview'), pmsg = document.querySelector('.ad-pmsg'), pAudio = document.getElementById('ad-paudio');
     pb.addEventListener('click', function () {
-      if (!adText.value.trim()) { adText.focus(); return; }
+      var v = adVoiceEl();
+      if (!adText.value.trim() || !v) { adText.focus(); return; }
       var label = pb.textContent; pb.disabled = true; pb.textContent = pb.dataset.busy;
       var body = new URLSearchParams({ text: adText.value, speed: adForm.speed.value, mood: adForm.mood.value });
-      fetch('/voices/' + adVoice.value + '/preview', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+      fetch('/voices/' + v.value + '/preview', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           if (!res.ok) return adSay(pmsg, res.j.error || 'Error', true);
-          if (pa) pa.pause();
-          pa = new Audio(res.j.url); pa.play().catch(function () {});
-          adSay(pmsg, '▶ «' + res.j.text + '»', false);
+          adSay(pmsg, '');
+          pAudio.src = res.j.url; pAudio.hidden = false; pAudio.play().catch(function () {});
         })
         .catch(function () { adSay(pmsg, 'Error', true); })
         .then(function () { pb.disabled = false; pb.textContent = label; });
     });
     adForm.addEventListener('submit', function () {
-      var b = adForm.querySelector('button[data-busy]:not(#ad-preview)');
-      setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0);
+      var b = adForm.querySelector('.ad2-make');
+      if (b) setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0);
       try { localStorage.removeItem(DRAFT); } catch (e) {}
     });
   }
