@@ -92,7 +92,7 @@ router.get('/', (req, res) => {
 });
 
 function catalog(category) {
-  return (req, res) => {
+  return async (req, res) => {
     const filters = {
       gender: req.query.gender || '',
       age: req.query.age || '',
@@ -102,11 +102,32 @@ function catalog(category) {
       sort: SORTS[req.query.sort] ? req.query.sort : 'popular',
     };
     const famous = category === 'famous';
+    // AI qidiruv: "30–40 yoshli jiddiy erkak ovoz" -> filtrlar + kalit so'zlar
+    let voices = null;
+    let aiSearch = null;
+    if (filters.q) {
+      const ai = await require('../voice-search').interpret(filters.q, req.ip);
+      if (ai) {
+        const f = {
+          gender: filters.gender || (ai.gender !== 'any' ? ai.gender : ''),
+          age: filters.age || (ai.age !== 'any' ? ai.age : ''),
+          language: filters.language || (ai.language !== 'any' ? ai.language : ''),
+          ai: filters.ai || ai.ai_only,
+        };
+        let found = listVoices({ ...filters, ...f, q: '', category });
+        // Hech narsa topilmasa — yoshni, keyin tilni bo'shatamiz
+        if (!found.length && f.age) found = listVoices({ ...filters, ...f, age: '', q: '', category });
+        if (!found.length && f.language) found = listVoices({ ...filters, ...f, age: '', language: '', q: '', category });
+        voices = require('../voice-search').rank(found, ai.keywords);
+        aiSearch = { ...f, keywords: ai.keywords };
+      }
+    }
     res.render('voices', {
       title: res.locals.t(famous ? 'voices.famous_title' : 'voices.title'),
       famous,
       filters,
-      voices: listVoices({ ...filters, category }),
+      aiSearch,
+      voices: voices || listVoices({ ...filters, category }),
       action: famous ? '/famous' : '/voices',
     });
   };

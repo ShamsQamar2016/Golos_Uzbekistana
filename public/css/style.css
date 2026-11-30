@@ -818,3 +818,4 @@ form.inline { display: inline; }
 .btn-click { background: #0072ff; border-color: #0072ff; flex: 1; }
 .lic-choice { display: grid; gap: 8px; margin-top: 4px; }
 .lic-choice p { margin: 0; }
+.ai-understood { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .92rem; margin: 6px 0; }

@@ -1101,6 +1101,8 @@ module.exports = {
   "lic.broadcast_short": "TV/radio",
   "lic.exclusive": "Eksklyuziv huquq (ovoz faqat sizning brendingizda) — alohida kelishiladi.",
   "lic.exclusive_link": "Bog'lanish",
+  "search.ai_understood": "Qidiruvingizni shunday tushundim",
+  "search.ai_ph": "Masalan: 30–40 yoshli jiddiy erkak ovoz, bank reklamasi uchun",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

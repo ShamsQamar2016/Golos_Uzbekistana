@@ -3,7 +3,7 @@
   <h1><%= famous ? '★ ' : '' %><%= title %></h1>
   <% if (famous) { %><p class="lead"><%= t('voices.famous_intro') %></p><% } %>
   <form class="filters" method="get" action="<%= action %>">
-    <input type="search" name="q" value="<%= filters.q %>" placeholder="<%= t('filter.search') %>" aria-label="<%= t('filter.search') %>">
+    <input type="search" name="q" value="<%= filters.q %>" placeholder="<%= t('search.ai_ph') %>" aria-label="<%= t('filter.search') %>">
     <select name="gender" aria-label="<%= t('filter.gender') %>">
       <option value=""><%= t('filter.gender') %>: <%= t('filter.all') %></option>
       <% ['male','female'].forEach(function (g) { %><option value="<%= g %>" <%= filters.gender === g ? 'selected' : '' %>><%= t('gender.' + g) %></option><% }) %>
@@ -22,6 +22,15 @@
     <label class="check filter-ai"><input type="checkbox" name="ai" value="1" <%= filters.ai ? 'checked' : '' %>> <span>✨ <%= t('filter.ai_only') %></span></label>
     <button class="btn"><%= t('filter.apply') %></button>
   </form>
+  <% if (aiSearch) { %>
+  <p class="ai-understood">🤖 <%= t('search.ai_understood') %>:
+    <% if (aiSearch.gender) { %><span class="tag"><%= t('gender.' + aiSearch.gender) %></span><% } %>
+    <% if (aiSearch.age) { %><span class="tag"><%= t('age.' + aiSearch.age) %></span><% } %>
+    <% if (aiSearch.language) { %><span class="tag"><%= t('lang.' + aiSearch.language) %></span><% } %>
+    <% if (aiSearch.ai) { %><span class="tag tag-ai">✨ AI</span><% } %>
+    <% aiSearch.keywords.forEach(function (k) { %><span class="tag">#<%= k %></span><% }) %>
+  </p>
+  <% } %>
   <div class="view-bar">
     <span class="muted small"><%= t('voices.found', { n: voices.length }) %></span>
     <span class="view-toggle" role="group" aria-label="<%= t('view.label') %>">
