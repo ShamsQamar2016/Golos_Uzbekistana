@@ -14,7 +14,7 @@ const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.langu
   v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name,
   (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
   v.legend_name, v.legend_years, v.rating_sum, v.rating_count,
-  (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count`;
+  (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count, v.photo_path`;
 
 const SORTS = {
   // Standart: taniqlilar, keyin baholanganlar va ko'p tinglanganlar

@@ -1,6 +1,6 @@
 <article class="vm">
   <div class="vm-head">
-    <span class="vm-av <%= v.gender %>"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (v.title || '?').trim().charAt(0).toUpperCase() %></span>
+    <% if (voicePhoto(v)) { %><img class="vm-av vm-photo" src="<%= voicePhoto(v) %>" alt="" loading="lazy"><% } else { %><span class="vm-av <%= v.gender %>"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (v.title || '?').trim().charAt(0).toUpperCase() %></span><% } %>
     <a href="/voices/<%= v.id %>" class="vm-name"><%= v.title %></a>
     <span class="vm-tag"><%= v.category === 'famous' ? '★' : t('gender.' + v.gender) %></span>
   </div>

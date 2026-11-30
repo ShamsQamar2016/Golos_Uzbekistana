@@ -4,24 +4,32 @@
     <div class="ph-text"><h1><%= famous ? '★ ' : '🎙 ' %><%= title %></h1>
     <p class="lead"><%= famous ? t('voices.famous_intro') : t('voices.hero_sub') %></p></div>
   </div>
-  <form class="filters" method="get" action="<%= action %>">
-    <input type="search" name="q" value="<%= filters.q %>" placeholder="<%= t('search.ai_ph') %>" aria-label="<%= t('filter.search') %>">
-    <select name="gender" aria-label="<%= t('filter.gender') %>">
-      <option value=""><%= t('filter.gender') %>: <%= t('filter.all') %></option>
-      <% ['male','female'].forEach(function (g) { %><option value="<%= g %>" <%= filters.gender === g ? 'selected' : '' %>><%= t('gender.' + g) %></option><% }) %>
-    </select>
+  <% var qs = function (key, val) {
+       var p = { q: filters.q, gender: filters.gender, age: filters.age, language: filters.language, sort: filters.sort === 'popular' ? '' : filters.sort, ai: filters.ai ? '1' : '' };
+       p[key] = p[key] === val ? '' : val;
+       var out = Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&');
+       return action + (out ? '?' + out : '');
+     }; %>
+  <div class="cat-chips">
+    <a href="<%= qs('language', 'uz') %>" class="cchip <%= filters.language === 'uz' ? 'on' : '' %>"><%= t('lang.uz') %><%= filters.language === 'uz' ? ' ✓' : '' %></a>
+    <a href="<%= qs('language', 'ru') %>" class="cchip <%= filters.language === 'ru' ? 'on' : '' %>"><%= t('lang.ru') %><%= filters.language === 'ru' ? ' ✓' : '' %></a>
+    <a href="<%= qs('gender', 'male') %>" class="cchip o <%= filters.gender === 'male' ? 'on' : '' %>">♂ <%= t('gender.male') %></a>
+    <a href="<%= qs('gender', 'female') %>" class="cchip o <%= filters.gender === 'female' ? 'on' : '' %>">♀ <%= t('gender.female') %></a>
+    <a href="<%= qs('ai', '1') %>" class="cchip o <%= filters.ai ? 'on' : '' %>">✨ AI</a>
+    <% if (!famous) { %><a href="/famous" class="cchip o">★ <%= t('nav.famous') %></a><% } %>
+  </div>
+  <form class="filters cat-filters" method="get" action="<%= action %>">
+    <input type="hidden" name="gender" value="<%= filters.gender %>">
+    <input type="hidden" name="language" value="<%= filters.language %>">
+    <% if (filters.ai) { %><input type="hidden" name="ai" value="1"><% } %>
+    <input type="search" name="q" value="<%= filters.q %>" placeholder="🔍 <%= t('search.ai_ph') %>" aria-label="<%= t('filter.search') %>" class="cat-search">
     <select name="age" aria-label="<%= t('filter.age') %>">
       <option value=""><%= t('filter.age') %>: <%= t('filter.all') %></option>
       <% ['child','teen','young','adult','senior'].forEach(function (a) { %><option value="<%= a %>" <%= filters.age === a ? 'selected' : '' %>><%= t('age.' + a) %></option><% }) %>
     </select>
-    <select name="language" aria-label="<%= t('filter.language') %>">
-      <option value=""><%= t('filter.language') %>: <%= t('filter.all') %></option>
-      <% ['uz','ru'].forEach(function (l) { %><option value="<%= l %>" <%= filters.language === l ? 'selected' : '' %>><%= t('lang.' + l) %></option><% }) %>
-    </select>
     <select name="sort" aria-label="<%= t('filter.sort') %>">
       <% ['popular','rating','new','price'].forEach(function (s) { %><option value="<%= s %>" <%= filters.sort === s ? 'selected' : '' %>><%= t('filter.sort') %>: <%= t('sort.' + s) %></option><% }) %>
     </select>
-    <label class="check filter-ai"><input type="checkbox" name="ai" value="1" <%= filters.ai ? 'checked' : '' %>> <span>✨ <%= t('filter.ai_only') %></span></label>
     <button class="btn"><%= t('filter.apply') %></button>
   </form>
   <% if (aiSearch) { %>
@@ -41,7 +49,7 @@
     </span>
   </div>
   <% if (voices.length) { %>
-    <div class="grid-cards catalog-cards"><% voices.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
+    <div class="vm-grid catalog-cards"><% voices.forEach(function (v) { %><%- include('partials/voice-mini', { v: v }) %><% }) %></div>
   <% } else { %><p class="empty"><%= t('voices.empty') %></p><% } %>
 </section>
 <%- include('partials/footer') %>

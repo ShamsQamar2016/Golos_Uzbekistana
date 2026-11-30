@@ -1,6 +1,6 @@
 /** Baho/sharhlar va qo'shimcha demolar */
 const express = require('express');
-const { get, all } = require('../db');
+const { get, all, run } = require('../db');
 const { requireUser, requireAdmin, verifyCsrf } = require('../auth');
 const up = require('../uploads');
 const reviews = require('../reviews');
@@ -80,6 +80,53 @@ router.post('/voices/:id/demos', requireUser, up.handle([{ name: 'demo', maxCoun
 router.post('/demos/:id/delete', requireUser, verifyCsrf, (req, res) => {
   const voiceId = demos.remove(req.params.id, req.user.id, req.user.role === 'admin');
   res.redirect(voiceId ? '/voices/' + voiceId + '#demos' : '/dashboard');
+});
+
+// Ovoz egasining surati: kvadrat qilib qirqiladi, WebP 480x480
+const path = require('node:path');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const PHOTO_DIR = path.join(require('../config').UPLOAD_DIR, 'photos');
+fs.mkdirSync(PHOTO_DIR, { recursive: true });
+const photoUpload = require('multer')({
+  storage: require('multer').memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
+router.post('/voices/:id/photo', requireUser, (req, res, next) => {
+  photoUpload.single('photo')(req, res, (err) => {
+    req.body = req.body || {};
+    verifyCsrf(req, res, async () => {
+      const v = ownVoice(req);
+      if (!v) return next();
+      const back = '/voices/' + v.id;
+      if (req.body.remove === '1') {
+        if (v.photo_path) fs.rm(path.join(PHOTO_DIR, v.photo_path), { force: true }, () => {});
+        run('UPDATE voices SET photo_path = NULL WHERE id = ?', v.id);
+        return res.redirect(back);
+      }
+      if (err || !req.file) { res.flash('photo.err', 'err'); return res.redirect(back); }
+      const name = `${v.id}_${crypto.randomBytes(5).toString('hex')}.webp`;
+      const tmp = path.join(PHOTO_DIR, name + '.src');
+      fs.writeFileSync(tmp, req.file.buffer);
+      try {
+        const ff = require('../video/ffmpeg');
+        await ff.heavy(() => ff.run(['-i', tmp, '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=480:480", '-c:v', 'libwebp', '-quality', '82', path.join(PHOTO_DIR, name)]));
+        if (v.photo_path) fs.rm(path.join(PHOTO_DIR, v.photo_path), { force: true }, () => {});
+        run('UPDATE voices SET photo_path = ? WHERE id = ?', name, v.id);
+        res.flash('photo.ok');
+      } catch (e) {
+        console.error('Surat:', e.message);
+        res.flash('photo.err', 'err');
+      } finally { fs.rm(tmp, { force: true }, () => {}); }
+      res.redirect(back);
+    });
+  });
+});
+router.get('/voice-photo/:name', (req, res, next) => {
+  const name = path.basename(req.params.name);
+  if (!/^\d+_[0-9a-f]{10}\.webp$/.test(name)) return next();
+  res.set('Cache-Control', 'public, max-age=2592000, immutable');
+  res.sendFile(path.join(PHOTO_DIR, name), (e) => { if (e) next(); });
 });
 
 // Demo audiosi: ovoz ko'rinadigan bo'lsa hamma eshita oladi

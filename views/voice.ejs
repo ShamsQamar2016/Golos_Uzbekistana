@@ -3,27 +3,42 @@
 <div class="voice-page">
   <div class="voice-col">
   <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %> <%= isLegend ? 'is-legend' : '' %> <%= voice.category === 'retro' ? 'is-retro' : '' %>">
-    <div class="vc-head">
-      <span class="avatar avatar-lg <%= voice.gender %>" aria-hidden="true"><%= isLegend ? '🏛️' : voice.is_minor ? '👶' : voice.owner_name.trim().charAt(0).toUpperCase() %></span>
-      <div>
-        <h1 class="h2"><%= voice.title %></h1>
-        <div class="muted"><% if (isLegend) { %><b><%= voice.legend_name %></b><%= voice.legend_years ? ' (' + voice.legend_years + ')' : '' %>
+    <div class="vp-head">
+      <div class="vp-photo-col">
+        <% if (voicePhoto(voice)) { %><img class="vp-photo" src="<%= voicePhoto(voice) %>" alt="<%= voice.title %>">
+        <% } else { %><div class="vp-photo vp-initial <%= voice.gender %>" aria-hidden="true"><%= isLegend ? '🏛️' : voice.is_minor ? '👶' : voice.owner_name.trim().charAt(0).toUpperCase() %></div><% } %>
+        <% if (isOwner && !voice.is_minor && !isLegend) { %>
+          <form method="post" action="/voices/<%= voice.id %>/photo" enctype="multipart/form-data" class="vp-photo-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="link-btn small">📷 <%= voicePhoto(voice) ? t('photo.change') : t('photo.add') %><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden onchange="this.form.submit()"></label>
+            <% if (voicePhoto(voice)) { %><button class="link-btn small" name="remove" value="1">✕</button><% } %>
+          </form>
+        <% } %>
+      </div>
+      <div class="vp-info">
+        <h1><%= voice.title %></h1>
+        <div class="vp-tags">
+          <span class="vp-chip">👤 <%= t('gender.' + voice.gender) %></span>
+          <span class="vp-chip o">🌐 <%= t('lang.' + voice.language) %></span>
+          <span class="vp-chip"><%= t('age.' + voice.age_group) %></span>
+          <% if (voice.category === 'famous') { %><span class="vp-chip">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></span><% } %>
+          <% if (aiOn) { %><span class="vp-chip o">✨ AI</span><% } %>
+        </div>
+        <div class="muted small"><% if (isLegend) { %><b><%= voice.legend_name %></b><%= voice.legend_years ? ' (' + voice.legend_years + ')' : '' %>
           <% if (voice.profession) { %> · <%= t('profession.' + voice.profession) %><% } %>
           <div class="badge-legend big">🏛️ <%= t('legend.badge') %> · <%= t('legend.heirs_ok') %></div>
-        <% } else if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <b><%= voice.owner_name %></b><% } %></div>
+        <% } else if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <b><%= voice.owner_name %></b><% } %> · ▶ <%= voice.plays %> <%= t('voices.plays') %></div>
         <% if (voice.rating_count) { %><a href="#reviews" class="rating-line"><%- include('partials/stars', { avg: voice.rating_sum / voice.rating_count }) %> <b><%= (voice.rating_sum / voice.rating_count).toFixed(1) %></b> <span class="muted small">(<%= t('review.count', { n: voice.rating_count }) %>)</span></a><% } %>
         <% if (voice.category === 'retro') { %><div class="badge-retro big">📻 <%= t('retro.badge') %></div><% } %>
-        <% if (voice.category === 'famous') { %>
-          <div class="badge-famous big">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></div>
-        <% } %>
+        <div class="player player-lg vp-player" data-src="/audio/<%= voice.id %>" data-id="<%= voice.id %>">
+          <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
+          <div class="wave" aria-hidden="true"><% for (var i = 0; i < 48; i++) { %><i style="height:<%= 20 + ((voice.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
+        </div>
       </div>
     </div>
     <% if (voice.status !== 'approved') { %><p class="status status-<%= voice.status %>"><%= t('voice.status.' + voice.status) %></p><% } %>
-    <div class="player player-lg" data-src="/audio/<%= voice.id %>" data-id="<%= voice.id %>">
-      <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
-      <div class="wave" aria-hidden="true"><% for (var i = 0; i < 48; i++) { %><i style="height:<%= 20 + ((voice.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
-    </div>
     <% if (demos.length || isOwner) { %>
+    <h2 class="vp-sec">🎧 <%= t('vp.samples') %></h2>
     <div class="demos" id="demos">
       <% demos.forEach(function (d) { %>
         <div class="demo-row">
@@ -53,16 +68,10 @@
       <% } %>
     </div>
     <% } %>
-    <div class="tags">
-      <span class="tag"><%= t('gender.' + voice.gender) %></span>
-      <span class="tag"><%= t('age.' + voice.age_group) %></span>
-      <span class="tag"><%= t('lang.' + voice.language) %></span>
-      <span class="tag">▶ <%= voice.plays %> <%= t('voices.plays') %></span>
-    </div>
     <% if (voice.is_minor) { %><div class="note note-child">👶 <%= t('voice.minor_note') %></div><% } %>
     <% if (isLegend) { %><div class="note note-legend">🏛️ <%= t('legend.page_note') %></div><% } %>
     <% if (voice.category === 'retro') { %><div class="note note-retro">📻 <%= t('retro.style_note') %></div><% } %>
-    <% if (voice.description) { %><p class="desc"><%= voice.description %></p><% } %>
+    <% if (voice.description) { %><h2 class="vp-sec">📄 <%= t('vp.desc') %></h2><p class="desc"><%= voice.description %></p><% } %>
     <% if (voice.portfolio_url && voice.category === 'famous') { %>
       <p><a href="<%= voice.portfolio_url %>" rel="nofollow noopener" target="_blank"><%= t('voice.portfolio') %> ↗</a></p>
     <% } %>
@@ -145,8 +154,23 @@
     <% if (aiOn) { %><a class="btn btn-block" href="#ai">✨ <%= t('tts.box_title') %></a><% } %>
   </aside>
   <% } else { %>
-  <aside class="card order-box">
-    <div class="price-big"><span class="muted small"><%= t('pkg.from') %></span> <b><%= money(pkgPrice(voice.price_cents, 'spot30')) %></b></div>
+  <div class="vp-side">
+  <div class="card vp-price">
+    <div class="vp-price-row"><b class="vp-big"><%= t('pkg.from_price', { p: money(pkgPrice(voice.price_cents, 'spot30')) }) %></b></div>
+    <div class="vp-dur">⏱ <%= t('vp.dur30') %></div>
+    <a href="#order-form" class="btn btn-block btn-lg">✓ <%= t('vp.choose') %></a>
+    <% if (aiOn) { %><a href="#ai" class="btn btn-block btn-outline-accent">✨ <%= t('vp.via_ai') %></a><% } %>
+  </div>
+  <div class="card vp-rights">
+    <h2 class="h3">🛡 <%= t('lic.title') %></h2>
+    <ul>
+      <li><%= t('vp.r1') %></li>
+      <li><%= t('vp.r2', { p: Math.round((licMult - 1) * 100) }) %></li>
+      <li><%= t('vp.r3') %></li>
+    </ul>
+    <p class="muted small">ⓘ <%= t('vp.r_note') %></p>
+  </div>
+  <aside class="card order-box" id="order">
     <h2 class="h3">🎙️ <%= t('voice.order_title') %></h2>
     <% if (isOwner) { %>
       <p class="muted"><%= t('voice.own_voice') %></p>
@@ -190,6 +214,7 @@
       </form>
     <% } %>
   </aside>
+  </div>
   <% } %>
 </div>
 <%- include('partials/footer') %>

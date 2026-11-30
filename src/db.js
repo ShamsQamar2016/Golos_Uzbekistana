@@ -376,6 +376,7 @@ db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_ref_code ON users(ref_code)
 addColumn('orders', 'reminded_at', 'TEXT');           // muddatdan 24 soat oldin eslatma yuborilgan
 addColumn('orders', 'overdue_notified', 'INTEGER NOT NULL DEFAULT 0'); // muddat o'tgani haqida xabar
 addColumn('orders', 'license', 'TEXT');               // standard | broadcast
+addColumn('voices', 'photo_path', 'TEXT');           // ovoz egasining surati (kvadrat WebP)
 addColumn('tg_accounts', 'lang', 'TEXT');
 addColumn('orders', 'package', 'TEXT');
 addColumn('tts_jobs', 'mix_path', 'TEXT');           // audio reklama: ovoz + fon musiqasi
