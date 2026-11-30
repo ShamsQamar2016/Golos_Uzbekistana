@@ -1,18 +1,21 @@
 <%- include('partials/header') %>
-<section class="card auth-card">
+<section class="card auth-card auth2">
+  <div class="auth-logo" aria-hidden="true"><span class="logo-mark"><i></i><i></i><i></i><i></i><i></i></span></div>
+
   <h1 class="h2"><%= t('auth.register_title') %></h1>
+  <p class="muted center auth-sub"><%= t('auth.register_sub') %></p>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
   <form method="post" action="/register" class="form" data-pw-show="<%= t('auth.show_password') %>" data-pw-hide="<%= t('auth.hide_password') %>"
         data-pw-mismatch="<%= t('auth.err_password_match') %>" data-pw-ok="<%= t('auth.password_ok') %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <label><%= t('auth.name') %><input type="text" name="name" value="<%= form.name || '' %>" required maxlength="100" autocomplete="name"></label>
-    <label><%= t('auth.email') %><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
-    <label><%= t('auth.phone') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="tel" name="phone" value="<%= form.phone || '' %>" placeholder="+998 90 123 45 67" autocomplete="tel"></label>
-    <label><%= t('auth.password') %><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-    <label><%= t('auth.password2') %><input type="password" name="password2" required minlength="8" autocomplete="new-password">
+    <label><%= t('auth.name') %><span class="ifield" data-ic="👤"><input type="text" name="name" value="<%= form.name || '' %>" required maxlength="100" autocomplete="name"></span></label>
+    <label><%= t('auth.email') %><span class="ifield" data-ic="✉️"><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></span></label>
+    <label><%= t('auth.phone') %> <span class="muted">(<%= t('common.optional') %>)</span><span class="ifield" data-ic="📞"><input type="tel" name="phone" value="<%= form.phone || '' %>" placeholder="+998 90 123 45 67" autocomplete="tel"></span></label>
+    <label><%= t('auth.password') %><span class="ifield" data-ic="🔒"><input type="password" name="password" required minlength="8" autocomplete="new-password"></span></label>
+    <label><%= t('auth.password2') %><span class="ifield" data-ic="🔒"><input type="password" name="password2" required minlength="8" autocomplete="new-password"></span>
       <span class="pw-match small" aria-live="polite"></span></label>
     <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('auth.agree') %> — <a href="/rules" target="_blank"><%= t('nav.rules') %></a> · <a href="/oferta" target="_blank"><%= t('nav.oferta') %></a> · <a href="/maxfiylik" target="_blank"><%= t('nav.privacy') %></a></span></label>
-    <button class="btn btn-block"><%= t('auth.register_btn') %></button>
+    <button class="btn btn-accent btn-lg btn-block"><%= t('auth.register_btn') %></button>
   </form>
   <p class="muted center"><%= t('auth.have_account') %> <a href="/login"><%= t('nav.login') %></a></p>
 </section>

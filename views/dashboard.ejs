@@ -1,5 +1,14 @@
 <%- include('partials/header') %>
-<div class="page-hero ph-slim"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>👤 <%= t('dash.title') %></h1><p class="lead"><%= user.name %> · <%= user.email %></p></div></div>
+<div class="dash-head">
+  <span class="dash-av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span>
+  <div class="dash-who"><h1><%= t('dash.hello', { name: user.name }) %></h1><p class="muted"><%= user.email %></p></div>
+  <div class="dash-quick">
+    <a href="/voices" class="dq"><span>🎙</span><%= t('dash.q_voices') %></a>
+    <a href="/reklama" class="dq"><span>📢</span><%= t('dash.q_ad') %></a>
+    <a href="/video" class="dq"><span>🎥</span><%= t('dash.q_video') %></a>
+    <a href="/voices/new" class="dq"><span>➕</span><%= t('dash.q_add') %></a>
+  </div>
+</div>
 <div class="dash-top">
   <div class="card balance-card">
     <div class="muted"><%= t('dash.balance') %></div>

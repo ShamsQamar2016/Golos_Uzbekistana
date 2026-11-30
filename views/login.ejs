@@ -1,13 +1,16 @@
 <%- include('partials/header') %>
-<section class="card auth-card">
+<section class="card auth-card auth2">
+  <div class="auth-logo" aria-hidden="true"><span class="logo-mark"><i></i><i></i><i></i><i></i><i></i></span></div>
+
   <h1 class="h2"><%= t('auth.login_title') %></h1>
+  <p class="muted center auth-sub"><%= t('auth.login_sub') %></p>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
   <form method="post" action="/login" class="form" data-pw-show="<%= t('auth.show_password') %>" data-pw-hide="<%= t('auth.hide_password') %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="next" value="<%= next %>">
-    <label><%= t('auth.email') %><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
-    <label><%= t('auth.password') %><input type="password" name="password" required autocomplete="current-password"></label>
-    <button class="btn btn-block"><%= t('auth.login_btn') %></button>
+    <label><%= t('auth.email') %><span class="ifield" data-ic="✉️"><input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></span></label>
+    <label><%= t('auth.password') %><span class="ifield" data-ic="🔒"><input type="password" name="password" required autocomplete="current-password"></span></label>
+    <button class="btn btn-accent btn-lg btn-block"><%= t('auth.login_btn') %></button>
   </form>
   <p class="center"><a href="/forgot"><%= t('auth.forgot_link') %></a></p>
   <p class="muted center"><%= t('auth.no_account') %> <a href="/register"><%= t('nav.register') %></a></p>

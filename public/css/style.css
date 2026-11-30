@@ -1221,3 +1221,30 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(11,122,143,.
   .stepper li { flex-direction: column; text-align: center; gap: 4px; }
   .stepper li:not(:last-child)::after { display: none; }
 }
+/* ===================== 5-bosqich: kirish / ro'yxatdan o'tish ===================== */
+.auth2 { max-width: 460px; margin: 36px auto; padding: 32px 30px; border-radius: 22px; box-shadow: 0 18px 50px rgba(11,122,143,.10); }
+.auth2 h1 { text-align: center; margin: 6px 0 4px; }
+.auth2 .auth-sub { margin: 0 0 18px; font-size: .92rem; }
+.auth-logo { display: flex; justify-content: center; }
+.auth-logo .logo-mark { width: 56px; height: 56px; border-radius: 16px; justify-content: center; gap: 3px; }
+.auth-logo .logo-mark i { width: 4px; }
+.ifield { position: relative; display: block; margin-top: 6px; }
+.ifield::before { content: attr(data-ic); position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1rem; opacity: .7; pointer-events: none; z-index: 1; }
+.ifield input { padding-left: 42px; width: 100%; }
+.auth2 .btn-accent { margin-top: 6px; }
+@media (max-width: 520px) { .auth2 { margin: 16px auto; padding: 24px 18px; } }
+/* 5-bosqich: kabinet */
+.dash-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 22px 0 18px; padding: 20px 22px; border-radius: 20px; background: linear-gradient(120deg, var(--primary-soft), #fff 70%); border: 1px solid #d5eef2; }
+@media (prefers-color-scheme: dark) { .dash-head { background: var(--surface); border-color: var(--line); } }
+.dash-av { width: 58px; height: 58px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 1.5rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 58px; }
+.dash-who { flex: 1; min-width: 180px; }
+.dash-who h1 { margin: 0; font-size: 1.5rem; }
+.dash-who p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.dash-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dq { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 12px; min-width: 92px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: .82rem; font-weight: 600; text-align: center; }
+.dq span { font-size: 1.3rem; }
+.dq:hover { border-color: var(--accent); color: var(--accent); }
+.balance-card .balance { color: var(--accent); }
+@media (max-width: 700px) { .dash-quick { width: 100%; } .dq { min-width: 0; padding: 8px 4px; font-size: .74rem; } }
+.order audio, .card audio { width: 100%; min-width: 0; }
+.order > audio { width: calc(100% - 36px); }
