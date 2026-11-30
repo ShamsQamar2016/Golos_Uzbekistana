@@ -14,7 +14,7 @@ export default function Voice() {
   const [speed, setSpeed] = useState('normal');
   const [mood, setMood] = useState('normal');
   const [tts, setTts] = useState({ busy: false, error: null, job: null });
-  const [ord, setOrd] = useState({ pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
+  const [ord, setOrd] = useState({ lic: 'standard', pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
 
   if (loading && !data) return <Loading />;
   if (!data) return <Screen><ErrorBox error={error} onRetry={() => reload()} /></Screen>;
@@ -24,7 +24,8 @@ export default function Voice() {
   const pkgs = cfg.packages || [];
   const pkgPrice = (key) => {
     const p = pkgs.find((x) => x.key === key);
-    return p ? Math.round(v.price_per_hour_cents * p.mult) : v.price_per_hour_cents * hours;
+    const base = p ? Math.round(v.price_per_hour_cents * p.mult) : v.price_per_hour_cents * hours;
+    return ord.lic === 'broadcast' ? Math.round(base * (cfg.license_broadcast_mult || 1.5)) : base;
   };
 
   const runTts = async () => {
@@ -34,7 +35,7 @@ export default function Voice() {
   const order = async () => {
     setOrd((o) => ({ ...o, busy: true, error: null }));
     try {
-      await post(`/voices/${v.id}/order`, { package: ord.pkg, hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor });
+      await post(`/voices/${v.id}/order`, { package: ord.pkg, license: ord.lic, hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor });
       setOrd((o) => ({ ...o, busy: false, ok: true }));
       refreshUser();
     } catch (e) { setOrd((o) => ({ ...o, busy: false, error: e })); }
@@ -113,6 +114,11 @@ export default function Voice() {
                 {[...pkgs.map((x) => x.key), 'hourly'].map((k) => (
                   <Chip key={k} title={`${t('pkg.' + k)} · ${money(k === 'hourly' ? v.price_per_hour_cents : pkgPrice(k))}`} active={ord.pkg === k} onPress={() => setOrd((o) => ({ ...o, pkg: k }))} />
                 ))}
+              </View>
+              <T small>{t('lic.title')}</T>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                <Chip title={t('lic.standard')} active={ord.lic === 'standard'} onPress={() => setOrd((o) => ({ ...o, lic: 'standard' }))} />
+                <Chip title={`📺 ${t('lic.broadcast')} +${Math.round(((cfg.license_broadcast_mult || 1.5) - 1) * 100)}%`} active={ord.lic === 'broadcast'} onPress={() => setOrd((o) => ({ ...o, lic: 'broadcast' }))} />
               </View>
               {ord.pkg === 'hourly' ? <Field label={t('voice.hours')} value={ord.hours} onChangeText={(x) => setOrd((o) => ({ ...o, hours: x.replace(/\D/g, '') }))} keyboardType="number-pad" /> : null}
               <Field label={t('voice.purpose')} value={ord.purpose} onChangeText={(x) => setOrd((o) => ({ ...o, purpose: x }))} />

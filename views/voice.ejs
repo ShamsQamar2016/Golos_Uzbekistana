@@ -164,6 +164,14 @@
             <b class="pkg-price"><%= money(k === 'hourly' ? voice.price_cents : pkgPrice(voice.price_cents, k)) %><%= k === 'hourly' ? ' ' + t('voices.per_hour') : '' %></b></label>
           <% }) %>
         </div>
+        <div class="lic-choice" role="radiogroup" aria-label="<%= t('lic.title') %>">
+          <b class="small"><%= t('lic.title') %></b>
+          <label class="pkg"><input type="radio" name="license" value="standard" checked data-mult="1">
+            <span><b><%= t('lic.standard') %></b><span class="muted small"><%= t('lic.standard_hint') %></span></span><b class="pkg-price small"><%= t('lic.included') %></b></label>
+          <label class="pkg"><input type="radio" name="license" value="broadcast" data-mult="<%= licMult %>">
+            <span><b>📺 <%= t('lic.broadcast') %></b><span class="muted small"><%= t('lic.broadcast_hint') %></span></span><b class="pkg-price small">+<%= Math.round((licMult - 1) * 100) %>%</b></label>
+          <p class="muted small">🔒 <%= t('lic.exclusive') %> <a href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener"><%= t('lic.exclusive_link') %> →</a></p>
+        </div>
         <label class="hours-field" hidden><%= t('voice.hours') %>
           <input type="number" name="hours" min="1" max="<%= maxHours %>" value="1">
         </label>

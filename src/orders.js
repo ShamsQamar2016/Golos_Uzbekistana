@@ -28,7 +28,7 @@ function videoHook(order) {
 function notify(userId, key, order, extra = {}) {
   const v = get('SELECT title FROM voices WHERE id = ?', order.voice_id);
   require('./telegram-tts').notifyUser(userId, key, {
-    id: order.id, voice: v ? v.title : '', hours: order.hours, pkg: order.package || 'hourly', purpose: order.purpose || '—',
+    id: order.id, voice: v ? v.title : '', hours: order.hours, pkg: order.package || 'hourly', license: order.license, purpose: order.purpose || '—',
     share_cents: order.owner_share_cents, price_cents: order.price_cents, days: config.REVIEW_DAYS, ...extra,
   });
 }
@@ -118,13 +118,14 @@ function resolveDispute(order, refundPercent, note) {
  * Xatolar: NOT_FOUND, OWN_VOICE, BAD_INPUT, MINOR_CONFIRM, INSUFFICIENT_FUNDS
  */
 /** Paket narxi (sent). hourly — soatlar soni bo'yicha */
-function packagePrice(basePriceCents, pkg, hours) {
+function packagePrice(basePriceCents, pkg, hours, license) {
   const p = config.ORDER_PACKAGES[pkg];
-  if (p) return Math.round(basePriceCents * p.mult);
-  return basePriceCents * hours;
+  const base = p ? Math.round(basePriceCents * p.mult) : basePriceCents * hours;
+  return license === 'broadcast' ? Math.round(base * config.LICENSE_BROADCAST_MULT) : base;
 }
 
-function create({ buyerId, voiceId, hours, purpose, script, minorOk, pkg }) {
+function create({ buyerId, voiceId, hours, purpose, script, minorOk, pkg, license }) {
+  const lic = license === 'broadcast' ? 'broadcast' : 'standard';
   const v = get(
     `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
      WHERE v.id = ? AND v.status = 'approved' AND u.is_blocked = 0`,
@@ -139,14 +140,14 @@ function create({ buyerId, voiceId, hours, purpose, script, minorOk, pkg }) {
   if (!Number.isInteger(h) || h < 1 || h > config.MAX_ORDER_HOURS || !p) throw new OrderError('BAD_INPUT');
   // Bola ovozi: buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi, matn majburiy
   if (v.is_minor && (!minorOk || !sc)) throw new OrderError('MINOR_CONFIRM');
-  const price = packagePrice(v.price_cents, pkg, h);
+  const price = packagePrice(v.price_cents, pkg, h, lic);
   const ownerShare = Math.floor((price * config.OWNER_SHARE_PERCENT) / 100);
   try {
     const id = tx(() => {
       const r = run(
-        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at, package)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?), ?)`,
-        v.id, buyerId, v.owner_id, h, price, ownerShare, price - ownerShare, p, sc, `+${config.DELIVERY_DAYS} days`, packaged ? pkg : 'hourly',
+        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at, package, license)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?), ?, ?)`,
+        v.id, buyerId, v.owner_id, h, price, ownerShare, price - ownerShare, p, sc, `+${config.DELIVERY_DAYS} days`, packaged ? pkg : 'hourly', lic,
       );
       changeBalance(buyerId, -price, 'order', `#${r.lastInsertRowid} — ${v.title}`);
       return Number(r.lastInsertRowid);
@@ -173,8 +174,27 @@ function autoAccept() {
   return due.length;
 }
 
+/** Muddat eslatmalari: 24 soat qolganda ijrochiga; muddat o'tganda ikkala tomonga (bir martadan) */
+function remindDeadlines() {
+  const soon = all(
+    `SELECT * FROM orders WHERE status = 'pending' AND reminded_at IS NULL
+     AND due_at > datetime('now') AND due_at <= datetime('now', '+24 hours')`,
+  );
+  for (const o of soon) {
+    run("UPDATE orders SET reminded_at = datetime('now') WHERE id = ?", o.id);
+    notify(o.owner_id, 'n_order_due_soon', o, { due: o.due_at });
+  }
+  const late = all("SELECT * FROM orders WHERE status = 'pending' AND overdue_notified = 0 AND due_at <= datetime('now')");
+  for (const o of late) {
+    run('UPDATE orders SET overdue_notified = 1 WHERE id = ?', o.id);
+    notify(o.owner_id, 'n_order_overdue_owner', o);
+    notify(o.buyer_id, 'n_order_overdue_buyer', o);
+  }
+  return soon.length + late.length;
+}
+
 function isOverdue(order) {
   return order.status === 'pending' && order.due_at && new Date(order.due_at.replace(' ', 'T') + 'Z') < new Date();
 }
 
-module.exports = { packagePrice, create, load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };
+module.exports = { packagePrice, remindDeadlines, create, load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };

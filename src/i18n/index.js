@@ -60,7 +60,9 @@ function middleware(req, res, next) {
   // Buyurtma paketlari: narx va nomi
   res.locals.pkgPrice = (base, pkg) => require('../orders').packagePrice(base, pkg, 1);
   res.locals.orderWhat = (o) => (config.ORDER_PACKAGES[o.package]
-    ? res.locals.t('pkg.' + o.package) : res.locals.t('pkg.what_hourly', { h: o.hours }));
+    ? res.locals.t('pkg.' + o.package) : res.locals.t('pkg.what_hourly', { h: o.hours }))
+    + (o.license === 'broadcast' ? ' · 📺 ' + res.locals.t('lic.broadcast_short') : '');
+  res.locals.licMult = config.LICENSE_BROADCAST_MULT;
   next();
 }
 

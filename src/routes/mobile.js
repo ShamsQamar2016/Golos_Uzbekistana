@@ -139,6 +139,7 @@ router.get('/config', (req, res) => {
     review_days: config.REVIEW_DAYS,
     max_revisions: config.MAX_REVISIONS,
     max_order_hours: config.MAX_ORDER_HOURS,
+    license_broadcast_mult: config.LICENSE_BROADCAST_MULT,
     packages: Object.entries(config.ORDER_PACKAGES).map(([key, p]) => ({ key, mult: p.mult, max_sec: p.maxSec })),
     ai_max_chars: config.AI_MAX_CHARS,
     ai_min_charge_cents: config.AI_MIN_CHARGE_CENTS,
@@ -297,7 +298,7 @@ function orderJson(o, me) {
     id: o.id, role: isBuyer ? 'buyer' : 'owner', status: o.status,
     voice_id: o.voice_id, voice_title: o.voice_title, is_minor: Boolean(o.is_minor),
     buyer_name: isBuyer ? undefined : o.buyer_name,
-    hours: o.hours, package: o.package || 'hourly', video_id: o.video_id || null,
+    hours: o.hours, package: o.package || 'hourly', license: o.license || 'standard', video_id: o.video_id || null,
     price_cents: o.price_cents, owner_share_cents: isBuyer ? undefined : o.owner_share_cents,
     purpose: o.purpose, script: o.script, owner_note: o.owner_note, revision_note: o.revision_note,
     revisions_used: o.revisions_used, max_revisions: config.MAX_REVISIONS,
@@ -322,7 +323,7 @@ router.post('/voices/:id/order', needUser, (req, res) => {
   const b = req.body || {};
   try {
     const id = orders.create({
-      buyerId: req.user.id, voiceId: req.params.id, hours: b.hours, pkg: b.package, purpose: b.purpose, script: b.script, minorOk: Boolean(b.minor_ok),
+      buyerId: req.user.id, voiceId: req.params.id, hours: b.hours, pkg: b.package, license: b.license, purpose: b.purpose, script: b.script, minorOk: Boolean(b.minor_ok),
     });
     res.status(201).json({ order_id: id });
   } catch (err) {

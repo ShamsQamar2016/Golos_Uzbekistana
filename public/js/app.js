@@ -157,11 +157,12 @@
       var hourly = !pk || pk.value === 'hourly';
       if (hoursField) { hoursField.hidden = !hourly; orderForm.hours.required = hourly; }
       var h = Math.max(1, Math.floor(Number(orderForm.hours.value) || 1));
-      var c = hourly ? price * h : Number(pk.dataset.price);
+      var lic = orderForm.querySelector('input[name=license]:checked');
+      var c = Math.round((hourly ? price * h : Number(pk.dataset.price)) * (lic ? Number(lic.dataset.mult) : 1));
       total.textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
     };
     orderForm.hours.addEventListener('input', recalc);
-    orderForm.querySelectorAll('input[name=package]').forEach(function (r) { r.addEventListener('change', recalc); });
+    orderForm.querySelectorAll('input[name=package], input[name=license]').forEach(function (r) { r.addEventListener('change', recalc); });
     recalc();
   }
 

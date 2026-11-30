@@ -50,6 +50,9 @@ const TXT = {
     n_order_resolved: "⚖️ Buyurtma #{id} bo'yicha nizo hal qilindi.{note}\n{site}/dashboard",
     n_voice_approved: "🎉 «{voice}» ovozingiz tasdiqlandi va katalogga chiqdi!\n{site}/voices/{id}",
     n_voice_rejected: "⚠️ «{voice}» ovozingiz rad etildi.{reason}\nTuzatib, qayta yuborishingiz mumkin: {site}/voices/new",
+    n_order_due_soon: "⏰ Eslatma: buyurtma #{id} («{voice}») topshirish muddati yaqin — {due}.\nOvozni yozib, kabinetdan yuklang: {site}/dashboard",
+    n_order_overdue_owner: "⚠️ Buyurtma #{id} («{voice}») muddati o'tdi. Iloji boricha tezroq topshiring — aks holda mijoz buyurtmani bekor qilib, pulini qaytarib olishi mumkin.\n{site}/dashboard",
+    n_order_overdue_buyer: "⚠️ Buyurtma #{id} («{voice}») muddatida topshirilmadi. Biroz kutishingiz yoki kabinetda bekor qilib, pulni to'liq qaytarib olishingiz mumkin.\n{site}/dashboard",
     n_topup: "💳 To'lov qabul qilindi: {amount} so'm — balansingizga {sum} qo'shildi. Rahmat!",
     n_ref_bonus: "🎁 Taklif bonusi! Siz taklif qilgan {name} birinchi buyurtmasini yakunladi — balansingizga {bonus} qo'shildi. Rahmat!",
     n_review_ask: "⭐ Buyurtma #{id} («{voice}») yakunlandi. Ishni 1–5 yulduz bilan baholang — bu boshqa mijozlarga tanlashda yordam beradi:\n{site}/dashboard#orders",
@@ -89,6 +92,9 @@ const TXT = {
     n_order_resolved: "⚖️ Спор по заказу #{id} решён.{note}\n{site}/dashboard",
     n_voice_approved: "🎉 Ваш голос «{voice}» одобрен и добавлен в каталог!\n{site}/voices/{id}",
     n_voice_rejected: "⚠️ Ваш голос «{voice}» отклонён.{reason}\nМожно исправить и отправить снова: {site}/voices/new",
+    n_order_due_soon: "⏰ Напоминание: срок сдачи заказа #{id} («{voice}») скоро — {due}.\nЗапишите и загрузите в кабинете: {site}/dashboard",
+    n_order_overdue_owner: "⚠️ Срок заказа #{id} («{voice}») истёк. Сдайте как можно скорее — иначе клиент может отменить заказ и вернуть деньги.\n{site}/dashboard",
+    n_order_overdue_buyer: "⚠️ Заказ #{id} («{voice}») не сдан в срок. Можно подождать или отменить его в кабинете и получить деньги назад полностью.\n{site}/dashboard",
     n_topup: "💳 Платёж принят: {amount} сум — на баланс зачислено {sum}. Спасибо!",
     n_ref_bonus: "🎁 Бонус за приглашение! {name}, которого вы пригласили, завершил первый заказ — на баланс зачислено {bonus}. Спасибо!",
     n_review_ask: "⭐ Заказ #{id} («{voice}») завершён. Оцените работу от 1 до 5 звёзд — это поможет другим клиентам:\n{site}/dashboard#orders",
@@ -281,7 +287,8 @@ function fillVars(lang, vars) {
   const v = { ...vars };
   for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0);
   if (v.due) v.due = require('./i18n').dt(v.due);
-  if (v.pkg) v.what = String(TXT[lang].pkg[v.pkg] || TXT[lang].pkg.hourly).replace('{hours}', v.hours);
+  if (v.pkg) v.what = String(TXT[lang].pkg[v.pkg] || TXT[lang].pkg.hourly).replace('{hours}', v.hours)
+    + (v.license === 'broadcast' ? (lang === 'ru' ? ' · 📺 ТВ/радио' : ' · 📺 TV/radio') : '');
   return v;
 }
 

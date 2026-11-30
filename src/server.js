@@ -105,7 +105,8 @@ if (require.main === module) {
   // Mijoz muddatida javob bermagan ishlarni avtomatik qabul qilish (har 10 daqiqada)
   const orders = require('./orders');
   orders.autoAccept();
-  setInterval(() => orders.autoAccept(), 10 * 60 * 1000).unref();
+  orders.remindDeadlines();
+  setInterval(() => { orders.autoAccept(); orders.remindDeadlines(); }, 10 * 60 * 1000).unref();
   // ADMIN_EMAIL: shu email bilan ro'yxatdan o'tgan foydalanuvchi avtomatik admin bo'ladi (serverda buyruq yozmasdan)
   if (process.env.ADMIN_EMAIL) {
     const { run } = require('./db');

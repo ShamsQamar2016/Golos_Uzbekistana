@@ -25,6 +25,8 @@ module.exports = {
   MIN_PAYOUT_CENTS: Number(process.env.MIN_PAYOUT_CENTS) || 1000,
   MAX_ORDER_HOURS: 100,
   // Natija bo'yicha paketlar: narx = ovozning bazaviy narxi (1 soat) × koeffitsient. Uzun ishlar — soatbay
+  // Keng litsenziya (TV, radio, ko'cha reklamasi): narx shu koeffitsientga ko'paytiriladi
+  LICENSE_BROADCAST_MULT: Number(process.env.LICENSE_BROADCAST_MULT) || 1.5,
   ORDER_PACKAGES: {
     spot30: { mult: Number(process.env.PKG_SPOT30_MULT) || 1, maxSec: 30 },
     min1: { mult: Number(process.env.PKG_MIN1_MULT) || 1.5, maxSec: 60 },
