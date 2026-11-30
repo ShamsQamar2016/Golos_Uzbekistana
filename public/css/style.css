@@ -737,3 +737,8 @@ body { display: block; }
 .pkg-price { white-space: nowrap; }
 .form .pkg input[type=radio] { width: auto; margin: 0; }
 .pkg-price { text-align: right; }
+
+.ad-page .card { margin: 14px 0; display: grid; gap: 12px; }
+.ad-page textarea, .ad-page select { width: 100%; }
+.ad-steps { margin: 0 0 6px 18px; }
+.ad-msg.err, .ad-pmsg.err { color: var(--red, #c0392b); }

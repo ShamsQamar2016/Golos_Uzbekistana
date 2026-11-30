@@ -34,6 +34,7 @@
     <%- navItem('/retro', '📻', t('nav.retro'), path === '/retro') %>
     <%- navItem('/namunalar', '🎬', t('nav.showcase'), path === '/namunalar') %>
     <%- navItem('/video', '🎥', t('nav.video'), path.startsWith('/video')) %>
+    <%- navItem('/reklama', '📢', t('nav.ad'), path.startsWith('/reklama')) %>
     <%- navItem('/voices/new', '➕', t('nav.add_voice'), path === '/voices/new') %>
     <%- navItem('/api-docs', '🤖', 'API', path.startsWith('/api-')) %>
     <% if (user) { %>

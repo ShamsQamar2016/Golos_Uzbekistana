@@ -46,6 +46,81 @@
     });
   });
 
+  /* ---------- Audio reklama (/reklama) ---------- */
+  var adBrief = document.getElementById('ad-brief'), adForm = document.getElementById('ad-form');
+  if (adBrief && adForm) {
+    var adText = document.getElementById('ad-text'), adVoice = document.getElementById('ad-voice');
+    var adMsg = adBrief.querySelector('.ad-msg'), adSugg = document.getElementById('ad-suggested');
+    var DRAFT = 'gu_ad_draft';
+    var adSay = function (el, msg, err) { el.hidden = !msg; el.textContent = msg || ''; el.className = el.className.replace(/ (ok|err)$/, '') + (err ? ' err' : ' ok'); };
+    var adPrice = function () {
+      var o = adVoice.options[adVoice.selectedIndex];
+      var per = o ? Number(o.dataset.price) : 0;
+      var n = adText.value.replace(/[ \t]+/g, ' ').trim().length;
+      var c = Math.max(window.AD.min, Math.ceil(n * per / 1000));
+      document.getElementById('ad-count').textContent = n;
+      document.getElementById('ad-total').textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+    };
+    var adSave = function () { try { localStorage.setItem(DRAFT, JSON.stringify({ text: adText.value, voice: adVoice.value })); } catch (e) {} };
+    var showForm = function () { adForm.hidden = false; adPrice(); adForm.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    adText.addEventListener('input', function () { adPrice(); adSave(); });
+    adVoice.addEventListener('change', function () { adPrice(); adSave(); });
+    // Saqlangan qoralama (masalan, balans yetmay qaytganda)
+    try {
+      var adDraft = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+      if (adDraft && adDraft.text) { adText.value = adDraft.text; if (adDraft.voice) adVoice.value = adDraft.voice; adForm.hidden = false; adPrice(); }
+    } catch (e) {}
+    document.getElementById('own-btn').addEventListener('click', function () { showForm(); adText.focus(); });
+    var wb = document.getElementById('write-btn');
+    wb.addEventListener('click', function () {
+      var brief = document.getElementById('brief');
+      if (!brief.value.trim()) { brief.focus(); return; }
+      var label = wb.textContent; wb.disabled = true; wb.textContent = wb.dataset.busy; adSay(adMsg, '');
+      var body = new URLSearchParams({ brief: brief.value, seconds: document.getElementById('seconds').value, language: document.getElementById('language').value });
+      fetch('/reklama/script', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) return adSay(adMsg, res.j.error || 'Error', true);
+          adText.value = res.j.text;
+          // Tavsiya etilgan ovozlar ro'yxat boshiga
+          adSugg.innerHTML = '';
+          (res.j.voices || []).forEach(function (id) {
+            var src = adForm.querySelector('#ad-all option[value="' + id + '"]');
+            if (src) adSugg.appendChild(src.cloneNode(true));
+          });
+          if (adSugg.firstChild) adVoice.value = adSugg.firstChild.value;
+          var mus = document.getElementById('ad-music');
+          if (res.j.mood && mus.querySelector('option[value="' + res.j.mood + '"]')) mus.value = res.j.mood;
+          else if (mus.options.length > 1) mus.selectedIndex = 1;
+          adSave(); showForm();
+        })
+        .catch(function () { adSay(adMsg, 'Error', true); })
+        .then(function () { wb.disabled = false; wb.textContent = label; });
+    });
+    // Tanlangan ovozda matn boshini eshitish
+    var pb = document.getElementById('ad-preview'), pmsg = adForm.querySelector('.ad-pmsg'), pa = null;
+    pb.addEventListener('click', function () {
+      if (!adText.value.trim()) { adText.focus(); return; }
+      var label = pb.textContent; pb.disabled = true; pb.textContent = pb.dataset.busy;
+      var body = new URLSearchParams({ text: adText.value, speed: adForm.speed.value, mood: adForm.mood.value });
+      fetch('/voices/' + adVoice.value + '/preview', { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) return adSay(pmsg, res.j.error || 'Error', true);
+          if (pa) pa.pause();
+          pa = new Audio(res.j.url); pa.play().catch(function () {});
+          adSay(pmsg, '▶ «' + res.j.text + '»', false);
+        })
+        .catch(function () { adSay(pmsg, 'Error', true); })
+        .then(function () { pb.disabled = false; pb.textContent = label; });
+    });
+    adForm.addEventListener('submit', function () {
+      var b = adForm.querySelector('button[data-busy]:not(#ad-preview)');
+      setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0);
+      try { localStorage.removeItem(DRAFT); } catch (e) {}
+    });
+  }
+
   /* ---------- Buyurtma summasini hisoblash ---------- */
   var orderForm = document.getElementById('order-form');
   if (orderForm) {

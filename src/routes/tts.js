@@ -87,10 +87,11 @@ router.get('/tts/:id/audio', requireUser, (req, res, next) => {
   if (!job || !job.result_path) return next();
   // Tekshiruvdagi audio faqat merosxo'r va adminga ochiq
   if (job.status !== 'done' && !(job.status === 'review' && job.canReview)) return next();
+  const file = req.query.mix && job.mix_path ? job.mix_path : job.result_path;
   if (req.query.download) {
-    return res.download(absPath(job.result_path), `golos-ai-${job.id}${require('node:path').extname(job.result_path)}`);
+    return res.download(absPath(file), `golos-${job.mix_path && req.query.mix ? 'reklama' : 'ai'}-${job.id}${require('node:path').extname(file)}`);
   }
-  res.sendFile(absPath(job.result_path));
+  res.sendFile(absPath(file));
 });
 
 // Afsonaviy ovoz natijasini tasdiqlash yoki rad etish (merosxo'r yoki admin)

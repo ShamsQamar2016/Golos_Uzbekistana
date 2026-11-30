@@ -63,6 +63,7 @@ app.use(require('./routes/account'));
 app.use(require('./routes/tts'));
 app.use(require('./routes/showcase'));
 app.use(require('./routes/video'));
+app.use(require('./routes/ad'));
 app.use('/admin', require('./routes/admin-showcase'));
 app.use('/admin', require('./routes/admin'));
 

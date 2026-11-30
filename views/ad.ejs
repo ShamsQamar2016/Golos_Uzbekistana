@@ -1,0 +1,71 @@
+<%- include('partials/header') %>
+<section class="narrow ad-page">
+  <h1>📢 <%= t('ad.title') %></h1>
+  <p class="lead"><%= t('ad.intro') %></p>
+  <ol class="ad-steps muted small"><li><%= t('ad.s1') %></li><li><%= t('ad.s2') %></li><li><%= t('ad.s3') %></li></ol>
+
+  <% if (!voices.length) { %>
+    <p class="empty"><%= t('ad.no_voices') %></p>
+  <% } else { %>
+  <div class="card" id="ad-brief">
+    <h2 class="h3">1. <%= t('ad.step1') %></h2>
+    <textarea id="brief" rows="4" maxlength="2000" placeholder="<%= t('ad.brief_ph') %>"></textarea>
+    <div class="row-2">
+      <label><%= t('ad.duration') %>
+        <select id="seconds"><% durations.forEach(function (d) { %><option value="<%= d %>" <%= d === 30 ? 'selected' : '' %>><%= d %> <%= t('video.sec') %></option><% }) %></select></label>
+      <label><%= t('ad.language') %>
+        <select id="language">
+          <option value="uz" <%= locale === 'uz' ? 'selected' : '' %>>O'zbekcha (lotin)</option>
+          <option value="uz-cyrl" <%= locale === 'uz-cyrl' ? 'selected' : '' %>>Ўзбекча (кирилл)</option>
+          <option value="ru" <%= locale === 'ru' ? 'selected' : '' %>>Русский</option>
+        </select></label>
+    </div>
+    <% if (user) { %>
+      <button type="button" class="btn" id="write-btn" data-busy="⏳ <%= t('ad.writing') %>">✍️ <%= t('ad.write') %></button>
+      <button type="button" class="btn btn-ghost" id="own-btn">📝 <%= t('ad.own_text') %></button>
+      <p class="small ad-msg" hidden></p>
+    <% } else { %>
+      <a class="btn" href="/login?next=/reklama"><%= t('ad.login') %></a>
+    <% } %>
+  </div>
+
+  <% if (user) { %>
+  <form method="post" action="/reklama" class="card form" id="ad-form" hidden>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 class="h3">2. <%= t('ad.step2') %></h2>
+    <label><%= t('ad.text') %>
+      <textarea name="text" id="ad-text" rows="7" maxlength="<%= 3000 %>" required></textarea></label>
+    <p class="muted small"><span id="ad-count">0</span> <%= t('tts.chars') %> · <%= t('ad.edit_hint') %></p>
+
+    <label><%= t('ad.voice') %>
+      <select name="voice_id" id="ad-voice" required>
+        <optgroup label="⭐ <%= t('ad.suggested') %>" id="ad-suggested"></optgroup>
+        <optgroup label="<%= t('ad.all_voices') %>" id="ad-all">
+          <% voices.forEach(function (v) { %><option value="<%= v.id %>" data-price="<%= v.ai_price_cents %>"><%= v.category === 'famous' ? '★ ' : '' %><%= v.title %> · <%= t('gender.' + v.gender) %> · ID <%= v.id %></option><% }) %>
+        </optgroup>
+      </select></label>
+    <button type="button" class="btn btn-ghost btn-sm" id="ad-preview" data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('ad.preview') %></button>
+    <p class="small ad-pmsg" hidden></p>
+
+    <div class="tts-opts">
+      <label><%= t('tts.speed') %>
+        <select name="speed"><% ['slow','normal','fast'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'normal' ? 'selected' : '' %>><%= t('tts.speed_' + o) %></option><% }) %></select></label>
+      <label><%= t('tts.mood') %>
+        <select name="mood"><% ['calm','normal','lively'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'lively' ? 'selected' : '' %>><%= t('tts.mood_' + o) %></option><% }) %></select></label>
+    </div>
+    <label><%= t('ad.music') %>
+      <select name="music" id="ad-music">
+        <option value="none"><%= t('ad.no_music') %></option>
+        <% musicMoods.forEach(function (m) { %><option value="<%= m %>"><%= t('ad.mood_' + m) %></option><% }) %>
+      </select></label>
+    <% if (!musicMoods.length) { %><p class="muted small"><%= t('ad.music_soon') %></p><% } %>
+
+    <div class="total-row"><span><%= t('voice.total') %>:</span> <b id="ad-total"><%= money(aiMinCents) %></b>
+      <span class="muted small">· <%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></span></div>
+    <button class="btn btn-lg btn-block" data-busy="⏳ <%= t('ad.making') %>">🎙 <%= t('ad.make') %></button>
+  </form>
+  <% } %>
+  <% } %>
+</section>
+<script>window.AD = { min: <%= aiMinCents %> };</script>
+<%- include('partials/footer') %>
