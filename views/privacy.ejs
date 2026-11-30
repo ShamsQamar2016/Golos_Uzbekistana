@@ -1,7 +1,6 @@
 <%- include('partials/header') %>
 <section class="narrow contract">
-  <h1>🔒 <%= c.title %></h1>
-  <p class="muted small"><%= c.updated %></p>
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>🔒 <%= c.title %></h1><p class="lead small"><%= c.updated %></p></div></div>
   <p><%= c.intro %></p>
   <% c.sections.forEach(function (s) { %>
     <h3><%= s[0] %></h3>

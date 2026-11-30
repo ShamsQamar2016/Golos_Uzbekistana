@@ -1,7 +1,9 @@
 <%- include('partials/header') %>
 <section>
-  <h1><%= famous ? '★ ' : '' %><%= title %></h1>
-  <% if (famous) { %><p class="lead"><%= t('voices.famous_intro') %></p><% } %>
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
+    <div class="ph-text"><h1><%= famous ? '★ ' : '🎙 ' %><%= title %></h1>
+    <p class="lead"><%= famous ? t('voices.famous_intro') : t('voices.hero_sub') %></p></div>
+  </div>
   <form class="filters" method="get" action="<%= action %>">
     <input type="search" name="q" value="<%= filters.q %>" placeholder="<%= t('search.ai_ph') %>" aria-label="<%= t('filter.search') %>">
     <select name="gender" aria-label="<%= t('filter.gender') %>">

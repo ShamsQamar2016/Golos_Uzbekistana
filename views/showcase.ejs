@@ -1,7 +1,9 @@
 <%- include('partials/header') %>
 <section>
-  <h1>🎬 <%= t('show.title') %></h1>
-  <p class="lead"><%= t('show.intro') %></p>
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
+    <div class="ph-text"><h1>🎬 <%= t('show.title') %></h1>
+    <p class="lead"><%= t('show.intro') %></p></div>
+  </div>
   <nav class="chips">
     <a href="/namunalar" class="chip <%= !kind ? 'on' : '' %>"><%= t('filter.all') %></a>
     <a href="/namunalar?kind=human" class="chip <%= kind === 'human' ? 'on' : '' %>">🎙️ <%= t('show.kind.human') %></a>

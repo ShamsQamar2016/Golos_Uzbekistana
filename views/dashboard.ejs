@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<h1><%= t('dash.title') %></h1>
+<div class="page-hero ph-slim"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>👤 <%= t('dash.title') %></h1><p class="lead"><%= user.name %> · <%= user.email %></p></div></div>
 <div class="dash-top">
   <div class="card balance-card">
     <div class="muted"><%= t('dash.balance') %></div>

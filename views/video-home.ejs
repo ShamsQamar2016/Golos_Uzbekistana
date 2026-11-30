@@ -1,6 +1,6 @@
 <%- include('partials/header') %>
-<% if (siteImg.video) { %><div class="page-banner" style="background-image:url('<%= siteImg.video %>')" aria-hidden="true"></div><% } %>
-<section class="video-hero">
+<section class="video-hero page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
+  <div class="ph-text">
   <h1>🎥 <%= t('video.title') %></h1>
   <p class="lead"><%= t('video.lead2') %></p>
   <ol class="video-steps">
@@ -8,6 +8,8 @@
     <li><b>2</b> <%= t('video.step2') %></li>
     <li><b>3</b> <%= t('video.step3') %></li>
   </ol>
+  </div>
+  <% if (siteImg.video) { %><div class="ph-img" style="background-image:url('<%= siteImg.video %>')" aria-hidden="true"></div><% } %>
 </section>
 
 <form method="post" action="/video/new" class="form video-create" id="video-form" data-prices='<%- JSON.stringify(prices) %>'>

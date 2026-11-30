@@ -1,9 +1,11 @@
 <%- include('partials/header') %>
 <section class="narrow ad-page">
-  <% if (siteImg.ad) { %><div class="page-banner" style="background-image:url('<%= siteImg.ad %>')" aria-hidden="true"></div><% } %>
-  <h1>📢 <%= t('ad.title') %></h1>
-  <p class="lead"><%= t('ad.intro') %></p>
-  <ol class="ad-steps muted small"><li><%= t('ad.s1') %></li><li><%= t('ad.s2') %></li><li><%= t('ad.s3') %></li></ol>
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
+    <div class="ph-text"><h1>📢 <%= t('ad.title') %></h1>
+    <p class="lead"><%= t('ad.intro') %></p>
+    <ol class="ad-steps small"><li><%= t('ad.s1') %></li><li><%= t('ad.s2') %></li><li><%= t('ad.s3') %></li></ol></div>
+    <% if (siteImg.ad) { %><div class="ph-img" style="background-image:url('<%= siteImg.ad %>')" aria-hidden="true"></div><% } %>
+  </div>
 
   <% if (!voices.length) { %>
     <p class="empty"><%= t('ad.no_voices') %></p>

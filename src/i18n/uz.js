@@ -1120,6 +1120,7 @@ module.exports = {
   "home.hb_f4": "Video yaratish",
   "home.hb_f4_t": "G'oyadan tayyor rolik",
   "home.hb_tag": "Ovozingiz — imkoniyatingiz",
+  "voices.hero_sub": "Ovozni tinglang, tanlang va buyurtma bering — jonli diktor yoki AI orqali bir necha soniyada.",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

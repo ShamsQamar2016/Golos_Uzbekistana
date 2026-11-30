@@ -854,3 +854,34 @@ form.inline { display: inline; }
   .hb-tag { text-align: left; }
   .hb-wave { display: none; }
 }
+
+/* Bo'limlar sarlavhasi: bosh sahifa banneri uslubida */
+.page-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center;
+  border-radius: 24px; padding: 30px 34px; margin: 8px 0 22px; color: #fff;
+  background: radial-gradient(800px 400px at 85% 10%, rgba(18,163,127,.35), transparent 60%), linear-gradient(135deg, #062a33, #0b4f5c 45%, #0b7a8f 80%, #12a37f);
+  box-shadow: 0 14px 40px rgba(6,42,51,.28); }
+.page-hero:has(.ph-img) { grid-template-columns: 1.4fr 1fr; }
+.page-hero .ph-text { position: relative; }
+.page-hero h1 { color: #fff; margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.5rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.page-hero .lead, .page-hero p { color: rgba(255,255,255,.86); margin: 12px 0 0; }
+.page-hero a:not(.btn) { color: #9ff3dc; }
+.page-hero .eyebrow { color: #9ff3dc; margin: 0 0 8px; }
+.page-hero .hb-wave { height: 70%; opacity: .12; }
+.page-hero .ph-img { position: relative; aspect-ratio: 16/10; border-radius: 18px; background-size: cover; background-position: center; box-shadow: 0 14px 40px rgba(0,0,0,.4); }
+.page-hero .btn { background: #fff; color: #0b5f6f; border-color: #fff; border-radius: 99px; }
+.page-hero .btn.btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
+.page-hero .video-steps li, .page-hero .uc-points li, .page-hero .ad-steps li { color: rgba(255,255,255,.9); }
+.page-hero .video-steps b { background: rgba(255,255,255,.18); color: #fff; }
+.page-hero .ad-steps { margin: 12px 0 0 18px; }
+.page-hero.ph-slim { padding: 22px 30px; }
+.narrow .page-hero { margin-top: 0; }
+@media (max-width: 760px) {
+  .page-hero, .page-hero:has(.ph-img) { grid-template-columns: 1fr; padding: 22px 20px; border-radius: 20px; }
+  .page-hero .ph-img { order: -1; }
+  .page-hero .hb-wave { display: none; }
+}
+.page-hero.video-hero { text-align: left; padding: 30px 34px; }
+.page-hero.video-hero .lead { margin: 12px 0 16px; max-width: none; }
+.page-hero .video-steps { justify-content: flex-start; margin: 0; }
+.page-hero.uc-hero { max-width: none; }
+audio { max-width: 100%; }

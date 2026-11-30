@@ -1,5 +1,6 @@
 <%- include('partials/header') %>
-<section class="uc-hero">
+<section class="uc-hero page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div>
+  <div class="ph-text">
   <p class="eyebrow"><%= uc.icon %> <%= t('uc.' + uc.slug + '.short') %></p>
   <h1><%= t('uc.' + uc.slug + '.h1') %></h1>
   <p class="lead"><%= t('uc.' + uc.slug + '.intro') %></p>
@@ -7,6 +8,7 @@
   <div class="actions">
     <a class="btn btn-lg" href="#try">🎧 <%= t('try.title') %></a>
     <a class="btn btn-lg btn-ghost" href="/voices"><%= t('home.cta_listen') %></a>
+  </div>
   </div>
 </section>
 
