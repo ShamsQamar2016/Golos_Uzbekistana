@@ -1,0 +1,13 @@
+{
+  "name": "Golos Uzbekistana",
+  "short_name": "Golos UZ",
+  "description": "O'zbekiston ovozlari bozori: jonli diktorlar, AI ovoz, reklama va video",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b7a8f",
+  "icons": [
+    { "src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

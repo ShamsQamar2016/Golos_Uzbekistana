@@ -11,7 +11,7 @@
     <label><%= t('auth.password') %><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
     <label><%= t('auth.password2') %><input type="password" name="password2" required minlength="8" autocomplete="new-password">
       <span class="pw-match small" aria-live="polite"></span></label>
-    <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('auth.agree') %> — <a href="/rules" target="_blank"><%= t('nav.rules') %></a></span></label>
+    <label class="check"><input type="checkbox" name="agree" value="1" required> <span><%= t('auth.agree') %> — <a href="/rules" target="_blank"><%= t('nav.rules') %></a> · <a href="/maxfiylik" target="_blank"><%= t('nav.privacy') %></a></span></label>
     <button class="btn btn-block"><%= t('auth.register_btn') %></button>
   </form>
   <p class="muted center"><%= t('auth.have_account') %> <a href="/login"><%= t('nav.login') %></a></p>

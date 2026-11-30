@@ -264,13 +264,19 @@ router.get('/robots.txt', (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
-  const pages = ['/', '/voices', '/famous', '/retro', '/afsonaviy', '/video', '/namunalar', '/api-docs', '/rules']
+  const pages = ['/', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik']
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
     .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id));
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   res.type('application/xml').send(
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + pages.map((p) => `  <url><loc>${esc(base + p)}</loc></url>`).join('\n')
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+    // Har sahifa uch tilda: ?lang=uz | uz-cyrl | ru (Google har birini alohida ko'radi)
+    + pages.flatMap((p) => {
+      const alt = [['uz', 'uz'], ['uz-Cyrl', 'uz-cyrl'], ['ru', 'ru']]
+        .map(([h, q]) => `<xhtml:link rel="alternate" hreflang="${h}" href="${esc(base + p)}?lang=${q}"/>`).join('')
+        + `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(base + p)}"/>`;
+      return [p, p + '?lang=uz-cyrl', p + '?lang=ru'].map((u) => `  <url><loc>${esc(base + u)}</loc>${alt}</url>`);
+    }).join('\n')
     + '\n</urlset>\n',
   );
 });
@@ -280,6 +286,13 @@ router.get('/afsonaviy/shartnoma', (req, res) => {
   const all = require('../legal/legend-contract');
   const c = all[res.locals.locale] || all.uz;
   res.render('legend-contract', { title: c.title, c, share: config.OWNER_SHARE_PERCENT });
+});
+
+// Maxfiylik siyosati
+router.get('/maxfiylik', (req, res) => {
+  const all = require('../legal/privacy');
+  const c = all[res.locals.locale] || all.uz;
+  res.render('privacy', { title: c.title, description: c.intro, c });
 });
 
 router.get('/rules', (req, res) => {

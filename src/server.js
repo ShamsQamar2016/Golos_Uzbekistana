@@ -24,6 +24,8 @@ app.use((req, res, next) => {
 });
 // Render (va boshqa xostinglar) sayt tirikligini shu manzil orqali tekshiradi
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
+// Matnli javoblarni siqish (HTML, CSS, JS, JSON) — sekin internetda sayt tezroq ochiladi
+app.use(require('compression')());
 app.use('/static', express.static(path.join(config.ROOT, 'public'), { maxAge: '1d' }));
 // Ochiq API (bot va agentlar uchun) — cookie va CSRF ishlatmaydi, API kalit bilan ishlaydi
 app.use('/api/v1', require('./routes/api'));
@@ -49,6 +51,9 @@ app.use((req, res, next) => {
   res.locals.v = ASSET_VERSION;
   res.locals.legendEnabled = config.LEGEND_ENABLED;
   res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
+  res.locals.qLang = ['uz', 'uz-cyrl', 'ru'].includes(req.query.lang) ? req.query.lang : null; // SEO: tilga xos manzil
+  res.locals.metrikaId = config.YANDEX_METRIKA_ID;
+  res.locals.gaId = config.GA_MEASUREMENT_ID;
   res.locals.siteImg = require('./site-images').all(); // admin tanlagan bezak rasmlari
   res.locals.tryChars = config.FREE_TRY_CHARS;
   res.locals.publicUrl = config.PUBLIC_URL;

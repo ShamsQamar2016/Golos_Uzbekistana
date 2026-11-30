@@ -11,7 +11,23 @@
   <meta property="og:title" content="<%= title %> — <%= t('site.name') %>">
   <meta property="og:description" content="<%= metaDesc %>">
   <meta property="og:type" content="website">
-  <% if (publicUrl) { %><link rel="canonical" href="<%= publicUrl + path %>"><meta property="og:url" content="<%= publicUrl + path %>"><% } %>
+  <meta property="og:site_name" content="Golos Uzbekistana">
+  <meta property="og:locale" content="<%= locale === 'ru' ? 'ru_RU' : 'uz_UZ' %>">
+  <% var ogImg = (publicUrl || '') + '/static/img/og.jpg'; %>
+  <meta property="og:image" content="<%= ogImg %>">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="<%= ogImg %>">
+  <% if (publicUrl) { var pageUrl = publicUrl + path; %>
+  <link rel="canonical" href="<%= pageUrl + (qLang ? '?lang=' + qLang : '') %>"><meta property="og:url" content="<%= pageUrl + (qLang ? '?lang=' + qLang : '') %>">
+  <link rel="alternate" hreflang="uz" href="<%= pageUrl %>?lang=uz">
+  <link rel="alternate" hreflang="uz-Cyrl" href="<%= pageUrl %>?lang=uz-cyrl">
+  <link rel="alternate" hreflang="ru" href="<%= pageUrl %>?lang=ru">
+  <link rel="alternate" hreflang="x-default" href="<%= pageUrl %>">
+  <% } %>
+  <link rel="apple-touch-icon" href="/static/img/icon-180.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <meta name="theme-color" content="#0b7a8f">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b7a8f'/><path d='M9 13v6M13 9v14M17 11v10M21 14v4M25 12v8' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

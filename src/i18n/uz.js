@@ -1012,6 +1012,7 @@ module.exports = {
   "home.way_ai_text": "Matn yozing — bir necha soniyada tanlangan ovozda tayyor",
   "home.way_video": "🎥 Video yaratish",
   "home.way_video_text": "G'oyadan tayyor video: ssenariy, rasmlar, ovoz va musiqa",
+  "nav.privacy": "Maxfiylik",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

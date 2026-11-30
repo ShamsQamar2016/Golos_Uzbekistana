@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<section class="narrow contract">
+  <h1>🔒 <%= c.title %></h1>
+  <p class="muted small"><%= c.updated %></p>
+  <p><%= c.intro %></p>
+  <% c.sections.forEach(function (s) { %>
+    <h3><%= s[0] %></h3>
+    <ul><% s[1].forEach(function (item) { %><li><%= item %></li><% }) %></ul>
+  <% }) %>
+  <p><a class="btn btn-tg" href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ Telegram</a></p>
+</section>
+<%- include('partials/footer') %>

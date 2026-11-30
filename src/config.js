@@ -99,6 +99,9 @@ module.exports = {
   API_RATE_PER_MIN: Number(process.env.API_RATE_PER_MIN) || 30,
   // Afsonaviy ovozlar bo'limi: yurist shartnomasi tayyor bo'lmaguncha o'chiq (faqat "bog'lanish" formasi)
   LEGEND_ENABLED: process.env.LEGEND_ENABLED === 'true',
+  // Tashriflar statistikasi (ixtiyoriy): Yandex Metrika hisoblagich raqami va/yoki Google Analytics (G-XXXX)
+  YANDEX_METRIKA_ID: (process.env.YANDEX_METRIKA_ID || '').replace(/\D/g, ''),
+  GA_MEASUREMENT_ID: /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '',
   // Oddiy (kattalar, o'z ovozi) ovozlar moderatorsiz darhol katalogga chiqadi; taniqli, retro, bola va afsonaviy — tekshiruvdan keyin
   AUTO_APPROVE_REGULAR: process.env.AUTO_APPROVE_REGULAR !== 'false',
   // Telegram bot: adminga xabarnomalar va yozishma
