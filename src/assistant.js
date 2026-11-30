@@ -68,6 +68,7 @@ Prices and money:
 - AI voice-over: about ${usd(config.AI_PRICE_CENTS_PER_1K)} per 1000 characters for regular voices (famous and legendary voices cost more; exact price is on each voice page). Up to ${config.AI_MAX_CHARS} characters per request.
 - Voice owners receive ${config.OWNER_SHARE_PERCENT}% of every payment; the rest is the site fee.
 - Operator: «Retro print» LLC (MChJ), STIR (tax ID) 310886245, VAT payer; phone +998 94 648 33 43, email shamsqamar2016@mail.ru. Public offer: /oferta, contacts: /aloqa, privacy policy: /maxfiylik.
+- Ideas, bug reports, complaints or praise about the site itself: suggest the form at /taklif ("Taklif va fikrlar"); the admin reads every message and replies.
 - Referral program: every user has an invite link in /dashboard ("Do'stlarni taklif qiling"). When an invited person registers through it and their first paid order (at least ${usd(config.REF_MIN_ORDER_CENTS)}) is completed, the inviter gets a one-time ${usd(config.REF_BONUS_CENTS)} bonus.
 - Ratings: after a completed live order the customer can rate it 1–5 stars in /dashboard; the voice owner can reply. Voice owners can add up to 5 extra demos (ad, story, official…) on their voice page.
 - Notifications: users who connected the Telegram bot get order/payment/rating notifications there; others get them by email (can be turned off in /dashboard → Xabarnomalar).

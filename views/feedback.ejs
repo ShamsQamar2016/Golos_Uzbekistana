@@ -1,0 +1,27 @@
+<%- include('partials/header') %>
+<section class="narrow">
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>💡 <%= t('fb.title') %></h1><p class="lead"><%= t('fb.sub') %></p></div></div>
+  <form method="post" action="/taklif" enctype="multipart/form-data" class="card form fb-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="from" value="<%= from %>">
+    <div class="fb-kinds" role="radiogroup" aria-label="<%= t('fb.kind') %>">
+      <% kinds.forEach(function (k) { %><label class="chip-radio"><input type="radio" name="kind" value="<%= k %>" <%= k === kind ? 'checked' : '' %>><span><%= t('fb.kind_' + k) %></span></label><% }) %>
+    </div>
+    <label><%= t('fb.text') %><textarea name="text" rows="6" maxlength="3000" required placeholder="<%= t('fb.text_ph') %>"></textarea></label>
+    <label><%= t('fb.image') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+    <label><%= t('fb.contact') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="text" name="contact" maxlength="120" value="<%= user ? user.email : '' %>" placeholder="<%= t('fb.contact_ph') %>"></label>
+    <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+    <button class="btn btn-lg btn-block">📨 <%= t('fb.send') %></button>
+  </form>
+  <% if (mine.length) { %>
+  <h2 class="h3"><%= t('fb.mine') %></h2>
+  <% mine.forEach(function (f) { %>
+    <div class="card fb-item">
+      <div class="small muted"><%= t('fb.kind_' + f.kind) %> · #<%= f.id %> · <%= dt(f.created_at) %> · <span class="status status-<%= f.status === 'done' ? 'completed' : f.status === 'rejected' ? 'cancelled' : 'pending' %>"><%= t('fb.status_' + f.status) %></span></div>
+      <p><%= f.text %></p>
+      <% if (f.admin_reply) { %><div class="review-reply"><b>🛠 <%= t('fb.reply') %>:</b> <%= f.admin_reply %></div><% } %>
+    </div>
+  <% }) %>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

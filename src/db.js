@@ -236,6 +236,22 @@ CREATE TABLE IF NOT EXISTS tg_link_codes (
 
 -- (tg_accounts.lang: bot xabarlari tili — uz | ru)
 
+-- Taklif va fikrlar (g'oya, xato, shikoyat, maqtov)
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id),
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL,
+  contact TEXT,
+  page TEXT,
+  image_path TEXT,
+  status TEXT NOT NULL DEFAULT 'new',
+  admin_reply TEXT,
+  ip_hash TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+
 -- Onlayn to'ldirish (Payme / Click). state: new | pending | paid | cancelled | refunded
 -- pstate — Payme holati (1 yaratilgan, 2 bajarilgan, -1/-2 bekor), vaqtlar — millisekundda (Payme talabi)
 CREATE TABLE IF NOT EXISTS topups (

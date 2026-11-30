@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>💡 <%= t('fb.admin_title') %></h1>
+<form class="filters" method="get">
+  <select name="status"><option value=""><%= t('filter.all') %></option><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= q.status === s ? 'selected' : '' %>><%= t('fb.status_' + s) %></option><% }) %></select>
+  <select name="kind"><option value=""><%= t('filter.all') %></option><% kinds.forEach(function (k) { %><option value="<%= k %>" <%= q.kind === k ? 'selected' : '' %>><%= t('fb.kind_' + k) %></option><% }) %></select>
+  <button class="btn btn-sm"><%= t('filter.apply') %></button>
+</form>
+<% if (!rows.length) { %><p class="empty"><%= t('fb.none') %></p><% } %>
+<% rows.forEach(function (f) { %>
+  <div class="card fb-item <%= f.status === 'new' ? 'attention' : '' %>" id="f<%= f.id %>">
+    <div class="small muted">#<%= f.id %> · <%= t('fb.kind_' + f.kind) %> · <%= dt(f.created_at) %> · <%= f.name || t('fb.guest') %><%= f.contact ? ' · 📇 ' + f.contact : '' %><%= f.page ? ' · 📄 ' + f.page : '' %></div>
+    <p><%= f.text %></p>
+    <% if (f.image_path) { %><a href="/admin/feedback/img/<%= f.image_path %>" target="_blank"><img class="fb-img" src="/admin/feedback/img/<%= f.image_path %>" alt=""></a><% } %>
+    <form method="post" action="/admin/feedback/<%= f.id %>" class="form fb-admin">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="row-2">
+        <select name="status"><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= f.status === s ? 'selected' : '' %>><%= t('fb.status_' + s) %></option><% }) %></select>
+        <button class="btn btn-sm"><%= t('common.save') %></button>
+      </div>
+      <textarea name="reply" rows="2" maxlength="2000" placeholder="<%= t('fb.reply_ph') %>"><%= f.admin_reply || '' %></textarea>
+    </form>
+  </div>
+<% }) %>
+<%- include('../partials/footer') %>

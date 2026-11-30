@@ -10,6 +10,7 @@
   <a class="card stat <%= stats.payouts ? 'attention' : '' %>" href="/admin/payouts"><span><%= t('admin.payouts') %></span><b><%= stats.payouts %></b></a>
   <div class="card stat"><span><%= t('admin.stats_revenue') %></span><b><%= money(stats.revenue) %></b></div>
   <div class="card stat"><span>✨ <%= t('admin.stats_tts') %></span><b><%= stats.ttsJobs %></b></div>
+  <a class="card stat <%= stats.feedback ? 'attention' : '' %>" href="/admin/feedback"><span>💡 <%= t('fb.admin_short') %></span><b><%= stats.feedback %></b></a>
   <a class="card stat <%= stats.support ? 'attention' : '' %>" href="/admin/support"><span>💬 <%= t('chat.admin_short') %></span><b><%= stats.support %></b></a>
   <a class="card stat <%= stats.leads ? 'attention' : '' %>" href="/admin/leads"><span>🤝 <%= t('lead.admin_short') %></span><b><%= stats.leads %></b></a>
   <a class="card stat <%= stats.videosActive ? 'attention' : '' %>" href="/admin/videos"><span>🎥 <%= t('video.admin_short') %></span><b><%= stats.videos %><% if (stats.videosActive) { %> <small>(+<%= stats.videosActive %>)</small><% } %></b></a>

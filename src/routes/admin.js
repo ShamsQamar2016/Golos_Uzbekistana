@@ -29,6 +29,7 @@ router.get('/', (req, res) => {
       legendEnabled: require('../config').LEGEND_ENABLED,
       lastBackup: (require('../backup').list()[0] || null),
       support: get("SELECT COUNT(*) AS n FROM support_requests WHERE status = 'new'").n,
+      feedback: get("SELECT COUNT(*) AS n FROM feedback WHERE status = 'new'").n,
       chat: require('../assistant').todayStats(),
       chatOn: require('../assistant').enabled(),
       chatModel: require('../config').CHAT_MODEL,

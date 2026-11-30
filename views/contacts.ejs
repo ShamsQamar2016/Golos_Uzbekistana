@@ -6,6 +6,7 @@
     <a class="card contact-card" href="mailto:shamsqamar2016@mail.ru"><span class="ic">✉️</span><span><b>shamsqamar2016@mail.ru</b><small class="muted">Email</small></span></a>
     <a class="card contact-card" href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener"><span class="ic">✈️</span><span><b>@<%= tgBot %></b><small class="muted"><%= t('contacts.tg') %></small></span></a>
   </div>
+  <p><a class="btn" href="/taklif">💡 <%= t('fb.title') %></a></p>
   <h3><%= c.req_title %></h3>
   <div class="table-wrap"><table class="req-table"><% c.req.forEach(function (r) { %><tr><td class="muted"><%= r[0] %></td><td><b><%= r[1] %></b></td></tr><% }) %></table></div>
   <p class="small"><a href="/oferta">📄 <%= t('nav.oferta') %></a> · <a href="/maxfiylik">🔒 <%= t('nav.privacy') %></a> · <a href="/rules">📜 <%= t('nav.rules') %></a></p>

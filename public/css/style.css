@@ -892,3 +892,13 @@ audio { max-width: 100%; }
 .contact-card b { display: block; word-break: break-all; }
 .req-table td { padding: 8px 10px; vertical-align: top; }
 @media (max-width: 760px) { .contact-cards { grid-template-columns: 1fr; } }
+
+/* Taklif va fikrlar */
+.fb-form { display: grid; gap: 12px; margin-bottom: 20px; }
+.fb-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.fb-item { display: grid; gap: 8px; margin: 10px 0; }
+.fb-item p { margin: 0; white-space: pre-wrap; }
+.fb-item.attention { border-color: var(--gold, #d9a400); }
+.fb-img { max-width: 260px; border-radius: 10px; }
+.fb-admin textarea { width: 100%; }
