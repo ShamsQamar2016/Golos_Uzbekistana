@@ -31,69 +31,90 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b7a8f'/><path d='M9 13v6M13 9v14M17 11v10M21 14v4M25 12v8' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap">
   <link rel="stylesheet" href="/static/css/style.css?v=<%= v %>">
 </head>
 <body>
 <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu">
-<aside class="sidebar">
-  <a href="/" class="logo">
-    <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-    <span>Golos <b>Uzbekistana</b></span>
-  </a>
-  <% var navItem = function (href, icon, label, on) { return '<a href="' + href + '" class="' + (on ? 'active' : '') + '"><span class="ic">' + icon + '</span>' + label + '</a>'; }; %>
-  <nav class="side-nav">
-    <%- navItem('/', '🏠', t('nav.home'), path === '/') %>
-    <%- navItem('/voices', '🎙', t('nav.voices'), path === '/voices' || /^\/voices\/\d/.test(path)) %>
-    <%- navItem('/famous', '★', t('nav.famous'), path === '/famous') %>
-    <%- navItem('/afsonaviy', '🏛️', t('nav.legends'), path === '/afsonaviy') %>
-    <%- navItem('/retro', '📻', t('nav.retro'), path === '/retro') %>
-    <%- navItem('/namunalar', '🎬', t('nav.showcase'), path === '/namunalar') %>
-    <%- navItem('/video', '🎥', t('nav.video'), path.startsWith('/video')) %>
-    <%- navItem('/reklama', '📢', t('nav.ad'), path.startsWith('/reklama')) %>
-    <%- navItem('/voices/new', '➕', t('nav.add_voice'), path === '/voices/new') %>
-    <%- navItem('/api-docs', '🤖', 'API', path.startsWith('/api-')) %>
-    <% if (user) { %>
-      <div class="side-sep"></div>
-      <%- navItem('/dashboard', '👤', t('nav.dashboard'), path === '/dashboard') %>
-      <% if (user.role === 'admin') { %><%- navItem('/admin', '🛠', t('nav.admin'), path.startsWith('/admin')) %><% } %>
-    <% } %>
-  </nav>
-  <div class="side-bottom">
-    <% if (user) { %>
-      <a href="/dashboard" class="side-user"><span class="muted small"><%= user.name %></span><span class="pill"><%= money(user.balance_cents) %></span></a>
-      <form method="post" action="/logout">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="link-btn">↩ <%= t('nav.logout') %></button>
-      </form>
-    <% } else { %>
-      <a href="/register" class="btn btn-block"><%= t('nav.register') %></a>
-      <a href="/login" class="btn btn-ghost btn-block side-login"><%= t('nav.login') %></a>
-    <% } %>
-  </div>
-</aside>
-<label for="nav-toggle" class="side-backdrop" aria-hidden="true"></label>
 <div class="shell">
-<header class="topbar">
-  <div class="topbar-inner">
-    <label for="nav-toggle" class="nav-burger" aria-label="Menu"><span></span></label>
-    <a href="/" class="logo logo-mobile">
+<header class="tnav">
+  <div class="tnav-in">
+    <a href="/" class="logo tnav-logo" aria-label="Golos Uzbekistana">
       <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <span>Golos <b>Uzbekistana</b></span>
+      <span class="logo-text"><span>Golos <b>Uzbekistana</b></span><small>sonomedia.uz</small></span>
     </a>
-    <div class="top-right">
-    <% if (!user) { %><a href="/login" class="btn btn-ghost btn-sm top-login"><%= t('nav.login') %></a><% } %>
-    <details class="dd dd-lang">
-      <% var curL = locales.filter(function (l) { return l.code === locale; })[0]; %>
-      <summary title="Til / Язык">🌐 <span class="l-long"><%= curL.label %></span><span class="l-short"><%= curL.short %></span></summary>
-      <div class="dd-menu dd-right">
-        <% locales.forEach(function (l) { %>
-          <a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>"><%= l.label %></a>
-        <% }) %>
-      </div>
-    </details>
+    <% var isVoices = path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
+       var isServices = path.startsWith('/video') || path.startsWith('/reklama') || path.startsWith('/api-'); %>
+    <nav class="tnav-links">
+      <details class="dd tnav-dd <%= isVoices ? 'active' : '' %>">
+        <summary><%= t('nav.voices') %></summary>
+        <div class="dd-menu">
+          <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
+          <a href="/famous">★ <%= t('nav.famous') %></a>
+          <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
+          <a href="/retro">📻 <%= t('nav.retro') %></a>
+          <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
+        </div>
+      </details>
+      <details class="dd tnav-dd <%= isServices ? 'active' : '' %>">
+        <summary><%= t('nav.services') %></summary>
+        <div class="dd-menu">
+          <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
+          <a href="/reklama">📢 <%= t('nav.ad') %></a>
+          <a href="/video">🎥 <%= t('nav.video') %></a>
+          <a href="/api-docs">🤖 API</a>
+        </div>
+      </details>
+      <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
+      <a href="/aloqa" class="<%= path === '/aloqa' ? 'active' : '' %>"><%= t('contacts.title') %></a>
+    </nav>
+    <div class="tnav-right">
+      <details class="dd dd-lang">
+        <% var curL = locales.filter(function (l) { return l.code === locale; })[0]; %>
+        <summary title="Til / Язык">🌐 <span><%= curL.short %></span></summary>
+        <div class="dd-menu dd-right">
+          <% locales.forEach(function (l) { %><a href="?lang=<%= l.code %>" class="<%= l.code === locale ? 'on' : '' %>" hreflang="<%= l.code %>"><%= l.label %></a><% }) %>
+        </div>
+      </details>
+      <% if (user) { %>
+        <details class="dd tnav-user">
+          <summary><span class="tnav-avatar"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><span class="pill"><%= money(user.balance_cents) %></span></summary>
+          <div class="dd-menu dd-right">
+            <span class="dd-head"><b><%= user.name %></b><small class="muted"><%= user.email %></small></span>
+            <a href="/dashboard">👤 <%= t('nav.dashboard') %></a>
+            <% if (user.role === 'admin') { %><a href="/admin">🛠 <%= t('nav.admin') %></a><% } %>
+            <a href="/taklif">💡 <%= t('fb.short') %></a>
+            <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn">↩ <%= t('nav.logout') %></button></form>
+          </div>
+        </details>
+      <% } else { %>
+        <a href="/login" class="btn btn-ghost btn-sm tnav-auth"><%= t('nav.login') %></a>
+        <a href="/register" class="btn btn-sm tnav-auth"><%= t('nav.register') %></a>
+      <% } %>
+      <label for="nav-toggle" class="tnav-burger" aria-label="Menu"><span></span></label>
     </div>
   </div>
+  <nav class="tnav-mobile">
+    <a href="/"<%= path === '/' ? ' class="active"' : '' %>>🏠 <%= t('nav.home') %></a>
+    <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
+    <a href="/famous">★ <%= t('nav.famous') %></a>
+    <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
+    <a href="/retro">📻 <%= t('nav.retro') %></a>
+    <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
+    <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
+    <a href="/reklama">📢 <%= t('nav.ad') %></a>
+    <a href="/video">🎥 <%= t('nav.video') %></a>
+    <a href="/voices/new">➕ <%= t('nav.add_voice') %></a>
+    <a href="/api-docs">🤖 API</a>
+    <a href="/aloqa">📞 <%= t('contacts.title') %></a>
+    <% if (user) { %>
+      <a href="/dashboard">👤 <%= t('nav.dashboard') %></a>
+      <% if (user.role === 'admin') { %><a href="/admin">🛠 <%= t('nav.admin') %></a><% } %>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn">↩ <%= t('nav.logout') %></button></form>
+    <% } else { %>
+      <div class="tnav-mobile-auth"><a href="/login" class="btn btn-ghost"><%= t('nav.login') %></a><a href="/register" class="btn"><%= t('nav.register') %></a></div>
+    <% } %>
+  </nav>
 </header>
 <main class="wrap main">
 <% if (flash) { %><div class="flash flash-<%= flash.type %>" role="status"><%= flash.text %></div><% } %>
