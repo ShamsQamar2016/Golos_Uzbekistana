@@ -201,12 +201,22 @@ router.get('/voices/:id', (req, res) => {
   const v = { ...r.v, ai_on: r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor };
   res.json({
     voice: voiceJson(req, v),
-    demos: require('../demos').list(v.id).map((d) => ({ id: d.id, kind: d.kind, title: d.title, seconds: d.seconds, url: '/demo/' + d.id })),
+    demos: require('../demos').list(v.id).map((d) => ({ id: d.id, kind: d.kind, title: d.title, seconds: d.seconds, url: `/api/m/v1/demos/${d.id}` })),
     reviews: require('../reviews').forVoice(v.id, 10).map((x) => ({ rating: x.rating, text: x.text, reply: x.reply, buyer_name: x.buyer_name, created_at: x.created_at })),
     is_owner: r.isOwner,
     can_order: r.isPublic && !r.isOwner && r.v.category !== 'legend',
     ai_available: r.isPublic && v.ai_on && r.v.category !== 'legend',
   });
+});
+
+// Qo'shimcha demo audiosi (ovoz ko'rinadigan bo'lsa)
+router.get('/demos/:id', (req, res) => {
+  const d = get('SELECT * FROM voice_demos WHERE id = ?', Number(req.params.id));
+  if (!d) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  req.params.id = d.voice_id;
+  if (!loadVisibleVoice(req)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.sendFile(up.absPath(d.path));
 });
 
 router.get('/voices/:id/sample', (req, res) => {
