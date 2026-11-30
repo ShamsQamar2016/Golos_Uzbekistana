@@ -61,6 +61,7 @@ router.get('/dashboard', requireUser, (req, res) => {
     refLink: (config.PUBLIC_URL || '') + '/?ref=' + require('../referral').codeOf(uid),
     refStats: require('../referral').stats(uid),
     refBonus: config.REF_BONUS_CENTS,
+    pay: { on: require('../payments').anyEnabled(), payme: require('../payments').payme.enabled(), click: require('../payments').click.enabled(), rate: require('../payments').rate(), min: require('../payments').MIN_UZS },
     refMin: config.REF_MIN_ORDER_CENTS,
   });
 });

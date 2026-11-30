@@ -4,7 +4,23 @@
   <div class="card balance-card">
     <div class="muted"><%= t('dash.balance') %></div>
     <div class="balance"><%= money(user.balance_cents) %></div>
+    <% if (pay.on && pay.rate) { %>
+    <form method="post" action="/topup" class="form topup-form" id="topup">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <b><%= t('topup.title') %></b>
+      <div class="topup-presets"><% [50000, 100000, 200000, 500000].forEach(function (a, i) { %>
+        <label class="chip-radio"><input type="radio" name="preset" value="<%= a %>" <%= i === 1 ? 'checked' : '' %>><span><%= a.toLocaleString('ru-RU') %></span></label><% }) %></div>
+      <label class="small"><%= t('topup.amount') %>
+        <input type="number" name="amount" min="<%= pay.min %>" step="1000" value="100000" required data-rate="<%= pay.rate %>"></label>
+      <p class="muted small topup-usd">≈ <b>$<%= (Math.floor(100000 / pay.rate * 100) / 100).toFixed(2) %></b> · <%= t('topup.rate', { rate: Math.round(pay.rate).toLocaleString('ru-RU') }) %></p>
+      <div class="topup-btns">
+        <% if (pay.payme) { %><button class="btn btn-payme" name="provider" value="payme">Payme</button><% } %>
+        <% if (pay.click) { %><button class="btn btn-click" name="provider" value="click">Click</button><% } %>
+      </div>
+    </form>
+    <% } else { %>
     <p class="muted small"><%= t('dash.topup_hint') %></p>
+    <% } %>
     <a href="/api-keys" class="btn btn-sm btn-ghost">🔑 <%= t('keys.title') %></a>
     <a href="/video" class="btn btn-sm btn-ghost">🎥 <%= t('video.my_title') %></a>
   </div>

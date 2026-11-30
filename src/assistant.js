@@ -72,7 +72,7 @@ Prices and money:
 - Notifications: users who connected the Telegram bot get order/payment/rating notifications there; others get them by email (can be turned off in /dashboard → Xabarnomalar).
 - Catalog /voices can be shown as cards or a list, sorted by popularity, rating, newest or price, and filtered to AI voices only.
 - /reklama — AI audio ad maker: describe the business, AI writes the ad text, suggests voices, voices it and adds background music (ready MP3).
-- Balance: right now the balance is topped up by the administrator (online payment via Click/Payme is coming soon). Payouts: owners request a payout from /dashboard (minimum ${usd(config.MIN_PAYOUT_CENTS)}) to an Uzcard/Humo card or Click/Payme number; the admin transfers it.
+- Balance: ${require('./payments').anyEnabled() ? 'topped up online in /dashboard ("Balansni to\'ldirish") with Payme or Click in so\'m; it is converted to USD at the Central Bank rate.' : 'right now the balance is topped up by the administrator (online payment via Click/Payme is coming soon).'} Payouts: owners request a payout from /dashboard (minimum ${usd(config.MIN_PAYOUT_CENTS)}) to an Uzcard/Humo card or Click/Payme number; the admin transfers it.
 - Free trial: on the home page anyone can try AI voices without registering: up to ${config.FREE_TRY_CHARS} characters, ${config.FREE_TRY_PER_IP_DAY} times per day.
 
 Adding your voice (/voices/new, login required):

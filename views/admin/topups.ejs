@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>💳 <%= t('topup.admin_title') %></h1>
+<p class="muted small">Payme: <%= payme ? '✅' : '—' %> · Click: <%= click ? '✅' : '—' %> · 1 USD = <%= rate ? Math.round(rate).toLocaleString('ru-RU') + " so'm" : '?' %></p>
+<% if (!rows.length) { %><p class="empty"><%= t('topup.none') %></p><% } %>
+<div class="table-wrap"><table>
+<% rows.forEach(function (r) { %>
+  <tr><td class="small"><%= dt(r.created_at) %></td><td>#<%= r.id %> · <%= r.provider %></td><td><%= r.name %><br><span class="small muted"><%= r.email %></span></td>
+  <td><%= Number(r.amount_uzs).toLocaleString('ru-RU') %> so'm<br><span class="small">$<%= (r.usd_cents / 100).toFixed(2) %></span></td>
+  <td><span class="status status-<%= r.state === 'paid' ? 'completed' : r.state === 'pending' ? 'pending' : 'cancelled' %>"><%= t('topup.state.' + r.state) %></span></td></tr>
+<% }) %>
+</table></div>
+<%- include('../partials/footer') %>

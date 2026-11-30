@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<section class="card narrow topup-result">
+  <h1 class="h2"><%= t('topup.title') %> #<%= tp.id %></h1>
+  <p><%= Number(tp.amount_uzs).toLocaleString('ru-RU') %> so'm → <b>$<%= (tp.usd_cents / 100).toFixed(2) %></b> · <%= tp.provider === 'payme' ? 'Payme' : 'Click' %></p>
+  <% if (tp.state === 'paid') { %>
+    <p class="flash flash-ok">✅ <%= t('topup.paid') %></p>
+  <% } else if (tp.state === 'cancelled' || tp.state === 'refunded') { %>
+    <p class="flash flash-err">⛔ <%= t('topup.cancelled') %></p>
+  <% } else { %>
+    <p class="note">⏳ <%= t('topup.waiting') %></p>
+    <script>setTimeout(function () { location.reload(); }, 5000);</script>
+  <% } %>
+  <a class="btn" href="/dashboard"><%= t('nav.dashboard') %> →</a>
+</section>
+<%- include('partials/footer') %>

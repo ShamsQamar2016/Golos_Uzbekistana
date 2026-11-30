@@ -32,6 +32,9 @@ app.use('/api/v1', require('./routes/api'));
 // Mobil ilova API (token bilan, cookie va CSRF ishlatmaydi)
 app.use('/api/m/v1', require('./routes/mobile'));
 
+// To'lov tizimlari (Payme, Click) chaqiradigan manzillar — o'z formati va imzosi bilan
+app.use('/pay', require('./routes/pay').callbacks);
+
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(cookieParser());
 app.use(i18n.middleware);
@@ -79,6 +82,7 @@ app.use(require('./routes/showcase'));
 app.use(require('./routes/video'));
 app.use(require('./routes/ad'));
 app.use(require('./routes/reviews'));
+app.use(require('./routes/pay').router);
 app.use(require('./routes/admin-images'));
 app.use('/admin', require('./routes/admin-showcase'));
 app.use('/admin', require('./routes/admin'));

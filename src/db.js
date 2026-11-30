@@ -236,6 +236,27 @@ CREATE TABLE IF NOT EXISTS tg_link_codes (
 
 -- (tg_accounts.lang: bot xabarlari tili — uz | ru)
 
+-- Onlayn to'ldirish (Payme / Click). state: new | pending | paid | cancelled | refunded
+-- pstate — Payme holati (1 yaratilgan, 2 bajarilgan, -1/-2 bekor), vaqtlar — millisekundda (Payme talabi)
+CREATE TABLE IF NOT EXISTS topups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  provider TEXT NOT NULL,
+  amount_uzs INTEGER NOT NULL,
+  usd_cents INTEGER NOT NULL,
+  rate REAL NOT NULL,
+  state TEXT NOT NULL DEFAULT 'new',
+  ext_id TEXT,
+  pstate INTEGER,
+  create_time INTEGER,
+  perform_time INTEGER,
+  cancel_time INTEGER,
+  reason INTEGER,
+  paid_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_topups_ext ON topups(provider, ext_id);
+
 -- Baho va sharhlar (yakunlangan jonli buyurtma uchun bittadan)
 CREATE TABLE IF NOT EXISTS reviews (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

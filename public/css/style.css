@@ -806,3 +806,13 @@ form.inline { display: inline; }
 
 .invite-link { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .invite-link code { background: var(--bg); padding: 6px 10px; border-radius: 8px; word-break: break-all; font-size: .9rem; }
+
+/* Balansni to'ldirish */
+.topup-form { margin-top: 10px; gap: 8px; }
+.topup-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-radio input { position: absolute; opacity: 0; }
+.chip-radio span { display: inline-block; border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; cursor: pointer; font-size: .9rem; }
+.chip-radio input:checked + span { border-color: var(--primary); background: var(--primary-soft, #e3f3f6); color: var(--primary); font-weight: 600; }
+.topup-btns { display: flex; gap: 8px; }
+.btn-payme { background: #00baba; border-color: #00baba; flex: 1; }
+.btn-click { background: #0072ff; border-color: #0072ff; flex: 1; }

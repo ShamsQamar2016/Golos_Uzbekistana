@@ -62,6 +62,15 @@
     viewBtns.forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
   }
 
+  /* ---------- Balansni to'ldirish: summa va dollardagi qiymat ---------- */
+  var topupForm = document.querySelector('.topup-form');
+  if (topupForm) {
+    var amt = topupForm.amount, usdEl = topupForm.querySelector('.topup-usd b');
+    var showUsd = function () { usdEl.textContent = '$' + (Math.floor(((Number(amt.value) || 0) / Number(amt.dataset.rate)) * 100) / 100).toFixed(2); };
+    topupForm.querySelectorAll('input[name=preset]').forEach(function (r) { r.addEventListener('change', function () { amt.value = r.value; showUsd(); }); });
+    amt.addEventListener('input', showUsd);
+  }
+
   /* ---------- Audio reklama (/reklama) ---------- */
   var adBrief = document.getElementById('ad-brief'), adForm = document.getElementById('ad-form');
   if (adBrief && adForm) {
