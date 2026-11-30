@@ -1421,3 +1421,10 @@ th { background: var(--surface-2); }
 @media (max-width: 720px) { .bt-hero .nh-text { max-width: none; } }
 input[type=file]::file-selector-button { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; margin-right: 10px; cursor: pointer; }
 input[type=checkbox], input[type=radio] { accent-color: var(--primary); }
+/* AI yordamchi tugmasi — studiya uslubida */
+.chat-panel, .chat-fab { font-family: inherit; }
+.chat-fab { background: linear-gradient(135deg, #0d8ea3, #06343f); color: #fff; border: 1px solid rgba(43,184,204,.5); box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 4px rgba(43,184,204,.10); font-weight: 700; font-size: .95rem; backdrop-filter: blur(8px); transition: transform .15s ease, box-shadow .15s ease; }
+.chat-fab:hover { background: linear-gradient(135deg, #0aa3bb, #074552); transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0,0,0,.5), 0 0 0 5px rgba(43,184,204,.16); }
+.chat-head { background: linear-gradient(120deg, #0d8ea3, #06343f) !important; }
+.chat-panel { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+.chat-title { font-style: normal; font-family: inherit; }
