@@ -56,6 +56,7 @@ router.get('/dashboard', requireUser, (req, res) => {
     history: all('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 30', uid),
     payouts: all('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC LIMIT 20', uid),
     tgAccount: require('../telegram-tts').accountOf(uid),
+    reviewsByOrder: require('../reviews').byOrders(all('SELECT id FROM orders WHERE (buyer_id = ? OR owner_id = ?) AND status = \'completed\' ORDER BY id DESC LIMIT 200', uid, uid).map((o) => o.id)),
     tgOn: require('../telegram').isEnabled(),
   });
 });

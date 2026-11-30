@@ -178,6 +178,8 @@ function voiceJson(req, v) {
     video_rate_per_100_words_cents: video.liveRate(v),
     plays: v.plays,
     sample_url: `/api/m/v1/voices/${v.id}/sample`,
+    rating: v.rating_count ? Math.round((v.rating_sum / v.rating_count) * 10) / 10 : null,
+    rating_count: v.rating_count || 0,
   };
 }
 
@@ -197,6 +199,8 @@ router.get('/voices/:id', (req, res) => {
   const v = { ...r.v, ai_on: r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor };
   res.json({
     voice: voiceJson(req, v),
+    demos: require('../demos').list(v.id).map((d) => ({ id: d.id, kind: d.kind, title: d.title, seconds: d.seconds, url: '/demo/' + d.id })),
+    reviews: require('../reviews').forVoice(v.id, 10).map((x) => ({ rating: x.rating, text: x.text, reply: x.reply, buyer_name: x.buyer_name, created_at: x.created_at })),
     is_owner: r.isOwner,
     can_order: r.isPublic && !r.isOwner && r.v.category !== 'legend',
     ai_available: r.isPublic && v.ai_on && r.v.category !== 'legend',
@@ -308,6 +312,7 @@ function orderJson(o, me) {
       dispute: isBuyer && o.status === 'delivered',
       cancel: o.status === 'pending' && (!isBuyer || orders.isOverdue(o)),
       deliver: !isBuyer && o.status === 'pending',
+      review: isBuyer && require('../reviews').canReview(o, me.id),
     },
   };
 }
@@ -350,6 +355,16 @@ function ownOrder(req, res, role) {
 router.post('/orders/:id/accept', needUser, (req, res) => {
   const o = ownOrder(req, res, 'buyer'); if (!o) return;
   try { orders.complete(o); } catch (err) { return orderFail(res, err); }
+  res.json({ ok: true });
+});
+
+router.post('/orders/:id/review', needUser, (req, res) => {
+  const o = ownOrder(req, res, 'buyer'); if (!o) return;
+  const reviews = require('../reviews');
+  try { reviews.add({ order: o, userId: req.user.id, rating: (req.body || {}).rating, text: (req.body || {}).text }); } catch (err) {
+    if (!(err instanceof reviews.ReviewError)) throw err;
+    return fail(res, 400, err.code, err.code === 'BAD_RATING' ? 'review.err_rating' : 'flash.order_error');
+  }
   res.json({ ok: true });
 });
 

@@ -14,6 +14,7 @@ function OrderCard({ o, onChanged }) {
   const { t, refreshUser } = useApp();
   const [mode, setMode] = useState('');
   const [note, setNote] = useState('');
+  const [stars, setStars] = useState(0);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState(null);
   const run = async (name, fn) => {
@@ -53,8 +54,19 @@ function OrderCard({ o, onChanged }) {
         {o.can.revision ? <Button small kind="ghost" title={t('orders.revision')} onPress={() => setMode('revision')} /> : null}
         {o.can.dispute ? <Button small kind="ghost" title={t('orders.dispute')} onPress={() => setMode('dispute')} /> : null}
         {o.can.deliver ? <Button small title={t('orders.deliver')} busy={busy === 'deliver'} onPress={deliver} /> : null}
+        {o.can.review ? <Button small title={'⭐ ' + t('orders.review')} onPress={() => setMode('review')} /> : null}
         {o.can.cancel ? <Button small kind="danger" title={o.role === 'owner' && o.is_minor ? t('orders.cancel_minor') : t('orders.cancel')} busy={busy === 'cancel'} onPress={() => confirm(t('orders.cancel_q'), 'cancel', () => post(`/orders/${o.id}/cancel`))} /> : null}
       </View>
+      {mode === 'review' ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[1, 2, 3, 4, 5].map((n) => <Chip key={n} title={'★'.repeat(n)} active={stars === n} onPress={() => setStars(n)} />)}
+          </View>
+          <Field multiline placeholder={t('orders.review_ph')} value={note} onChangeText={setNote} />
+          <Button small title={t('send')} busy={busy === 'review'} disabled={!stars}
+            onPress={() => run('review', () => post(`/orders/${o.id}/review`, { rating: stars, text: note }))} />
+        </View>
+      ) : null}
       {mode === 'revision' || mode === 'dispute' ? (
         <View style={{ gap: 8 }}>
           <Field multiline placeholder={mode === 'revision' ? t('orders.note_ph') : t('orders.reason_ph')} value={note} onChangeText={setNote} />

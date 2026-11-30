@@ -18,7 +18,7 @@ export default function Voice() {
 
   if (loading && !data) return <Loading />;
   if (!data) return <Screen><ErrorBox error={error} onRetry={() => reload()} /></Screen>;
-  const [{ voice: v, can_order: canOrder, ai_available: aiOn, is_owner: isOwner }, cfg] = data;
+  const [{ voice: v, can_order: canOrder, ai_available: aiOn, is_owner: isOwner, demos = [], reviews = [] }, cfg] = data;
   const hours = Math.max(1, Math.min(Number(ord.hours) || 1, cfg.max_order_hours));
   // Natija bo'yicha paketlar (server /config dan); soatbay — uzun matnlar uchun
   const pkgs = cfg.packages || [];
@@ -51,8 +51,24 @@ export default function Voice() {
         </View>
         {v.description ? <T>{v.description}</T> : null}
         <T muted small>{v.is_minor ? t('voice.minor_owner') : v.owner_name ? `${t('voice.owner')}: ${v.owner_name}` : ''}</T>
+        {v.rating ? <T>⭐ {v.rating} <T muted small>({v.rating_count})</T></T> : null}
         <AudioButton path={v.sample_url} playTitle={t('voice.listen')} stopTitle={t('voice.stop')} />
+        {demos.map((d) => (
+          <AudioButton key={d.id} small path={d.url} playTitle={'▶ ' + t('demo.' + d.kind) + (d.title ? ' — ' + d.title : '')} stopTitle={t('voice.stop')} />
+        ))}
       </Card>
+      {reviews.length ? (
+        <Card>
+          <H size={17}>⭐ {t('voice.reviews')}</H>
+          {reviews.map((r, i) => (
+            <View key={i} style={{ gap: 2 }}>
+              <T small>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)} · {r.buyer_name}</T>
+              {r.text ? <T small>{r.text}</T> : null}
+              {r.reply ? <T muted small>🎙 {r.reply}</T> : null}
+            </View>
+          ))}
+        </Card>
+      ) : null}
 
       {isOwner ? <Notice>{t('voice.own')}</Notice> : null}
 

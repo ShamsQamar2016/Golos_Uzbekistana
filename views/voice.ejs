@@ -11,6 +11,7 @@
           <% if (voice.profession) { %> · <%= t('profession.' + voice.profession) %><% } %>
           <div class="badge-legend big">🏛️ <%= t('legend.badge') %> · <%= t('legend.heirs_ok') %></div>
         <% } else if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <b><%= voice.owner_name %></b><% } %></div>
+        <% if (voice.rating_count) { %><a href="#reviews" class="rating-line"><%- include('partials/stars', { avg: voice.rating_sum / voice.rating_count }) %> <b><%= (voice.rating_sum / voice.rating_count).toFixed(1) %></b> <span class="muted small">(<%= t('review.count', { n: voice.rating_count }) %>)</span></a><% } %>
         <% if (voice.category === 'retro') { %><div class="badge-retro big">📻 <%= t('retro.badge') %></div><% } %>
         <% if (voice.category === 'famous') { %>
           <div class="badge-famous big">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></div>
@@ -22,6 +23,36 @@
       <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
       <div class="wave" aria-hidden="true"><% for (var i = 0; i < 48; i++) { %><i style="height:<%= 20 + ((voice.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
     </div>
+    <% if (demos.length || isOwner) { %>
+    <div class="demos" id="demos">
+      <% demos.forEach(function (d) { %>
+        <div class="demo-row">
+          <div class="player" data-src="/demo/<%= d.id %>" data-id="<%= voice.id %>">
+            <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
+            <span class="demo-name"><%= t('demo.kind.' + d.kind) %><%= d.title ? ' — ' + d.title : '' %></span>
+            <div class="wave wave-sm" aria-hidden="true"><% for (var wi = 0; wi < 18; wi++) { %><i style="height:<%= 25 + ((d.id * 11 + wi * 17) % 65) %>%"></i><% } %></div>
+            <span class="muted small"><%= d.seconds ? d.seconds + ' ' + t('video.sec') : '' %></span>
+          </div>
+          <% if (isOwner) { %><form method="post" action="/demos/<%= d.id %>/delete" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn" title="<%= t('demo.delete') %>">✕</button></form><% } %>
+        </div>
+      <% }) %>
+      <% if (isOwner && demos.length < demoMax) { %>
+      <details class="sub demo-add">
+        <summary>➕ <%= t('demo.add') %> <span class="muted small">(<%= demos.length %>/<%= demoMax %>)</span></summary>
+        <p class="muted small"><%= t('demo.hint') %></p>
+        <form method="post" action="/voices/<%= voice.id %>/demos" enctype="multipart/form-data" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="row-2">
+            <label><%= t('demo.kind_label') %><select name="kind"><% demoKinds.forEach(function (k) { %><option value="<%= k %>"><%= t('demo.kind.' + k) %></option><% }) %></select></label>
+            <label><%= t('demo.title_label') %> <span class="muted">(<%= t('common.optional') %>)</span><input type="text" name="title" maxlength="40"></label>
+          </div>
+          <input type="file" name="demo" accept="audio/*" required>
+          <button class="btn btn-sm">⬆ <%= t('demo.upload') %></button>
+        </form>
+      </details>
+      <% } %>
+    </div>
+    <% } %>
     <div class="tags">
       <span class="tag"><%= t('gender.' + voice.gender) %></span>
       <span class="tag"><%= t('age.' + voice.age_group) %></span>
@@ -87,7 +118,25 @@
     <% if (!isLegend) { %><p class="muted small api-hint">🤖 <%= t('tts.api_hint') %> <a href="/api-docs"><%= t('docs.title') %> →</a></p><% } %>
   </section>
   <% } %>
-  </div>
+    <% if (reviews.length) { %>
+  <section class="card reviews" id="reviews">
+    <h2 class="h3">⭐ <%= t('review.title') %> <span class="muted small">(<%= voice.rating_count %>)</span></h2>
+    <% reviews.forEach(function (r) { %>
+      <div class="review">
+        <div><%- include('partials/stars', { avg: r.rating }) %> <b><%= r.buyer_name %></b> <span class="muted small">· <%= dt(r.created_at).slice(0, 10) %></span></div>
+        <% if (r.text) { %><p><%= r.text %></p><% } %>
+        <% if (r.reply) { %><div class="review-reply"><b>🎙 <%= t('review.owner_reply') %>:</b> <%= r.reply %></div><% } %>
+        <% if (isOwner && !r.reply) { %>
+          <form method="post" action="/reviews/<%= r.id %>/reply" class="form form-inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="voice"><input type="hidden" name="voice_id" value="<%= voice.id %>">
+            <input type="text" name="text" maxlength="1000" required placeholder="<%= t('review.reply_ph') %>"><button class="btn btn-sm btn-ghost"><%= t('review.reply') %></button>
+          </form>
+        <% } %>
+      </div>
+    <% }) %>
+  </section>
+  <% } %>
+</div>
 
   <% if (isLegend) { %>
   <aside class="card order-box">

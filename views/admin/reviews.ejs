@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>⭐ <%= t('review.admin_title') %></h1>
+<% if (!rows.length) { %><p class="empty"><%= t('review.none') %></p><% } %>
+<div class="table-wrap"><table>
+<% rows.forEach(function (r) { %>
+  <tr class="<%= r.hidden ? 'muted' : '' %>">
+    <td class="small"><%= dt(r.created_at) %></td>
+    <td><a href="/voices/<%= r.voice_id %>"><%= r.voice_title %></a><br><span class="small muted">#<%= r.order_id %> · <%= r.buyer_name %></span></td>
+    <td><%- include('../partials/stars', { avg: r.rating }) %><br><span class="small"><%= r.text || '' %></span><% if (r.reply) { %><br><span class="small muted">🎙 <%= r.reply %></span><% } %></td>
+    <td><form method="post" action="/admin/reviews/<%= r.id %>/hide"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="hidden" value="<%= r.hidden ? 0 : 1 %>">
+      <button class="btn btn-sm btn-ghost"><%= r.hidden ? t('review.show') : t('review.hide') %></button></form></td>
+  </tr>
+<% }) %>
+</table></div>
+<%- include('../partials/footer') %>

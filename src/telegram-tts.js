@@ -50,6 +50,8 @@ const TXT = {
     n_order_resolved: "⚖️ Buyurtma #{id} bo'yicha nizo hal qilindi.{note}\n{site}/dashboard",
     n_voice_approved: "🎉 «{voice}» ovozingiz tasdiqlandi va katalogga chiqdi!\n{site}/voices/{id}",
     n_voice_rejected: "⚠️ «{voice}» ovozingiz rad etildi.{reason}\nTuzatib, qayta yuborishingiz mumkin: {site}/voices/new",
+    n_review_ask: "⭐ Buyurtma #{id} («{voice}») yakunlandi. Ishni 1–5 yulduz bilan baholang — bu boshqa mijozlarga tanlashda yordam beradi:\n{site}/dashboard#orders",
+    n_review_new: "⭐ Yangi baho: «{voice}» (buyurtma #{id}) — {stars}{text}\nJavob yozishingiz mumkin: {site}/dashboard",
     n_legend_review: "🏛️ «{voice}» ovozida yangi audio tayyorlandi va sizning tekshiruvingizni kutmoqda.\n{site}/dashboard",
   },
   ru: {
@@ -85,6 +87,8 @@ const TXT = {
     n_order_resolved: "⚖️ Спор по заказу #{id} решён.{note}\n{site}/dashboard",
     n_voice_approved: "🎉 Ваш голос «{voice}» одобрен и добавлен в каталог!\n{site}/voices/{id}",
     n_voice_rejected: "⚠️ Ваш голос «{voice}» отклонён.{reason}\nМожно исправить и отправить снова: {site}/voices/new",
+    n_review_ask: "⭐ Заказ #{id} («{voice}») завершён. Оцените работу от 1 до 5 звёзд — это поможет другим клиентам:\n{site}/dashboard#orders",
+    n_review_new: "⭐ Новая оценка: «{voice}» (заказ #{id}) — {stars}{text}\nМожно ответить: {site}/dashboard",
     n_legend_review: "🏛️ Для голоса «{voice}» подготовлено новое аудио, оно ждёт вашей проверки.\n{site}/dashboard",
   },
 };

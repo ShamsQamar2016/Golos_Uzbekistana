@@ -131,6 +131,13 @@
         <div class="note note-warn"><b>⚖️ <%= t('order.dispute_reason') %>:</b> <%= o.dispute_reason %><br><span class="small"><%= t('order.dispute_owner') %></span></div>
       <% } else if (o.status === 'completed' || o.status === 'refunded') { %>
         <% if (o.resolution_note && o.resolution_note !== 'auto') { %><p class="small"><b><%= t('order.resolution') %>:</b> <%= o.resolution_note %></p><% } %>
+        <% var orv = reviewsByOrder[o.id]; if (orv && !orv.hidden) { %>
+          <div class="review"><div><%- include('partials/stars', { avg: orv.rating }) %> <span class="muted small"><%= t('review.from_buyer') %></span></div><% if (orv.text) { %><p><%= orv.text %></p><% } %>
+          <% if (orv.reply) { %><div class="review-reply"><b>🎙 <%= t('review.owner_reply') %>:</b> <%= orv.reply %></div><% } else { %>
+            <form method="post" action="/reviews/<%= orv.id %>/reply" class="form form-inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="text" name="text" maxlength="1000" required placeholder="<%= t('review.reply_ph') %>"><button class="btn btn-sm btn-ghost"><%= t('review.reply') %></button></form>
+          <% } %></div>
+        <% } %>
         <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm btn-ghost">⬇ <%= t('order.download') %></a><% } %>
       <% } %>
     </details>
@@ -141,7 +148,7 @@
   <h2 id="orders"><%= t('dash.my_orders') %></h2>
   <% if (!orders.length) { %><p class="empty"><%= t('dash.no_orders') %> <a href="/voices"><%= t('nav.voices') %> →</a></p><% } %>
   <% orders.forEach(function (o) { %>
-    <details class="card order" <%= (o.status === 'delivered' || o.status === 'disputed' || isOverdue(o)) ? 'open' : '' %>>
+    <details class="card order" <%= (o.status === 'delivered' || o.status === 'disputed' || isOverdue(o) || (o.status === 'completed' && !reviewsByOrder[o.id])) ? 'open' : '' %>>
       <summary>
         <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <span class="muted"><%= o.purpose %></span></span>
         <span><% if (o.video_id) { %>🎥 <a href="/video/<%= o.video_id %>"><%= t('video.live_order_label') %></a><% } else { %><%= orderWhat(o) %><% } %> · <b><%= money(o.price_cents) %></b>
@@ -194,6 +201,18 @@
         <audio controls controlslist="nodownload noplaybackrate" preload="none" src="/orders/<%= o.id %>/result?listen=1" oncontextmenu="return false"></audio>
 
       <% } else if (o.status === 'completed') { %>
+        <% var rv = reviewsByOrder[o.id]; %>
+        <% if (rv) { %>
+          <p class="small">⭐ <%= t('review.yours') %>: <%- include('partials/stars', { avg: rv.rating }) %><%= rv.text ? ' — ' + rv.text : '' %></p>
+        <% } else { %>
+          <form method="post" action="/orders/<%= o.id %>/review" class="form review-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <b>⭐ <%= t('review.ask') %></b>
+            <div class="star-pick" role="radiogroup"><% for (var s = 5; s >= 1; s--) { %><input type="radio" name="rating" value="<%= s %>" id="r<%= o.id %>_<%= s %>" required><label for="r<%= o.id %>_<%= s %>" title="<%= s %>">★</label><% } %></div>
+            <textarea name="text" rows="2" maxlength="1000" placeholder="<%= t('review.text_ph') %>"></textarea>
+            <button class="btn btn-sm"><%= t('review.send') %></button>
+          </form>
+        <% } %>
         <% if (o.refund_cents > 0) { %><p class="small"><b><%= t('order.resolution') %>:</b> <%= t('order.partial_refund', { sum: money(o.refund_cents) }) %><%= o.resolution_note ? ' — ' + o.resolution_note : '' %></p><% } %>
         <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm">⬇ <%= t('order.download') %></a><% } %>
 

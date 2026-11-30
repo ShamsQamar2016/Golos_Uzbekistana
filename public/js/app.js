@@ -37,7 +37,8 @@
       current = a;
       if (a.paused) a.play().catch(function () {}); else a.pause();
     });
-    p.querySelector('.wave').addEventListener('click', function (e) {
+    var waveEl = p.querySelector('.wave');
+    if (waveEl) waveEl.addEventListener('click', function (e) {
       var a = ensure();
       var r = this.getBoundingClientRect();
       var seek = function () { a.currentTime = ((e.clientX - r.left) / r.width) * a.duration; paint(); };

@@ -763,3 +763,26 @@ body { display: block; }
 .img-slot textarea { width: 100%; }
 form.inline { display: inline; }
 @media (max-width: 760px) { .ways { grid-template-columns: 1fr; } .page-banner { height: 130px; } }
+
+/* Baho va demolar */
+.stars { color: #d5d9de; letter-spacing: 1px; white-space: nowrap; }
+.stars i { font-style: normal; }
+.stars i.on { color: #f5a623; }
+.stars i.half { background: linear-gradient(90deg, #f5a623 50%, #d5d9de 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rating-line { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; color: inherit; margin-top: 4px; }
+.vc-rating { white-space: nowrap; }
+.reviews { display: grid; gap: 12px; margin-top: 16px; }
+.review { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
+.review p { margin: 0; }
+.review-reply { background: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: .92rem; }
+.demos { display: grid; gap: 8px; margin: 10px 0; }
+.demo-row { display: flex; align-items: center; gap: 8px; }
+.demo-row .player { flex: 1; display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.demo-name { font-weight: 600; font-size: .95rem; flex: 1; }
+.star-pick { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+.star-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-pick label { font-size: 1.9rem; color: #d5d9de; cursor: pointer; line-height: 1; }
+.star-pick label:hover, .star-pick label:hover ~ label, .star-pick input:checked ~ label { color: #f5a623; }
+.review-form { gap: 8px; }
+.wave-sm { flex: 1.2; height: 26px; max-width: 220px; }
+@media (max-width: 520px) { .wave-sm { display: none; } }

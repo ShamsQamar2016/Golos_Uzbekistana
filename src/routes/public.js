@@ -13,7 +13,7 @@ const LANGS = ['uz', 'ru', 'uz_ru'];
 const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category,
   v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name,
   (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
-  v.legend_name, v.legend_years`;
+  v.legend_name, v.legend_years, v.rating_sum, v.rating_count`;
 
 function listVoices({ category, gender, age, language, q, limit = 60 }) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0'];
@@ -149,6 +149,10 @@ router.get('/voices/:id', (req, res, next) => {
     maxHours: config.MAX_ORDER_HOURS,
     aiOn: r.isPublic && r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor,
     isLegend: r.v.category === 'legend',
+    demos: require('../demos').list(r.v.id),
+    demoKinds: require('../demos').KINDS,
+    demoMax: require('../demos').MAX,
+    reviews: require('../reviews').forVoice(r.v.id),
     aiMaxChars: config.AI_MAX_CHARS,
     aiMinCents: config.AI_MIN_CHARGE_CENTS,
   });

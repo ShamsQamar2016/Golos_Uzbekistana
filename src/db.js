@@ -236,6 +236,33 @@ CREATE TABLE IF NOT EXISTS tg_link_codes (
 
 -- (tg_accounts.lang: bot xabarlari tili — uz | ru)
 
+-- Baho va sharhlar (yakunlangan jonli buyurtma uchun bittadan)
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id),
+  voice_id INTEGER NOT NULL REFERENCES voices(id),
+  buyer_id INTEGER NOT NULL REFERENCES users(id),
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  text TEXT,
+  reply TEXT,
+  replied_at TEXT,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_voice ON reviews(voice_id);
+
+-- Qo'shimcha demolar (asosiy namunadan tashqari)
+CREATE TABLE IF NOT EXISTS voice_demos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  voice_id INTEGER NOT NULL REFERENCES voices(id),
+  kind TEXT NOT NULL,
+  title TEXT,
+  path TEXT NOT NULL,
+  seconds INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_demos_voice ON voice_demos(voice_id);
+
 -- Merosxo'rlarning qisqa arizalari (hujjatsiz, faqat bog'lanish uchun)
 CREATE TABLE IF NOT EXISTS heir_leads (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -301,6 +328,8 @@ addColumn('voices', 'doc4_path', 'TEXT');            // arxiv yozuvlariga huquq 
 addColumn('tts_jobs', 'purpose', 'TEXT');
 addColumn('tts_jobs', 'review_note', 'TEXT');
 addColumn('tts_jobs', 'reviewed_at', 'TEXT');
+addColumn('voices', 'rating_sum', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('voices', 'rating_count', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('tg_accounts', 'lang', 'TEXT');
 addColumn('orders', 'package', 'TEXT');
 addColumn('tts_jobs', 'mix_path', 'TEXT');           // audio reklama: ovoz + fon musiqasi
