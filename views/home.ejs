@@ -1,29 +1,43 @@
 <%- include('partials/header') %>
-<section class="hero-banner">
-  <div class="hb-wave" aria-hidden="true"><% for (var i = 0; i < 26; i++) { %><i style="height:<%= 18 + ((i * 53) % 70) %>%"></i><% } %></div>
-  <div class="hb-top">
-    <div class="hb-text">
-      <p class="hb-eyebrow"><%= t('site.tagline') %></p>
-      <h1><%= t('home.hb_title_a') %> <span><%= t('home.hb_title_b') %></span></h1>
-      <p class="hb-sub"><%= t('home.hb_sub') %></p>
-      <div class="hb-actions">
-        <a href="/voices" class="hb-cta"><%= t('home.cta_listen') %> →</a>
-        <a href="/voices/new" class="hb-ghost">🎙 <%= t('home.cta_add') %></a>
-      </div>
-      <p class="hb-note"><%= t('home.price_note') %> <span class="hb-lang">· <%= t('home.hb_lang') %></span></p>
+<section class="nh-hero">
+  <div class="nh-text">
+    <span class="nh-eyebrow">✨ <%= t('site.tagline') %></span>
+    <h1><%= t('home.hb_title_a') %> <span><%= t('home.hb_title_b') %></span></h1>
+    <p class="nh-sub"><%= t('home.nh_sub') %></p>
+    <div class="nh-actions">
+      <a href="/voices" class="btn btn-lg nh-btn-main"><span class="nh-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span> <%= t('home.nh_choose') %></a>
+      <a href="#try" class="btn btn-lg btn-outline-accent"><%= t('home.nh_try') %> ▶</a>
     </div>
-    <div class="hb-photo" aria-hidden="true"><img src="<%= siteImg.hero || '/static/img/hero.jpg' %>" alt="" fetchpriority="high"></div>
+    <ul class="nh-checks">
+      <li><%= t('home.nh_c1') %></li>
+      <li><%= t('home.nh_c2') %></li>
+      <li><%= t('home.nh_c3') %></li>
+    </ul>
   </div>
-  <div class="hb-feats">
-    <a class="hb-f" href="/voices"><span class="ic">🎙</span><span><b><%= t('home.hb_f1') %></b><small><%= t('home.hb_f1_t') %></small></span></a>
-    <a class="hb-f" href="/voices?ai=1"><span class="ic">✨</span><span><b><%= t('home.hb_f2') %></b><small><%= t('home.hb_f2_t') %></small></span></a>
-    <a class="hb-f" href="/reklama"><span class="ic">📢</span><span><b><%= t('home.hb_f3') %></b><small><%= t('home.hb_f3_t') %></small></span></a>
-    <a class="hb-f" href="/video"><span class="ic">🎥</span><span><b><%= t('home.hb_f4') %></b><small><%= t('home.hb_f4_t') %></small></span></a>
+  <div class="nh-art" aria-hidden="true">
+    <div class="nh-wave"><% for (var i = 0; i < 48; i++) { var h = 10 + Math.round(Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.17)) * 85); %><i class="<%= i > 30 ? 'o' : '' %>" style="height:<%= h %>%"></i><% } %></div>
+    <div class="nh-photo"><img src="<%= siteImg.hero || '/static/img/hero.jpg' %>" alt="" fetchpriority="high"></div>
   </div>
-  <p class="hb-tag"><%= t('home.hb_tag') %></p>
+</section>
+
+<section class="nh-services">
+  <a class="nh-svc" href="/voices"><span class="nh-ic o">🎙</span><b><%= t('home.hb_f1') %></b><span><%= t('home.nh_s1') %></span><em>→</em></a>
+  <a class="nh-svc" href="/voices?ai=1"><span class="nh-ic">✨</span><b><%= t('home.hb_f2') %></b><span><%= t('home.nh_s2') %></span><em>→</em></a>
+  <a class="nh-svc" href="/reklama"><span class="nh-ic o">📢</span><b><%= t('home.hb_f3') %></b><span><%= t('home.nh_s3') %></span><em>→</em></a>
+  <a class="nh-svc" href="/video"><span class="nh-ic">🎥</span><b><%= t('home.hb_f4') %></b><span><%= t('home.nh_s4') %></span><em>→</em></a>
 </section>
 
 <%- include('partials/try-box') %>
+
+<% if (voices.length) { %>
+<section class="nh-voices">
+  <div class="section-head">
+    <div><h2><%= t('home.nh_voices') %></h2><p class="muted"><%= t('home.nh_voices_sub') %></p></div>
+    <a href="/voices" class="more"><%= t('home.nh_all') %> →</a>
+  </div>
+  <div class="vm-row"><% voices.forEach(function (v) { %><%- include('partials/voice-mini', { v: v }) %><% }) %></div>
+</section>
+<% } %>
 
 
 <% if (showcases.length) { %>
@@ -59,6 +73,7 @@
   </div>
 </section>
 
+<% if (famous.length) { %>
 <section class="famous-band">
   <div class="section-head">
     <div>
@@ -67,18 +82,8 @@
     </div>
     <a href="/famous" class="more"><%= t('home.see_all') %> →</a>
   </div>
-  <% if (famous.length) { %>
-    <div class="grid-cards"><% famous.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
-  <% } else { %><p class="empty"><%= t('home.empty') %></p><% } %>
+  <div class="grid-cards"><% famous.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
 </section>
+<% } %>
 
-<section>
-  <div class="section-head">
-    <h2><%= t('home.latest_title') %></h2>
-    <a href="/voices" class="more"><%= t('home.see_all') %> →</a>
-  </div>
-  <% if (latest.length) { %>
-    <div class="grid-cards"><% latest.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
-  <% } else { %><p class="empty"><%= t('home.empty') %></p><% } %>
-</section>
 <%- include('partials/footer') %>

@@ -1,0 +1,13 @@
+<article class="vm">
+  <div class="vm-head">
+    <span class="vm-av <%= v.gender %>"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (v.title || '?').trim().charAt(0).toUpperCase() %></span>
+    <a href="/voices/<%= v.id %>" class="vm-name"><%= v.title %></a>
+    <span class="vm-tag"><%= v.category === 'famous' ? '★' : t('gender.' + v.gender) %></span>
+  </div>
+  <div class="vm-meta">🌐 <%= t('lang.' + v.language) %><% if (v.ai_on) { %> · <span class="vm-ai">✨ AI</span><% } %><% if (v.rating_count) { %> · ⭐ <%= (v.rating_sum / v.rating_count).toFixed(1) %><% } %></div>
+  <div class="player vm-player" data-src="/audio/<%= v.id %>" data-id="<%= v.id %>">
+    <div class="wave" aria-hidden="true"><% for (var i = 0; i < 26; i++) { %><i style="height:<%= 20 + ((v.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
+    <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>
+  </div>
+  <div class="vm-foot"><b><%= v.category === 'legend' ? money(v.ai_price_cents) + ' / 1000' : t('pkg.from_price', { p: money(pkgPrice(v.price_cents, 'spot30')) }) %></b><a href="/voices/<%= v.id %>"><%= t('voices.choose') %></a></div>
+</article>

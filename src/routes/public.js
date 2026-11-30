@@ -85,7 +85,8 @@ router.get('/', (req, res) => {
   res.render('home', {
     title: res.locals.t('site.tagline'),
     famous: listVoices({ category: 'famous', limit: 6 }),
-    latest: listVoices({ category: 'regular', limit: 6 }),
+    latest: [],
+    voices: listVoices({ sort: 'popular', limit: 10 }),
     showcases: require('../showcase').listPublished({ limit: 3 }),
     tryList: tryVoices(),
   });
