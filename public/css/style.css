@@ -819,3 +819,38 @@ form.inline { display: inline; }
 .lic-choice { display: grid; gap: 8px; margin-top: 4px; }
 .lic-choice p { margin: 0; }
 .ai-understood { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .92rem; margin: 6px 0; }
+
+/* Bosh sahifa: brend banneri uslubidagi yuqori qism */
+.hero-banner { position: relative; overflow: hidden; border-radius: 28px; padding: 40px 44px 30px; margin: 8px 0 24px; color: #fff;
+  background: radial-gradient(900px 500px at 85% 15%, rgba(18,163,127,.35), transparent 60%), linear-gradient(135deg, #062a33, #0b4f5c 45%, #0b7a8f 80%, #12a37f); box-shadow: 0 18px 50px rgba(6,42,51,.35); }
+.hb-wave { position: absolute; right: 18px; bottom: -10px; height: 46%; display: flex; gap: 8px; align-items: flex-end; opacity: .14; pointer-events: none; }
+.hb-wave i { width: 10px; background: #fff; border-radius: 8px; }
+.hb-top { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; align-items: center; }
+.hb-eyebrow { margin: 0 0 10px; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9ff3dc; }
+.hero-banner h1 { margin: 0; color: #fff; font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+.hero-banner h1 span { white-space: nowrap; background: linear-gradient(90deg, #7ff0d2, #5ad0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hb-sub { margin: 16px 0 0; font-size: 1.08rem; color: rgba(255,255,255,.88); }
+.hb-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.hb-cta { background: #fff; color: #0b5f6f; font-weight: 800; border-radius: 99px; padding: 13px 24px; text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.hb-ghost { color: #fff; font-weight: 700; border: 1.5px solid rgba(255,255,255,.55); border-radius: 99px; padding: 12px 22px; text-decoration: none; }
+.hb-cta:hover, .hb-ghost:hover { transform: translateY(-1px); }
+.hb-note { margin: 18px 0 0; font-size: .88rem; color: rgba(255,255,255,.78); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.hb-lang { background: rgba(255,255,255,.14); border-radius: 99px; padding: 4px 12px; font-weight: 600; color: #fff; }
+.hb-photo { border-radius: 22px; overflow: hidden; aspect-ratio: 4/3; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.hb-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
+.hb-feats { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 30px; }
+.hb-f { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.18); color: #fff; text-decoration: none; transition: background .15s; }
+.hb-f:hover { background: rgba(255,255,255,.16); }
+.hb-f .ic { font-size: 1.6rem; }
+.hb-f b { display: block; font-size: 1rem; }
+.hb-f small { display: block; opacity: .82; font-size: .82rem; margin-top: 2px; }
+.hb-tag { position: relative; margin: 18px 0 0; text-align: right; font-style: italic; color: rgba(255,255,255,.82); }
+@media (max-width: 980px) { .hb-feats { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .hero-banner { padding: 26px 20px 22px; border-radius: 22px; }
+  .hb-top { grid-template-columns: 1fr; gap: 20px; }
+  .hb-photo { order: -1; aspect-ratio: 16/10; }
+  .hb-feats { grid-template-columns: 1fr; }
+  .hb-tag { text-align: left; }
+  .hb-wave { display: none; }
+}
