@@ -42,7 +42,7 @@
       <td><%= o.id %></td>
       <td><a href="/voices/<%= o.voice_id %>"><%= o.voice_title %></a><div class="muted small"><%= o.owner_name %></div></td>
       <td><%= o.buyer_name %><div class="muted small"><%= o.purpose %></div></td>
-      <td><%= o.hours %></td>
+      <td><%= orderWhat(o) %></td>
       <td class="num"><%= money(o.price_cents) %></td>
       <td class="num"><%= o.status === 'completed' ? money(o.platform_cents) : '—' %></td>
       <td><span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span>

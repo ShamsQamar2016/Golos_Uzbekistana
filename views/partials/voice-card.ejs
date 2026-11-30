@@ -17,6 +17,6 @@
       <% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('voice.minor_badge') %></span><% } %>
       <% if (v.ai_on) { %><span class="tag tag-ai" title="Voice ID">✨ AI<%= v.category === 'legend' ? '' : ' · ID ' + v.id %></span><% } %>
     </span>
-    <% if (v.category === 'legend') { %><span class="price"><b><%= money(v.ai_price_cents) %></b> / 1000 <%= t('tts.chars') %></span><% } else { %><span class="price"><b><%= money(v.price_cents) %></b> <%= t('voices.per_hour') %></span><% } %>
+    <% if (v.category === 'legend') { %><span class="price"><b><%= money(v.ai_price_cents) %></b> / 1000 <%= t('tts.chars') %></span><% } else { %><span class="price"><b><%= t('pkg.from_price', { p: money(pkgPrice(v.price_cents, 'spot30')) }) %></b></span><% } %>
   </div>
 </article>

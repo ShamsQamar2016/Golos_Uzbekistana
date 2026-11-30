@@ -258,7 +258,7 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
   const back = '/voices/' + Number(req.params.id);
   try {
     orders.create({
-      buyerId: req.user.id, voiceId: req.params.id, hours: req.body.hours,
+      buyerId: req.user.id, voiceId: req.params.id, hours: req.body.hours, pkg: req.body.package,
       purpose: req.body.purpose, script: req.body.script, minorOk: req.body.minor_ok === '1',
     });
   } catch (err) {

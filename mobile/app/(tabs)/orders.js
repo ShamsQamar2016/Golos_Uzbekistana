@@ -36,7 +36,7 @@ function OrderCard({ o, onChanged }) {
         <Badge title={t('orders.status.' + o.status)} tone={TONE[o.status]} />
       </View>
       <T muted small>
-        {o.video_id ? t('orders.video') : t('orders.hours', { n: o.hours })} · {money(o.price_cents)}
+        {o.video_id ? t('orders.video') : o.package && o.package !== 'hourly' ? t('pkg.' + o.package) : t('orders.hours', { n: o.hours })} · {money(o.price_cents)}
         {o.role === 'owner' && o.owner_share_cents ? ' · ' + t('orders.share', { sum: money(o.owner_share_cents) }) : ''}
       </T>
       {o.role === 'owner' && o.is_minor && o.status === 'pending' ? <Notice tone="gold">{t('orders.minor_note')}</Notice> : null}

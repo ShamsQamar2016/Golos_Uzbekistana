@@ -729,3 +729,11 @@ body { display: block; }
 .tg-card { margin: 16px 0; }
 .tg-card .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tg-card form.inline { display: inline; }
+
+.pkg-choice { display: grid; gap: 8px; }
+.form .pkg, .pkg { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.pkg > span { display: grid; gap: 2px; }
+.pkg:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.pkg-price { white-space: nowrap; }
+.form .pkg input[type=radio] { width: auto; margin: 0; }
+.pkg-price { text-align: right; }

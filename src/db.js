@@ -302,6 +302,7 @@ addColumn('tts_jobs', 'purpose', 'TEXT');
 addColumn('tts_jobs', 'review_note', 'TEXT');
 addColumn('tts_jobs', 'reviewed_at', 'TEXT');
 addColumn('tg_accounts', 'lang', 'TEXT');
+addColumn('orders', 'package', 'TEXT');           // spot30 | min1 | min3 | hourly (NULL — eski: soatbay)
 addColumn('tts_jobs', 'speed', 'TEXT');                // slow | normal | fast
 addColumn('tts_jobs', 'mood', 'TEXT');                 // calm | normal | lively
 addColumn('support_requests', 'transcript', 'TEXT');  // mijozning o'z so'zlari (yordamchiga yozgan oxirgi xabarlari)

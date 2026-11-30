@@ -97,7 +97,7 @@
   </aside>
   <% } else { %>
   <aside class="card order-box">
-    <div class="price-big"><b><%= money(voice.price_cents) %></b> <%= t('voices.per_hour') %></div>
+    <div class="price-big"><span class="muted small"><%= t('pkg.from') %></span> <b><%= money(pkgPrice(voice.price_cents, 'spot30')) %></b></div>
     <h2 class="h3">🎙️ <%= t('voice.order_title') %></h2>
     <% if (isOwner) { %>
       <p class="muted"><%= t('voice.own_voice') %></p>
@@ -108,8 +108,15 @@
       <p class="muted small"><%= t('voice.order_text') %></p>
       <form method="post" action="/voices/<%= voice.id %>/order" class="form" id="order-form" data-price="<%= voice.price_cents %>">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <label><%= t('voice.hours') %>
-          <input type="number" name="hours" min="1" max="<%= maxHours %>" value="1" required>
+        <div class="pkg-choice" role="radiogroup" aria-label="<%= t('pkg.title') %>">
+          <% ['spot30','min1','min3','hourly'].forEach(function (k, i) { %>
+          <label class="pkg"><input type="radio" name="package" value="<%= k %>" <%= i === 0 ? 'checked' : '' %> data-price="<%= k === 'hourly' ? voice.price_cents : pkgPrice(voice.price_cents, k) %>">
+            <span><b><%= t('pkg.' + k) %></b><span class="muted small"><%= t('pkg.' + k + '_hint') %></span></span>
+            <b class="pkg-price"><%= money(k === 'hourly' ? voice.price_cents : pkgPrice(voice.price_cents, k)) %><%= k === 'hourly' ? ' ' + t('voices.per_hour') : '' %></b></label>
+          <% }) %>
+        </div>
+        <label class="hours-field" hidden><%= t('voice.hours') %>
+          <input type="number" name="hours" min="1" max="<%= maxHours %>" value="1">
         </label>
         <label><%= t('voice.purpose') %>
           <input type="text" name="purpose" maxlength="300" required placeholder="<%= t('voice.purpose_ph') %>">
@@ -120,7 +127,7 @@
         <% if (voice.is_minor) { %>
         <label class="check minor-ok"><input type="checkbox" name="minor_ok" value="1" required> <span><%= t('voice.minor_confirm') %></span></label>
         <% } %>
-        <div class="total-row"><span><%= t('voice.total') %>:</span> <b id="order-total"><%= money(voice.price_cents) %></b></div>
+        <div class="total-row"><span><%= t('voice.total') %>:</span> <b id="order-total"><%= money(pkgPrice(voice.price_cents, 'spot30')) %></b></div>
         <div class="muted small"><%= t('voice.your_balance') %>: <%= money(user.balance_cents) %></div>
         <button class="btn btn-block"><%= t('voice.order_btn') %></button>
       </form>

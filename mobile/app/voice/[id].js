@@ -14,12 +14,18 @@ export default function Voice() {
   const [speed, setSpeed] = useState('normal');
   const [mood, setMood] = useState('normal');
   const [tts, setTts] = useState({ busy: false, error: null, job: null });
-  const [ord, setOrd] = useState({ hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
+  const [ord, setOrd] = useState({ pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
 
   if (loading && !data) return <Loading />;
   if (!data) return <Screen><ErrorBox error={error} onRetry={() => reload()} /></Screen>;
   const [{ voice: v, can_order: canOrder, ai_available: aiOn, is_owner: isOwner }, cfg] = data;
   const hours = Math.max(1, Math.min(Number(ord.hours) || 1, cfg.max_order_hours));
+  // Natija bo'yicha paketlar (server /config dan); soatbay — uzun matnlar uchun
+  const pkgs = cfg.packages || [];
+  const pkgPrice = (key) => {
+    const p = pkgs.find((x) => x.key === key);
+    return p ? Math.round(v.price_per_hour_cents * p.mult) : v.price_per_hour_cents * hours;
+  };
 
   const runTts = async () => {
     setTts({ busy: true, error: null, job: null });
@@ -28,7 +34,7 @@ export default function Voice() {
   const order = async () => {
     setOrd((o) => ({ ...o, busy: true, error: null }));
     try {
-      await post(`/voices/${v.id}/order`, { hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor });
+      await post(`/voices/${v.id}/order`, { package: ord.pkg, hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor });
       setOrd((o) => ({ ...o, busy: false, ok: true }));
       refreshUser();
     } catch (e) { setOrd((o) => ({ ...o, busy: false, error: e })); }
@@ -86,13 +92,19 @@ export default function Voice() {
             <Notice tone="green">{t('voice.ordered')}</Notice>
           ) : (
             <>
-              <Field label={t('voice.hours')} value={ord.hours} onChangeText={(x) => setOrd((o) => ({ ...o, hours: x.replace(/\D/g, '') }))} keyboardType="number-pad" />
+              <T small>{t('pkg.title')}</T>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {[...pkgs.map((x) => x.key), 'hourly'].map((k) => (
+                  <Chip key={k} title={`${t('pkg.' + k)} · ${money(k === 'hourly' ? v.price_per_hour_cents : pkgPrice(k))}`} active={ord.pkg === k} onPress={() => setOrd((o) => ({ ...o, pkg: k }))} />
+                ))}
+              </View>
+              {ord.pkg === 'hourly' ? <Field label={t('voice.hours')} value={ord.hours} onChangeText={(x) => setOrd((o) => ({ ...o, hours: x.replace(/\D/g, '') }))} keyboardType="number-pad" /> : null}
               <Field label={t('voice.purpose')} value={ord.purpose} onChangeText={(x) => setOrd((o) => ({ ...o, purpose: x }))} />
               <Field label={t('voice.script')} multiline value={ord.script} onChangeText={(x) => setOrd((o) => ({ ...o, script: x }))} />
               {v.is_minor ? <Check label={t('voice.minor_ok')} value={ord.minor} onChange={(x) => setOrd((o) => ({ ...o, minor: x }))} /> : null}
               <ErrorBox error={ord.error} />
               <Button
-                title={t('voice.order_btn', { price: money(v.price_per_hour_cents * hours) })}
+                title={t('voice.order_btn', { price: money(pkgPrice(ord.pkg)) })}
                 onPress={order}
                 busy={ord.busy}
                 disabled={!ord.purpose.trim() || (v.is_minor && (!ord.minor || !ord.script.trim()))}

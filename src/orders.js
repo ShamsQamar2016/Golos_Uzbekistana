@@ -28,7 +28,7 @@ function videoHook(order) {
 function notify(userId, key, order, extra = {}) {
   const v = get('SELECT title FROM voices WHERE id = ?', order.voice_id);
   require('./telegram-tts').notifyUser(userId, key, {
-    id: order.id, voice: v ? v.title : '', hours: order.hours, purpose: order.purpose || '—',
+    id: order.id, voice: v ? v.title : '', hours: order.hours, pkg: order.package || 'hourly', purpose: order.purpose || '—',
     share_cents: order.owner_share_cents, price_cents: order.price_cents, days: config.REVIEW_DAYS, ...extra,
   });
 }
@@ -114,7 +114,14 @@ function resolveDispute(order, refundPercent, note) {
  * Yangi jonli buyurtma (sayt va mobil ilova uchun umumiy). Pul darhol ushlab qolinadi (escrow).
  * Xatolar: NOT_FOUND, OWN_VOICE, BAD_INPUT, MINOR_CONFIRM, INSUFFICIENT_FUNDS
  */
-function create({ buyerId, voiceId, hours, purpose, script, minorOk }) {
+/** Paket narxi (sent). hourly — soatlar soni bo'yicha */
+function packagePrice(basePriceCents, pkg, hours) {
+  const p = config.ORDER_PACKAGES[pkg];
+  if (p) return Math.round(basePriceCents * p.mult);
+  return basePriceCents * hours;
+}
+
+function create({ buyerId, voiceId, hours, purpose, script, minorOk, pkg }) {
   const v = get(
     `SELECT v.* FROM voices v JOIN users u ON u.id = v.owner_id
      WHERE v.id = ? AND v.status = 'approved' AND u.is_blocked = 0`,
@@ -122,20 +129,21 @@ function create({ buyerId, voiceId, hours, purpose, script, minorOk }) {
   );
   if (!v) throw new OrderError('NOT_FOUND');
   if (v.owner_id === buyerId || v.category === 'legend') throw new OrderError('OWN_VOICE');
-  const h = Math.floor(Number(hours));
+  const packaged = Boolean(config.ORDER_PACKAGES[pkg]);
+  const h = packaged ? 1 : Math.floor(Number(hours));
   const p = String(purpose || '').trim().slice(0, 300);
   const sc = String(script || '').trim().slice(0, 20000);
   if (!Number.isInteger(h) || h < 1 || h > config.MAX_ORDER_HOURS || !p) throw new OrderError('BAD_INPUT');
   // Bola ovozi: buyurtmachi matn taqiqlangan mavzularga kirmasligini tasdiqlaydi, matn majburiy
   if (v.is_minor && (!minorOk || !sc)) throw new OrderError('MINOR_CONFIRM');
-  const price = v.price_cents * h;
+  const price = packagePrice(v.price_cents, pkg, h);
   const ownerShare = Math.floor((price * config.OWNER_SHARE_PERCENT) / 100);
   try {
     const id = tx(() => {
       const r = run(
-        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
-        v.id, buyerId, v.owner_id, h, price, ownerShare, price - ownerShare, p, sc, `+${config.DELIVERY_DAYS} days`,
+        `INSERT INTO orders (voice_id, buyer_id, owner_id, hours, price_cents, owner_share_cents, platform_cents, purpose, script, due_at, package)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?), ?)`,
+        v.id, buyerId, v.owner_id, h, price, ownerShare, price - ownerShare, p, sc, `+${config.DELIVERY_DAYS} days`, packaged ? pkg : 'hourly',
       );
       changeBalance(buyerId, -price, 'order', `#${r.lastInsertRowid} — ${v.title}`);
       return Number(r.lastInsertRowid);
@@ -166,4 +174,4 @@ function isOverdue(order) {
   return order.status === 'pending' && order.due_at && new Date(order.due_at.replace(' ', 'T') + 'Z') < new Date();
 }
 
-module.exports = { create, load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };
+module.exports = { packagePrice, create, load, deliver, complete, requestRevision, openDispute, cancel, resolveDispute, autoAccept, isOverdue, OrderError };

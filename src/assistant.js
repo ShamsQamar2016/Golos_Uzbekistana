@@ -64,7 +64,7 @@ People upload their own voice; customers order live voice-overs from them or gen
 
 ## Facts about the site
 Prices and money:
-- Regular voices: live voice-over orders cost ${usd(config.REGULAR_PRICE_CENTS)} per hour by default; famous voices have their own price (set by the admin).
+- Live voice-over orders are priced by result: "Reklama — up to 30 s" = the voice's base price (regular voices: ${usd(config.REGULAR_PRICE_CENTS)}), "up to 1 min" = ×${config.ORDER_PACKAGES.min1.mult}, "up to 3 min" = ×${config.ORDER_PACKAGES.min3.mult}; long texts (audiobooks, courses) are ordered per hour at the base price. Famous voices have their own base price price (set by the admin).
 - AI voice-over: about ${usd(config.AI_PRICE_CENTS_PER_1K)} per 1000 characters for regular voices (famous and legendary voices cost more; exact price is on each voice page). Up to ${config.AI_MAX_CHARS} characters per request.
 - Voice owners receive ${config.OWNER_SHARE_PERCENT}% of every payment; the rest is the site fee.
 - Balance: right now the balance is topped up by the administrator (online payment via Click/Payme is coming soon). Payouts: owners request a payout from /dashboard (minimum ${usd(config.MIN_PAYOUT_CENTS)}) to an Uzcard/Humo card or Click/Payme number; the admin transfers it.
@@ -178,6 +178,7 @@ function searchVoices(input) {
     gender: v.gender,
     age_group: v.age_group,
     language: v.language,
+    live_price_30s_ad: usd(v.price_cents),
     live_price_per_hour: usd(v.price_cents),
     ai_price_per_1000_chars: v.ai ? usd(v.ai_price_cents) : 'AI not allowed',
     description: (v.description || '').slice(0, 160),

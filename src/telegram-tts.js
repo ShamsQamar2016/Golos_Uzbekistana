@@ -38,9 +38,10 @@ const TXT = {
     sent_admin: "✓ Xabaringiz administratorga yuborildi.",
     balance: "💰 Balans: {balance}\nTo'ldirish: {site}/dashboard",
     settings: "⚙️ Tezlik va ohangni tanlang:",
+    pkg: { spot30: '📢 30 soniyagacha', min1: '🎬 1 daqiqagacha', min3: '🎞 3 daqiqagacha', hourly: '{hours} soat' },
     speed: { slow: '🐢 Sekinroq', normal: 'Oddiy tezlik', fast: '🐇 Tezroq' },
     mood: { calm: '😌 Vazmin', normal: 'Oddiy ohang', lively: '😃 Jonli' },
-    n_order_new: "🎙 Yangi buyurtma #{id}: «{voice}»\n⏱ {hours} soat · sizga {share}\n🎯 Maqsad: {purpose}\n📅 Topshirish muddati: {due}\n\nMatn va tafsilotlar: {site}/dashboard",
+    n_order_new: "🎙 Yangi buyurtma #{id}: «{voice}»\n⏱ {what} · sizga {share}\n🎯 Maqsad: {purpose}\n📅 Topshirish muddati: {due}\n\nMatn va tafsilotlar: {site}/dashboard",
     n_order_delivered: "✅ Buyurtma #{id} tayyor: «{voice}»\nTinglab ko'ring va qabul qiling yoki tuzatish so'rang. {days} kun ichida javob bo'lmasa, avtomatik qabul qilinadi.\n{site}/dashboard",
     n_order_completed: "💰 Buyurtma #{id} qabul qilindi — balansingizga {share} qo'shildi.",
     n_order_revision: "✏️ Buyurtma #{id} bo'yicha tuzatish so'raldi:\n«{note}»\n📅 Yangi muddat: {due}\n{site}/dashboard",
@@ -72,9 +73,10 @@ const TXT = {
     sent_admin: "✓ Сообщение отправлено администратору.",
     balance: "💰 Баланс: {balance}\nПополнить: {site}/dashboard",
     settings: "⚙️ Выберите скорость и интонацию:",
+    pkg: { spot30: '📢 до 30 секунд', min1: '🎬 до 1 минуты', min3: '🎞 до 3 минут', hourly: '{hours} ч' },
     speed: { slow: '🐢 Медленнее', normal: 'Обычная скорость', fast: '🐇 Быстрее' },
     mood: { calm: '😌 Спокойная', normal: 'Обычная интонация', lively: '😃 Живая' },
-    n_order_new: "🎙 Новый заказ #{id}: «{voice}»\n⏱ {hours} ч · вам {share}\n🎯 Цель: {purpose}\n📅 Срок сдачи: {due}\n\nТекст и детали: {site}/dashboard",
+    n_order_new: "🎙 Новый заказ #{id}: «{voice}»\n⏱ {what} · вам {share}\n🎯 Цель: {purpose}\n📅 Срок сдачи: {due}\n\nТекст и детали: {site}/dashboard",
     n_order_delivered: "✅ Заказ #{id} готов: «{voice}»\nПрослушайте и примите или попросите правку. Если не ответить за {days} дн., заказ примется автоматически.\n{site}/dashboard",
     n_order_completed: "💰 Заказ #{id} принят — на баланс зачислено {share}.",
     n_order_revision: "✏️ По заказу #{id} запрошена правка:\n«{note}»\n📅 Новый срок: {due}\n{site}/dashboard",
@@ -261,6 +263,7 @@ function notifyUser(userId, key, vars = {}) {
     const v = { ...vars };
     for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0);
     if (v.due) v.due = require('./i18n').dt(v.due); // Toshkent vaqti
+    if (v.pkg) v.what = String(TXT[lang].pkg[v.pkg] || TXT[lang].pkg.hourly).replace('{hours}', v.hours);
     tg.sendTo(acc.chat_id, tr(lang, key, v));
   } catch (err) {
     console.error('Telegram notifyUser:', err.message);

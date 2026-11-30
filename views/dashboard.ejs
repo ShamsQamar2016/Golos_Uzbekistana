@@ -102,7 +102,7 @@
     <details class="card order" <%= ['pending', 'disputed'].includes(o.status) ? 'open' : '' %>>
       <summary>
         <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <%= o.buyer_name %></span>
-        <span><% if (o.video_id) { %>🎥 <%= t('video.live_order_label') %> ·<% } else { %><%= o.hours %> <%= t('order.hours').toLowerCase() %> ·<% } %>
+        <span><% if (o.video_id) { %>🎥 <%= t('video.live_order_label') %> ·<% } else { %><%= orderWhat(o) %> ·<% } %>
           <%= o.status === 'completed' ? t('order.your_share') : t('order.pending_share') %>: <b><%= money(o.owner_share_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
@@ -144,7 +144,7 @@
     <details class="card order" <%= (o.status === 'delivered' || o.status === 'disputed' || isOverdue(o)) ? 'open' : '' %>>
       <summary>
         <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <span class="muted"><%= o.purpose %></span></span>
-        <span><% if (o.video_id) { %>🎥 <a href="/video/<%= o.video_id %>"><%= t('video.live_order_label') %></a><% } else { %><%= o.hours %> <%= t('order.hours').toLowerCase() %><% } %> · <b><%= money(o.price_cents) %></b>
+        <span><% if (o.video_id) { %>🎥 <a href="/video/<%= o.video_id %>"><%= t('video.live_order_label') %></a><% } else { %><%= orderWhat(o) %><% } %> · <b><%= money(o.price_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
       <% if (o.script) { %><div class="script"><b><%= t('order.script') %>:</b><pre><%= o.script %></pre></div><% } %>

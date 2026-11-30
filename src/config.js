@@ -24,6 +24,12 @@ module.exports = {
   OWNER_SHARE_PERCENT: Number(process.env.OWNER_SHARE_PERCENT) || 70,
   MIN_PAYOUT_CENTS: Number(process.env.MIN_PAYOUT_CENTS) || 1000,
   MAX_ORDER_HOURS: 100,
+  // Natija bo'yicha paketlar: narx = ovozning bazaviy narxi (1 soat) × koeffitsient. Uzun ishlar — soatbay
+  ORDER_PACKAGES: {
+    spot30: { mult: Number(process.env.PKG_SPOT30_MULT) || 1, maxSec: 30 },
+    min1: { mult: Number(process.env.PKG_MIN1_MULT) || 1.5, maxSec: 60 },
+    min3: { mult: Number(process.env.PKG_MIN3_MULT) || 2.5, maxSec: 180 },
+  },
   DELIVERY_DAYS: Number(process.env.DELIVERY_DAYS) || 3, // ijrochi shu muddatda topshirishi kerak
   REVIEW_DAYS: Number(process.env.REVIEW_DAYS) || 3,     // mijoz shu muddatda tekshiradi, keyin avtomatik qabul
   MAX_REVISIONS: Number(process.env.MAX_REVISIONS) || 2, // bepul tuzatishlar soni

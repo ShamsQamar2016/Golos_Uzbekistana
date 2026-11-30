@@ -51,11 +51,18 @@
   if (orderForm) {
     var price = Number(orderForm.dataset.price);
     var total = document.getElementById('order-total');
-    orderForm.hours.addEventListener('input', function () {
-      var h = Math.max(1, Math.floor(Number(this.value) || 1));
-      var c = price * h;
+    var hoursField = orderForm.querySelector('.hours-field');
+    var recalc = function () {
+      var pk = orderForm.querySelector('input[name=package]:checked');
+      var hourly = !pk || pk.value === 'hourly';
+      if (hoursField) { hoursField.hidden = !hourly; orderForm.hours.required = hourly; }
+      var h = Math.max(1, Math.floor(Number(orderForm.hours.value) || 1));
+      var c = hourly ? price * h : Number(pk.dataset.price);
       total.textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
-    });
+    };
+    orderForm.hours.addEventListener('input', recalc);
+    orderForm.querySelectorAll('input[name=package]').forEach(function (r) { r.addEventListener('change', recalc); });
+    recalc();
   }
 
   /* ---------- AI ovozlashtirish: belgilar soni va narx ---------- */

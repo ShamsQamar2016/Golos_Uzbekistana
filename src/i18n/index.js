@@ -56,6 +56,10 @@ function middleware(req, res, next) {
   res.locals.t = translator(locale);
   res.locals.money = money;
   res.locals.dt = dt;
+  // Buyurtma paketlari: narx va nomi
+  res.locals.pkgPrice = (base, pkg) => require('../orders').packagePrice(base, pkg, 1);
+  res.locals.orderWhat = (o) => (config.ORDER_PACKAGES[o.package]
+    ? res.locals.t('pkg.' + o.package) : res.locals.t('pkg.what_hourly', { h: o.hours }));
   next();
 }
 
