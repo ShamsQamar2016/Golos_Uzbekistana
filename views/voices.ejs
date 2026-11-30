@@ -16,10 +16,21 @@
       <option value=""><%= t('filter.language') %>: <%= t('filter.all') %></option>
       <% ['uz','ru'].forEach(function (l) { %><option value="<%= l %>" <%= filters.language === l ? 'selected' : '' %>><%= t('lang.' + l) %></option><% }) %>
     </select>
+    <select name="sort" aria-label="<%= t('filter.sort') %>">
+      <% ['popular','rating','new','price'].forEach(function (s) { %><option value="<%= s %>" <%= filters.sort === s ? 'selected' : '' %>><%= t('filter.sort') %>: <%= t('sort.' + s) %></option><% }) %>
+    </select>
+    <label class="check filter-ai"><input type="checkbox" name="ai" value="1" <%= filters.ai ? 'checked' : '' %>> <span>✨ <%= t('filter.ai_only') %></span></label>
     <button class="btn"><%= t('filter.apply') %></button>
   </form>
+  <div class="view-bar">
+    <span class="muted small"><%= t('voices.found', { n: voices.length }) %></span>
+    <span class="view-toggle" role="group" aria-label="<%= t('view.label') %>">
+      <button type="button" data-view="grid" title="<%= t('view.grid') %>">▦</button>
+      <button type="button" data-view="list" title="<%= t('view.list') %>">☰</button>
+    </span>
+  </div>
   <% if (voices.length) { %>
-    <div class="grid-cards"><% voices.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
+    <div class="grid-cards catalog-cards"><% voices.forEach(function (v) { %><%- include('partials/voice-card', { v: v }) %><% }) %></div>
   <% } else { %><p class="empty"><%= t('voices.empty') %></p><% } %>
 </section>
 <%- include('partials/footer') %>

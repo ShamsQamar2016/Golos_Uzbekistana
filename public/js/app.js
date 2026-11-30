@@ -47,6 +47,21 @@
     });
   });
 
+  /* ---------- Katalog: kartochka / ro'yxat ko'rinishi ---------- */
+  var catalogBox = document.querySelector('.catalog-cards');
+  var viewBtns = document.querySelectorAll('.view-toggle [data-view]');
+  if (viewBtns.length) {
+    var setView = function (v) {
+      if (catalogBox) catalogBox.classList.toggle('as-list', v === 'list');
+      viewBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.view === v); });
+      try { localStorage.setItem('gu_view', v); } catch (e) {}
+    };
+    var savedView = 'grid';
+    try { savedView = localStorage.getItem('gu_view') || (window.innerWidth > 900 ? 'list' : 'grid'); } catch (e) {}
+    setView(savedView);
+    viewBtns.forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
+  }
+
   /* ---------- Audio reklama (/reklama) ---------- */
   var adBrief = document.getElementById('ad-brief'), adForm = document.getElementById('ad-form');
   if (adBrief && adForm) {

@@ -13,9 +13,17 @@ const LANGS = ['uz', 'ru', 'uz_ru'];
 const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category,
   v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name,
   (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
-  v.legend_name, v.legend_years, v.rating_sum, v.rating_count`;
+  v.legend_name, v.legend_years, v.rating_sum, v.rating_count,
+  (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count`;
 
-function listVoices({ category, gender, age, language, q, limit = 60 }) {
+const SORTS = {
+  // Standart: taniqlilar, keyin baholanganlar va ko'p tinglanganlar
+  popular: "v.category = 'famous' DESC, v.rating_count > 0 DESC, v.plays DESC, v.created_at DESC",
+  rating: 'CASE WHEN v.rating_count > 0 THEN v.rating_sum * 1.0 / v.rating_count ELSE 0 END DESC, v.rating_count DESC',
+  new: 'v.created_at DESC',
+  price: 'v.price_cents ASC, v.plays DESC',
+};
+function listVoices({ category, gender, age, language, q, ai, sort, limit = 60 }) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0'];
   // Afsonaviy bo'lim o'chiq bo'lsa, bunday ovozlar hech qayerda ko'rinmaydi
   if (!config.LEGEND_ENABLED) where.push("v.category != 'legend'");
@@ -27,6 +35,7 @@ function listVoices({ category, gender, age, language, q, limit = 60 }) {
     where.push("(v.language = ? OR v.language = 'uz_ru')");
     params.push(language);
   }
+  if (ai) where.push('v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0');
   if (q) {
     // Bola ovozlarida ota-onaning ismi bo'yicha qidirib bo'lmaydi
     // Bola va afsonaviy ovozlarda egasining (ota-ona / merosxo'r) ismi bo'yicha qidirib bo'lmaydi
@@ -37,7 +46,7 @@ function listVoices({ category, gender, age, language, q, limit = 60 }) {
   params.push(limit);
   return all(
     `SELECT ${VOICE_COLS} FROM voices v JOIN users u ON u.id = v.owner_id
-     WHERE ${where.join(' AND ')} ORDER BY v.category = 'famous' DESC, v.created_at DESC LIMIT ?`,
+     WHERE ${where.join(' AND ')} ORDER BY ${SORTS[sort] || "v.category = 'famous' DESC, v.created_at DESC"} LIMIT ?`,
     ...params,
   );
 }
@@ -89,6 +98,8 @@ function catalog(category) {
       age: req.query.age || '',
       language: req.query.language || '',
       q: (req.query.q || '').trim(),
+      ai: req.query.ai === '1',
+      sort: SORTS[req.query.sort] ? req.query.sort : 'popular',
     };
     const famous = category === 'famous';
     res.render('voices', {
