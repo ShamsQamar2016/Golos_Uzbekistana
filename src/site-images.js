@@ -107,6 +107,18 @@ async function generate(slot, prompt) {
   return out;
 }
 
+/** Admin o'z rasmini yuklaydi (JPG/PNG/WEBP): siqiladi va shu joyga darhol qo'yiladi */
+async function upload(slot, buffer) {
+  if (!SLOTS[slot]) throw new Error('unknown slot');
+  const base = `${slot}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const tmp = path.join(DIR, base + '.src');
+  fs.writeFileSync(tmp, buffer);
+  let name;
+  try { name = await compress(tmp, base); } finally { fs.rm(tmp, { force: true }, () => {}); }
+  pick(slot, name);
+  return name;
+}
+
 function pick(slot, name) {
   if (!SLOTS[slot] || !candidates(slot).includes(name)) return false;
   run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', settingKey(slot), name);
@@ -119,4 +131,4 @@ function remove(slot, name) {
   fs.rm(path.join(DIR, name), { force: true }, () => {});
 }
 
-module.exports = { SLOTS, DIR, url, all, candidates, chosen, generate, pick, clear, remove };
+module.exports = { SLOTS, DIR, url, all, candidates, chosen, generate, upload, pick, clear, remove };

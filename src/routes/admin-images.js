@@ -34,6 +34,31 @@ router.post('/admin/images/:slot/generate', requireAdmin, verifyCsrf, async (req
   res.redirect('/admin/images#' + slot);
 });
 
+// O'z rasmini yuklash (masalan, asoschining surati)
+const imgUpload = require('multer')({
+  storage: require('multer').memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
+router.post('/admin/images/:slot/upload', requireAdmin, (req, res, next) => {
+  imgUpload.single('image')(req, res, async (err) => {
+    const slot = req.params.slot;
+    if (!img.SLOTS[slot]) return res.redirect('/admin/images');
+    if (err || !req.file) { res.flash('img.err_upload', 'err'); return res.redirect('/admin/images#' + slot); }
+    req.body = req.body || {};
+    verifyCsrf(req, res, async () => {
+      try {
+        await img.upload(slot, req.file.buffer);
+        res.flash('img.uploaded');
+      } catch (e) {
+        console.error('Rasm yuklash:', e.message);
+        res.flash('img.err_upload', 'err');
+      }
+      res.redirect('/admin/images#' + slot);
+    });
+  });
+});
+
 router.post('/admin/images/:slot/pick', requireAdmin, verifyCsrf, (req, res) => {
   img.pick(req.params.slot, String(req.body.name || ''));
   res.flash('flash.saved');

@@ -11,6 +11,11 @@
     <img class="img-chosen" src="/site-img/<%= s.chosen %>" alt="" loading="lazy">
     <form method="post" action="/admin/images/<%= s.key %>/clear" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost"><%= t('img.clear') %></button></form>
   <% } %>
+  <form method="post" action="/admin/images/<%= s.key %>/upload" enctype="multipart/form-data" class="form img-up">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="small">📷 <%= t('img.upload_label') %><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
+    <button class="btn btn-sm btn-ghost">⬆ <%= t('img.upload') %></button>
+  </form>
   <form method="post" action="/admin/images/<%= s.key %>/generate" class="form img-gen" data-busy="⏳ <%= t('img.generating') %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <details><summary class="small muted"><%= t('img.prompt') %></summary><textarea name="prompt" rows="3"><%= s.prompt %></textarea></details>
