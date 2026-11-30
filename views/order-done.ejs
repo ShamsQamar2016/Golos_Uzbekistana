@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+<section class="card od">
+  <div class="od-check" aria-hidden="true">✓</div>
+  <h1><%= t('od.title') %></h1>
+  <p class="muted center"><%= t('od.sub', { n: o.id }) %></p>
+
+  <div class="od-sum">
+    <% var ph = voicePhoto({ photo_path: o.photo_path, is_minor: o.is_minor, category: o.category, id: o.vid }); %>
+    <% if (ph) { %><img class="vm-av vm-photo" src="<%= ph %>" alt=""><% } else { %><span class="vm-av <%= o.gender %>"><%= (o.voice_title || '?').charAt(0).toUpperCase() %></span><% } %>
+    <div class="od-sum-t"><b><%= o.voice_title %></b><small class="muted"><%= orderWhat(o) %></small></div>
+    <b class="od-price"><%= money(o.price_cents) %></b>
+  </div>
+  <p class="od-due">⏱ <%= t('order.due', { date: dt(o.due_at) }) %></p>
+
+  <ol class="od-steps">
+    <li class="done"><b>✓</b><span><strong><%= t('od.s1') %></strong><small><%= t('od.s1_d') %></small></span></li>
+    <li><b>2</b><span><strong><%= t('od.s2') %></strong><small><%= tgLinked ? t('od.s2_tg') : t('od.s2_mail') %></small></span></li>
+    <li><b>3</b><span><strong><%= t('od.s3') %></strong><small><%= t('od.s3_d') %></small></span></li>
+  </ol>
+  <p class="od-safe">🛡 <%= t('od.safe') %></p>
+
+  <div class="od-btns">
+    <a href="/dashboard" class="btn btn-accent btn-lg"><%= t('od.to_dash') %></a>
+    <a href="/voices" class="btn btn-outline-accent btn-lg"><%= t('od.more') %></a>
+  </div>
+  <% if (!tgLinked) { %><p class="muted small center"><a href="/dashboard#telegram">✈️ <%= t('od.tg_hint') %></a></p><% } %>
+</section>
+<%- include('partials/footer') %>

@@ -20,7 +20,9 @@
       audio = new Audio(p.dataset.src);
       audio.preload = 'none';
       audio.addEventListener('timeupdate', paint);
-      audio.addEventListener('pause', function () { p.classList.remove('playing'); });
+      audio.addEventListener('pause', function () { p.classList.remove('playing', 'loading'); });
+      audio.addEventListener('waiting', function () { p.classList.add('loading'); });
+      audio.addEventListener('playing', function () { p.classList.remove('loading'); });
       audio.addEventListener('ended', function () { p.classList.remove('playing'); bars.forEach(function (b) { b.classList.remove('on'); }); });
       audio.addEventListener('play', function () {
         p.classList.add('playing');
@@ -46,6 +48,33 @@
       if (a.paused) btn.click();
     });
   });
+
+  /* ---------- Ovoz kartochkasi: butun kartochka bosiladi ---------- */
+  document.querySelectorAll('.vm').forEach(function (card) {
+    var link = card.querySelector('.vm-name');
+    if (!link) return;
+    card.classList.add('vm-click');
+    card.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, .player, input, select, textarea, label')) return;
+      if (window.getSelection && String(window.getSelection())) return;
+      if (e.ctrlKey || e.metaKey) window.open(link.href, '_blank'); else location.href = link.href;
+    });
+  });
+
+  /* ---------- Katalog: mobil filtr paneli ---------- */
+  var catForm = document.querySelector('.cat-filters');
+  if (catForm && catForm.querySelector('.cat-open')) {
+    var catOpen = catForm.querySelector('.cat-open'), catBack = catForm.querySelector('.cat-back');
+    var catSet = function (on) {
+      catForm.classList.toggle('sheet-open', on); catBack.hidden = !on;
+      catOpen.setAttribute('aria-expanded', on ? 'true' : 'false');
+      document.body.classList.toggle('no-scroll', on);
+    };
+    catOpen.addEventListener('click', function () { catSet(true); });
+    catBack.addEventListener('click', function () { catSet(false); });
+    catForm.querySelector('.cat-close').addEventListener('click', function () { catSet(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') catSet(false); });
+  }
 
   /* ---------- Katalog: kartochka / ro'yxat ko'rinishi ---------- */
   var catalogBox = document.querySelector('.catalog-cards');

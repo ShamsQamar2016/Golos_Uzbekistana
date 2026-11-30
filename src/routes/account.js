@@ -301,8 +301,9 @@ router.post('/voices/:id/video-rate', requireUser, verifyCsrf, (req, res) => {
 
 router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
   const back = '/voices/' + Number(req.params.id);
+  let orderId;
   try {
-    orders.create({
+    orderId = orders.create({
       buyerId: req.user.id, voiceId: req.params.id, hours: req.body.hours, pkg: req.body.package, license: req.body.license,
       purpose: req.body.purpose, script: req.body.script, minorOk: req.body.minor_ok === '1',
     });
@@ -313,8 +314,19 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
     res.flash({ BAD_INPUT: 'auth.err_required', MINOR_CONFIRM: 'voice.err_minor_confirm', INSUFFICIENT_FUNDS: 'flash.insufficient' }[err.code] || 'flash.order_error', 'err');
     return res.redirect(back);
   }
-  res.flash('flash.order_created');
-  res.redirect('/dashboard');
+  res.redirect('/orders/' + orderId + '/done');
+});
+
+// Buyurtmadan keyingi sahifa: nima bo'ldi va keyingi qadamlar
+router.get('/orders/:id/done', requireUser, (req, res, next) => {
+  const o = get(
+    `SELECT o.*, v.title AS voice_title, v.gender, v.photo_path, v.is_minor, v.category, v.id AS vid
+     FROM orders o JOIN voices v ON v.id = o.voice_id WHERE o.id = ? AND o.buyer_id = ?`,
+    Number(req.params.id), req.user.id,
+  );
+  if (!o) return next();
+  const tg = get('SELECT 1 AS x FROM tg_accounts WHERE user_id = ?', req.user.id);
+  res.render('order-done', { title: '✓', o, tgLinked: !!tg });
 });
 
 function orderError(res, err) {
