@@ -300,7 +300,7 @@ router.get('/robots.txt', (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
-  const pages = ['/', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik']
+  const pages = ['/', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
     .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id));
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -322,6 +322,24 @@ router.get('/afsonaviy/shartnoma', (req, res) => {
   const all = require('../legal/legend-contract');
   const c = all[res.locals.locale] || all.uz;
   res.render('legend-contract', { title: c.title, c, share: config.OWNER_SHARE_PERCENT });
+});
+
+// Ommaviy oferta va aloqa (rekvizitlar)
+function legalVars(c) {
+  const fill = (s) => String(s).replace('{delivery}', config.DELIVERY_DAYS).replace('{review}', config.REVIEW_DAYS)
+    .replace('{rev}', config.MAX_REVISIONS).replace('{share}', config.OWNER_SHARE_PERCENT)
+    .replace('{min}', '$' + (config.MIN_PAYOUT_CENTS / 100).toFixed(0));
+  return { ...c, sections: c.sections.map(([h, items]) => [h, items.map(fill)]) };
+}
+router.get('/oferta', (req, res) => {
+  const all = require('../legal/oferta');
+  const c = legalVars(all[res.locals.locale] || all.uz);
+  res.render('oferta', { title: c.title, description: c.sub, c });
+});
+router.get('/aloqa', (req, res) => {
+  const all = require('../legal/oferta');
+  const c = all[res.locals.locale] || all.uz;
+  res.render('contacts', { title: res.locals.t('contacts.title'), c });
 });
 
 // Maxfiylik siyosati

@@ -885,3 +885,10 @@ form.inline { display: inline; }
 .page-hero .video-steps { justify-content: flex-start; margin: 0; }
 .page-hero.uc-hero { max-width: none; }
 audio { max-width: 100%; }
+
+.contact-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 20px; }
+.contact-card { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; }
+.contact-card .ic { font-size: 1.6rem; }
+.contact-card b { display: block; word-break: break-all; }
+.req-table td { padding: 8px 10px; vertical-align: top; }
+@media (max-width: 760px) { .contact-cards { grid-template-columns: 1fr; } }

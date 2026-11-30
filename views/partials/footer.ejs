@@ -5,8 +5,8 @@
     <% useCases.forEach(function (u) { %><a href="/ovoz/<%= u.slug %>"><%= u.icon %> <%= t('uc.' + u.slug + '.short') %></a><% }) %>
   </div>
   <div class="wrap footer-inner">
-    <span>© <%= new Date().getFullYear() %> Golos Uzbekistana · <%= t('footer.text') %></span>
-    <span class="footer-links"><a href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ Telegram</a> · <a href="/api-docs">🤖 API</a> · <a href="/rules"><%= t('nav.rules') %></a> · <a href="/maxfiylik"><%= t('nav.privacy') %></a></span>
+    <span>© <%= new Date().getFullYear() %> Golos Uzbekistana · <%= t('footer.text') %><br><span class="small muted"><%= t('footer.company') %></span></span>
+    <span class="footer-links"><a href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ Telegram</a> · <a href="/api-docs">🤖 API</a> · <a href="/rules"><%= t('nav.rules') %></a> · <a href="/oferta"><%= t('nav.oferta') %></a> · <a href="/maxfiylik"><%= t('nav.privacy') %></a> · <a href="/aloqa"><%= t('contacts.title') %></a></span>
   </div>
 </footer>
 </div>

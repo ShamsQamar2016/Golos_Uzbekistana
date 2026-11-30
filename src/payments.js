@@ -7,7 +7,7 @@
  * Sozlamalar (Render → Environment):
  *   Payme: PAYME_MERCHANT_ID, PAYME_KEY (kassa kaliti), PAYME_TEST=1 — test muhit (checkout.test.paycom.uz)
  *   Click: CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY
- *   Fiskal chek (Payme): PAYME_IKPU (MXIK kodi), PAYME_PACKAGE_CODE, PAYME_VAT (QQS foizi, standart 0)
+ *   Fiskal chek (Payme): PAYME_IKPU (MXIK kodi), PAYME_PACKAGE_CODE, PAYME_VAT (QQS foizi, standart 12)
  */
 const crypto = require('node:crypto');
 const { get, run, tx, changeBalance } = require('./db');
@@ -128,7 +128,7 @@ function paymeReceiptDetail(t) {
       title: 'Golos Uzbekistana: balansni to\'ldirish',
       price: t.amount_uzs * 100, count: 1,
       code: process.env.PAYME_IKPU, package_code: process.env.PAYME_PACKAGE_CODE || '',
-      vat_percent: Number(process.env.PAYME_VAT) || 0,
+      vat_percent: process.env.PAYME_VAT !== undefined ? Number(process.env.PAYME_VAT) : 12, // QQS to'lovchisi: 12%
     }],
   };
 }

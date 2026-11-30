@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<section class="narrow">
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>📞 <%= t('contacts.title') %></h1><p class="lead"><%= t('contacts.sub') %></p></div></div>
+  <div class="contact-cards">
+    <a class="card contact-card" href="tel:+998946483343"><span class="ic">📞</span><span><b>+998 94 648 33 43</b><small class="muted"><%= t('contacts.phone') %></small></span></a>
+    <a class="card contact-card" href="mailto:shamsqamar2016@mail.ru"><span class="ic">✉️</span><span><b>shamsqamar2016@mail.ru</b><small class="muted">Email</small></span></a>
+    <a class="card contact-card" href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener"><span class="ic">✈️</span><span><b>@<%= tgBot %></b><small class="muted"><%= t('contacts.tg') %></small></span></a>
+  </div>
+  <h3><%= c.req_title %></h3>
+  <div class="table-wrap"><table class="req-table"><% c.req.forEach(function (r) { %><tr><td class="muted"><%= r[0] %></td><td><b><%= r[1] %></b></td></tr><% }) %></table></div>
+  <p class="small"><a href="/oferta">📄 <%= t('nav.oferta') %></a> · <a href="/maxfiylik">🔒 <%= t('nav.privacy') %></a> · <a href="/rules">📜 <%= t('nav.rules') %></a></p>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<section class="narrow contract">
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>📄 <%= c.title %></h1><p class="lead"><%= c.sub %></p><p class="lead small"><%= c.updated %></p></div></div>
+  <p><%= c.intro %></p>
+  <% c.sections.forEach(function (s) { %>
+    <h3><%= s[0] %></h3>
+    <ul><% s[1].forEach(function (item) { %><li><%= item %></li><% }) %></ul>
+  <% }) %>
+  <h3><%= c.req_title %></h3>
+  <div class="table-wrap"><table class="req-table"><% c.req.forEach(function (r) { %><tr><td class="muted"><%= r[0] %></td><td><b><%= r[1] %></b></td></tr><% }) %></table></div>
+  <p class="no-print"><button type="button" class="btn btn-ghost" onclick="window.print()">🖨 <%= t('contract.print') %></button></p>
+</section>
+<%- include('partials/footer') %>
