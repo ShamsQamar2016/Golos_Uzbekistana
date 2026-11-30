@@ -10,8 +10,8 @@
     </div>
     <p class="muted small"><%= t('home.price_note') %></p>
   </div>
-  <% if (siteImg.hero) { %>
-  <div class="hero-photo" aria-hidden="true"><img src="<%= siteImg.hero %>" alt="" fetchpriority="high"></div>
+  <% if (true) { %>
+  <div class="hero-photo" aria-hidden="true"><img src="<%= siteImg.hero || '/static/img/hero.jpg' %>" alt="" fetchpriority="high"></div>
   <% } else { %>
   <div class="hero-art" aria-hidden="true">
     <div class="hero-wave"><% for (var i = 0; i < 36; i++) { %><i style="--h:<%= 15 + ((i * 37) % 80) %>%; --d:<%= (i % 9) * 0.11 %>s"></i><% } %></div>

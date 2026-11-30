@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Golos Uzbekistana">
   <meta property="og:locale" content="<%= locale === 'ru' ? 'ru_RU' : 'uz_UZ' %>">
-  <% var ogImg = (publicUrl || '') + '/static/img/og.jpg'; %>
+  <% var ogImg = (publicUrl || '') + '/static/img/og-' + (locale === 'ru' || locale === 'uz-cyrl' ? locale : 'uz') + '.jpg?v=2'; %>
   <meta property="og:image" content="<%= ogImg %>">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
