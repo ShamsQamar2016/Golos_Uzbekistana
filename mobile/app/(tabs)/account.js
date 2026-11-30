@@ -1,10 +1,10 @@
 // Kabinet: balans, tarix, pul yechish, ovozlarim, til, chiqish
 import { useCallback, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { API_URL, get, money, post } from '../../src/api';
-import { Badge, Button, Card, Chip, ErrorBox, Field, H, NeedLogin, Notice, Screen, T, useLoad } from '../../src/ui';
+import { Badge, Button, Card, Check, Chip, ErrorBox, Field, H, NeedLogin, Notice, PasswordField, Screen, T, useLoad } from '../../src/ui';
 
 const LANGS = [['uz', "O'zbekcha"], ['uz-cyrl', 'Ўзбекча'], ['ru', 'Русский']];
 
@@ -15,6 +15,8 @@ export default function Account() {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('');
   const [pay, setPay] = useState({ busy: false, error: null, ok: false });
+  // Hisobni o'chirish (Google Play talabi)
+  const [del, setDel] = useState({ open: false, password: '', forfeit: false, busy: false, error: null });
   useFocusEffect(useCallback(() => { if (user) { dash.reload(true); refreshUser(); } }, [user && user.id])); // eslint-disable-line react-hooks/exhaustive-deps
 
   const langPicker = (
@@ -39,8 +41,6 @@ export default function Account() {
         <T muted>{user.name} · {user.email}</T>
         <T muted small>{t('acc.balance')}</T>
         <H size={32} style={{ color: c.green }}>{money(user.balance_cents)}</H>
-        <T muted small>{t('acc.topup', { bot: cfg.data ? cfg.data.telegram_bot : '' })}</T>
-        {cfg.data ? <Button small kind="ghost" title="✈️ Telegram" onPress={() => Linking.openURL('https://t.me/' + cfg.data.telegram_bot)} /> : null}
       </Card>
 
       <Card>
@@ -78,6 +78,26 @@ export default function Account() {
       {langPicker}
       <Button kind="ghost" title={t('acc.site')} onPress={() => Linking.openURL(API_URL)} />
       <Button kind="danger" title={t('auth.logout')} onPress={logout} />
+
+      <Card>
+        {!del.open ? (
+          <Button small kind="ghost" title={'🗑 ' + t('del.title')} onPress={() => setDel((x) => ({ ...x, open: true }))} />
+        ) : (
+          <>
+            <H size={16}>🗑 {t('del.title')}</H>
+            <T muted small>{t('del.text')}</T>
+            {user.balance_cents > 0 ? <Check label={t('del.forfeit', { sum: money(user.balance_cents) })} value={del.forfeit} onChange={(v) => setDel((x) => ({ ...x, forfeit: v }))} /> : null}
+            <PasswordField label={t('del.password')} value={del.password} onChangeText={(v) => setDel((x) => ({ ...x, password: v }))} />
+            <ErrorBox error={del.error} />
+            <Button kind="danger" title={t('del.btn')} busy={del.busy} disabled={!del.password || (user.balance_cents > 0 && !del.forfeit)}
+              onPress={() => Alert.alert(t('del.confirm_q'), '', [{ text: t('cancel'), style: 'cancel' }, { text: t('ok'), style: 'destructive', onPress: async () => {
+                setDel((x) => ({ ...x, busy: true, error: null }));
+                try { await post('/me/delete', { password: del.password, forfeit: del.forfeit }); logout(); } catch (e) { setDel((x) => ({ ...x, busy: false, error: e })); }
+              } }])} />
+            <Button small kind="ghost" title={t('cancel')} onPress={() => setDel({ open: false, password: '', forfeit: false, busy: false, error: null })} />
+          </>
+        )}
+      </Card>
     </Screen>
   );
 }

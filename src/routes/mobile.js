@@ -370,6 +370,21 @@ router.post('/orders/:id/accept', needUser, (req, res) => {
   res.json({ ok: true });
 });
 
+// Hisobni o'chirish (Google Play talabi). Javob: { ok } yoki xato kodi
+router.post('/me/delete', needUser, async (req, res) => {
+  const b = req.body || {};
+  const u = get('SELECT password_hash FROM users WHERE id = ?', req.user.id);
+  if (!auth.checkPassword(String(b.password || ''), u.password_hash)) return fail(res, 400, 'BAD_PASSWORD', 'del.err_password');
+  const delAcc = require('../account-delete');
+  try {
+    await delAcc.deleteAccount(req.user.id, { forfeitBalance: Boolean(b.forfeit) });
+  } catch (err) {
+    if (!(err instanceof delAcc.DeleteError)) throw err;
+    return fail(res, 400, err.code, { ACTIVE_ORDERS: 'del.err_orders', BALANCE: 'del.err_balance', ADMIN: 'del.err_admin' }[err.code]);
+  }
+  res.json({ ok: true });
+});
+
 router.post('/orders/:id/review', needUser, (req, res) => {
   const o = ownOrder(req, res, 'buyer'); if (!o) return;
   const reviews = require('../reviews');

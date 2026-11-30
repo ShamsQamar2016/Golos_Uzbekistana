@@ -66,6 +66,30 @@ router.get('/dashboard', requireUser, (req, res) => {
   });
 });
 
+// Hisobni o'chirish (ochiq sahifa — Google Play uchun manzil; kirgan foydalanuvchi uchun forma)
+const delAcc = require('../account-delete');
+router.get('/hisobni-ochirish', (req, res) => {
+  res.render('account-delete', {
+    title: res.locals.t('del.title'), state: req.user ? delAcc.check(req.user.id) : null, done: req.query.done === '1',
+  });
+});
+router.post('/hisobni-ochirish', requireUser, verifyCsrf, async (req, res) => {
+  const u = get('SELECT password_hash FROM users WHERE id = ?', req.user.id);
+  if (!require('../auth').checkPassword(String(req.body.password || ''), u.password_hash)) {
+    res.flash('del.err_password', 'err');
+    return res.redirect('/hisobni-ochirish');
+  }
+  try {
+    await delAcc.deleteAccount(req.user.id, { forfeitBalance: req.body.forfeit === '1' });
+  } catch (err) {
+    if (!(err instanceof delAcc.DeleteError)) throw err;
+    res.flash({ ACTIVE_ORDERS: 'del.err_orders', BALANCE: 'del.err_balance', ADMIN: 'del.err_admin' }[err.code], 'err');
+    return res.redirect('/hisobni-ochirish');
+  }
+  res.clearCookie('gu_session');
+  res.redirect('/hisobni-ochirish?done=1');
+});
+
 // Email xabarnomalarini yoqish / o'chirish (kabinetdan)
 router.post('/notify/email', requireUser, verifyCsrf, (req, res) => {
   run('UPDATE users SET email_notify = ? WHERE id = ?', req.body.on === '1' ? 1 : 0, req.user.id);

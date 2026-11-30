@@ -57,7 +57,7 @@ module.exports = {
     [
      "Ma'lumotlaringizni ko'rish va tuzatish (kabinetda).",
      "Ovozni yashirish, AI ruxsatini o'chirish yoki ovozni butunlay olib tashlashni so'rash.",
-     "Hisobni va ma'lumotlarni o'chirishni so'rash.",
+     "Hisobni va ma'lumotlarni o'chirish — kabinetda yoki sonomedia.uz/hisobni-ochirish sahifasida.",
      "Bu so'rovlar uchun Telegram bot orqali yozing — 7 kun ichida javob beramiz."
     ]
    ],
@@ -140,7 +140,7 @@ module.exports = {
     [
      "Маълумотларингизни кўриш ва тузатиш (кабинетда).",
      "Овозни яшириш, AI рухсатини ўчириш ёки овозни бутунлай олиб ташлашни сўраш.",
-     "Ҳисобни ва маълумотларни ўчиришни сўраш.",
+     "Ҳисобни ва маълумотларни ўчириш — кабинетда ёки sonomedia.uz/hisobni-ochirish саҳифасида.",
      "Бу сўровлар учун Телеграм бот орқали ёзинг — 7 кун ичида жавоб берамиз."
     ]
    ],
@@ -223,7 +223,7 @@ module.exports = {
     [
      "Просматривать и исправлять свои данные (в кабинете).",
      "Скрыть голос, отключить разрешение для AI или попросить полностью удалить голос.",
-     "Попросить удалить аккаунт и данные.",
+     "Удалить аккаунт и данные — в кабинете, в приложении или на странице sonomedia.uz/hisobni-ochirish.",
      "Для этих запросов напишите в Telegram-бот — ответим в течение 7 дней."
     ]
    ],

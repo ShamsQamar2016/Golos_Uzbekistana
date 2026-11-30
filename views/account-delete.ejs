@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<section class="narrow">
+  <div class="page-hero"><div class="hb-wave" aria-hidden="true"><% for (var wi = 0; wi < 22; wi++) { %><i style="height:<%= 18 + ((wi * 53) % 70) %>%"></i><% } %></div><div class="ph-text"><h1>🗑 <%= t('del.title') %></h1><p class="lead"><%= t('del.sub') %></p></div></div>
+  <% if (done) { %>
+    <p class="flash flash-ok">✅ <%= t('del.done') %></p>
+  <% } %>
+  <div class="card">
+    <h2 class="h3"><%= t('del.what_title') %></h2>
+    <ul><% t('del.what').forEach(function (x) { %><li><%= x %></li><% }) %></ul>
+    <p class="muted small"><%= t('del.app_hint') %></p>
+  </div>
+  <% if (state) { %>
+    <% if (state.activeOrders) { %>
+      <p class="note note-warn">⏳ <%= t('del.err_orders') %> (<%= state.activeOrders %>)</p>
+    <% } else { %>
+    <form method="post" action="/hisobni-ochirish" class="card form" onsubmit="return confirm(<%= JSON.stringify(t('del.confirm_q')) %>)">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (state.balance > 0) { %>
+        <p class="note note-warn">💰 <%= t('del.balance_note', { sum: money(state.balance) }) %> <a href="/dashboard"><%= t('nav.dashboard') %> →</a></p>
+        <label class="check"><input type="checkbox" name="forfeit" value="1" required> <span><%= t('del.forfeit', { sum: money(state.balance) }) %></span></label>
+      <% } %>
+      <label><%= t('del.password') %><input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn btn-danger btn-block">🗑 <%= t('del.btn') %></button>
+    </form>
+    <% } %>
+  <% } else if (!done) { %>
+    <p><a class="btn" href="/login?next=/hisobni-ochirish"><%= t('del.login') %></a></p>
+    <p class="muted small"><%= t('del.no_access') %> <a href="/aloqa"><%= t('contacts.title') %> →</a></p>
+  <% } %>
+</section>
+<%- include('partials/footer') %>
