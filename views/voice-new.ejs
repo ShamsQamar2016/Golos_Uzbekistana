@@ -1,5 +1,6 @@
 <%- include('partials/header') %>
 <section class="narrow">
+  <% if (siteImg.add) { %><div class="page-banner" style="background-image:url('<%= siteImg.add %>')" aria-hidden="true"></div><% } %>
   <h1><%= t('new.title') %></h1>
   <p class="lead"><%= t('new.intro') %> <a href="/rules" target="_blank"><%= t('nav.rules') %></a></p>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>

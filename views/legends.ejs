@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<section class="retro-hero legend-hero">
+<section class="retro-hero legend-hero<%= siteImg.legend ? ' has-photo' : '' %>"<% if (siteImg.legend) { %> style="--legend-img:url('<%= siteImg.legend %>')"<% } %>>
   <h1>🏛️ <%= t('legends.title') %></h1>
   <p class="legend-sub"><%= t('legends.subtitle') %></p>
   <p><%= t('legends.intro') %></p>

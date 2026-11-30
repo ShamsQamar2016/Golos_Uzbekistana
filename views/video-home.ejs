@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<% if (siteImg.video) { %><div class="page-banner" style="background-image:url('<%= siteImg.video %>')" aria-hidden="true"></div><% } %>
 <section class="video-hero">
   <h1>🎥 <%= t('video.title') %></h1>
   <p class="lead"><%= t('video.lead2') %></p>

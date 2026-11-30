@@ -29,6 +29,7 @@ function translator(locale) {
   const defaults = {
     share: config.OWNER_SHARE_PERCENT,
     price: money(config.REGULAR_PRICE_CENTS),
+    ai: money(config.AI_PRICE_CENTS_PER_1K),
     min: money(config.MIN_PAYOUT_CENTS),
     review: config.REVIEW_DAYS,
     rev: config.MAX_REVISIONS,

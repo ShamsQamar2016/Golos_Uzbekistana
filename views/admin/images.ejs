@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1>🖼 <%= t('img.title') %></h1>
+<p class="muted"><%= t('img.intro') %></p>
+<% if (!hasKey) { %><p class="flash flash-err"><%= t('img.err_key') %></p><% } %>
+<% slots.forEach(function (s) { %>
+<section class="card img-slot" id="<%= s.key %>">
+  <h2 class="h3"><%= t('img.slot.' + s.key) %></h2>
+  <% if (s.chosen) { %>
+    <p class="small">✅ <%= t('img.current') %>:</p>
+    <img class="img-chosen" src="/site-img/<%= s.chosen %>" alt="" loading="lazy">
+    <form method="post" action="/admin/images/<%= s.key %>/clear" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost"><%= t('img.clear') %></button></form>
+  <% } %>
+  <form method="post" action="/admin/images/<%= s.key %>/generate" class="form img-gen" data-busy="⏳ <%= t('img.generating') %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <details><summary class="small muted"><%= t('img.prompt') %></summary><textarea name="prompt" rows="3"><%= s.prompt %></textarea></details>
+    <button class="btn btn-sm" <%= hasKey ? '' : 'disabled' %>>✨ <%= t('img.generate') %></button>
+  </form>
+  <% if (s.candidates.length) { %>
+  <div class="img-grid">
+    <% s.candidates.forEach(function (c) { %>
+      <div class="img-cand <%= c === s.chosen ? 'on' : '' %>">
+        <img src="/site-img/<%= c %>" alt="" loading="lazy">
+        <div class="img-acts">
+          <form method="post" action="/admin/images/<%= s.key %>/pick" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="name" value="<%= c %>"><button class="btn btn-sm" <%= c === s.chosen ? 'disabled' : '' %>>✓ <%= t('img.pick') %></button></form>
+          <form method="post" action="/admin/images/<%= s.key %>/delete" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="name" value="<%= c %>"><button class="btn btn-sm btn-ghost">🗑</button></form>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+  <% } %>
+</section>
+<% }) %>
+<script>document.querySelectorAll('.img-gen').forEach(function (f) { f.addEventListener('submit', function () { var b = f.querySelector('button'); setTimeout(function () { b.disabled = true; b.textContent = f.dataset.busy; }, 0); }); });</script>
+<%- include('../partials/footer') %>

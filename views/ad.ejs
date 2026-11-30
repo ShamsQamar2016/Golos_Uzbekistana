@@ -1,5 +1,6 @@
 <%- include('partials/header') %>
 <section class="narrow ad-page">
+  <% if (siteImg.ad) { %><div class="page-banner" style="background-image:url('<%= siteImg.ad %>')" aria-hidden="true"></div><% } %>
   <h1>📢 <%= t('ad.title') %></h1>
   <p class="lead"><%= t('ad.intro') %></p>
   <ol class="ad-steps muted small"><li><%= t('ad.s1') %></li><li><%= t('ad.s2') %></li><li><%= t('ad.s3') %></li></ol>

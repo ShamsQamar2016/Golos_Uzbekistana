@@ -10,12 +10,28 @@
     </div>
     <p class="muted small"><%= t('home.price_note') %></p>
   </div>
+  <% if (siteImg.hero) { %>
+  <div class="hero-photo" aria-hidden="true"><img src="<%= siteImg.hero %>" alt="" fetchpriority="high"></div>
+  <% } else { %>
   <div class="hero-art" aria-hidden="true">
     <div class="hero-wave"><% for (var i = 0; i < 36; i++) { %><i style="--h:<%= 15 + ((i * 37) % 80) %>%; --d:<%= (i % 9) * 0.11 %>s"></i><% } %></div>
   </div>
+  <% } %>
 </section>
 
 <%- include('partials/try-box') %>
+
+<section class="ways">
+  <a class="card way" href="/voices">
+    <% if (siteImg.live) { %><img src="<%= siteImg.live %>" alt="" loading="lazy"><% } else { %><span class="way-ico">🎙️</span><% } %>
+    <b><%= t('home.way_live') %></b><span class="muted small"><%= t('home.way_live_text') %></span></a>
+  <a class="card way" href="/reklama">
+    <% if (siteImg.ai) { %><img src="<%= siteImg.ai %>" alt="" loading="lazy"><% } else { %><span class="way-ico">✨</span><% } %>
+    <b><%= t('home.way_ai') %></b><span class="muted small"><%= t('home.way_ai_text') %></span></a>
+  <a class="card way" href="/video">
+    <% if (siteImg.video) { %><img src="<%= siteImg.video %>" alt="" loading="lazy"><% } else { %><span class="way-ico">🎥</span><% } %>
+    <b><%= t('home.way_video') %></b><span class="muted small"><%= t('home.way_video_text') %></span></a>
+</section>
 
 <% if (showcases.length) { %>
 <section class="show-home">

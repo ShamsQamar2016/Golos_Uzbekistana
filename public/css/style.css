@@ -742,3 +742,24 @@ body { display: block; }
 .ad-page textarea, .ad-page select { width: 100%; }
 .ad-steps { margin: 0 0 6px 18px; }
 .ad-msg.err, .ad-pmsg.err { color: var(--red, #c0392b); }
+
+/* Sayt bezak rasmlari */
+.hero-photo { border-radius: 24px; overflow: hidden; aspect-ratio: 4/3; box-shadow: var(--shadow); }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+.way { display: grid; gap: 6px; text-decoration: none; color: inherit; overflow: hidden; padding: 0 0 14px; }
+.way img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.way b, .way > span { padding: 0 14px; }
+.way-ico { font-size: 2.4rem; padding: 18px 14px 0; }
+.page-banner { height: 180px; border-radius: 18px; background-size: cover; background-position: center; margin: 8px 0 18px; }
+.legend-hero.has-photo { background: linear-gradient(90deg, rgba(40,28,12,.92), rgba(40,28,12,.55)), var(--legend-img) center/cover; }
+.img-slot { margin: 16px 0; display: grid; gap: 10px; }
+.img-chosen { max-width: 360px; width: 100%; border-radius: 12px; }
+.img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.img-cand { border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: var(--card); }
+.img-cand.on { border-color: var(--primary); }
+.img-cand img { width: 100%; display: block; aspect-ratio: 16/10; object-fit: cover; }
+.img-acts { display: flex; gap: 6px; padding: 6px; }
+.img-slot textarea { width: 100%; }
+form.inline { display: inline; }
+@media (max-width: 760px) { .ways { grid-template-columns: 1fr; } .page-banner { height: 130px; } }

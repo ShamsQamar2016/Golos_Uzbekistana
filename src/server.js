@@ -49,6 +49,7 @@ app.use((req, res, next) => {
   res.locals.v = ASSET_VERSION;
   res.locals.legendEnabled = config.LEGEND_ENABLED;
   res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
+  res.locals.siteImg = require('./site-images').all(); // admin tanlagan bezak rasmlari
   res.locals.tryChars = config.FREE_TRY_CHARS;
   res.locals.publicUrl = config.PUBLIC_URL;
   res.locals.useCases = require('./usecases');
@@ -64,6 +65,7 @@ app.use(require('./routes/tts'));
 app.use(require('./routes/showcase'));
 app.use(require('./routes/video'));
 app.use(require('./routes/ad'));
+app.use(require('./routes/admin-images'));
 app.use('/admin', require('./routes/admin-showcase'));
 app.use('/admin', require('./routes/admin'));
 
