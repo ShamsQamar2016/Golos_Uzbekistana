@@ -8,7 +8,7 @@ const enabled = () => Boolean(process.env.RESEND_API_KEY);
 
 async function send({ to, subject, html, text }) {
   if (!enabled()) return false;
-  const res = await fetch('https://api.resend.com/emails', {
+  const res = await fetch((process.env.RESEND_API_BASE || 'https://api.resend.com') + '/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({

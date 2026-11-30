@@ -330,6 +330,8 @@ addColumn('tts_jobs', 'review_note', 'TEXT');
 addColumn('tts_jobs', 'reviewed_at', 'TEXT');
 addColumn('voices', 'rating_sum', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('voices', 'rating_count', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'locale', 'TEXT');                  // oxirgi tanlangan til (xabarnomalar uchun)
+addColumn('users', 'email_notify', 'INTEGER NOT NULL DEFAULT 1'); // email xabarnomalar (Telegram ulanmagan bo'lsa)
 addColumn('tg_accounts', 'lang', 'TEXT');
 addColumn('orders', 'package', 'TEXT');
 addColumn('tts_jobs', 'mix_path', 'TEXT');           // audio reklama: ovoz + fon musiqasi

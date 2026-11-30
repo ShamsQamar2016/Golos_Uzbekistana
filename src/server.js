@@ -54,7 +54,11 @@ app.use((req, res, next) => {
   res.locals.qLang = ['uz', 'uz-cyrl', 'ru'].includes(req.query.lang) ? req.query.lang : null; // SEO: tilga xos manzil
   res.locals.metrikaId = config.YANDEX_METRIKA_ID;
   res.locals.gaId = config.GA_MEASUREMENT_ID;
-  res.locals.siteImg = require('./site-images').all(); // admin tanlagan bezak rasmlari
+  res.locals.siteImg = require('./site-images').all();
+  // Foydalanuvchining tili — xabarnomalarni shu tilda yuborish uchun
+  if (req.user && req.user.locale !== res.locals.locale) {
+    require('./db').run('UPDATE users SET locale = ? WHERE id = ?', res.locals.locale, req.user.id);
+  } // admin tanlagan bezak rasmlari
   res.locals.tryChars = config.FREE_TRY_CHARS;
   res.locals.publicUrl = config.PUBLIC_URL;
   res.locals.useCases = require('./usecases');

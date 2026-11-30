@@ -20,6 +20,15 @@
   </div>
 </div>
 
+<section id="notify" class="card tg-card">
+  <h2 class="h3">🔔 <%= t('notify.title') %></h2>
+  <p class="muted small"><%= tgAccount ? t('notify.via_tg') : t('notify.via_email', { email: user.email }) %></p>
+  <form method="post" action="/notify/email" class="inline">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="on" value="<%= user.email_notify ? 0 : 1 %>">
+    <span><%= user.email_notify ? '✅ ' + t('notify.email_on') : '⛔ ' + t('notify.email_off') %></span>
+    <button class="btn btn-sm btn-ghost"><%= user.email_notify ? t('notify.turn_off') : t('notify.turn_on') %></button>
+  </form>
+</section>
 <% if (tgOn) { %>
 <section id="telegram" class="card tg-card">
   <h2 class="h3">🤖 <%= t('tg.title') %></h2>

@@ -61,6 +61,21 @@ router.get('/dashboard', requireUser, (req, res) => {
   });
 });
 
+// Email xabarnomalarini yoqish / o'chirish (kabinetdan)
+router.post('/notify/email', requireUser, verifyCsrf, (req, res) => {
+  run('UPDATE users SET email_notify = ? WHERE id = ?', req.body.on === '1' ? 1 : 0, req.user.id);
+  res.flash('flash.saved');
+  res.redirect('/dashboard#notify');
+});
+// Xatdagi "o'chirish" havolasi (kirishsiz, imzo bilan)
+router.get('/notify/off', (req, res, next) => {
+  const id = Number(req.query.u);
+  const ok = id && String(req.query.t || '') === require('../telegram-tts').unsubToken(id);
+  if (!ok) return next();
+  run('UPDATE users SET email_notify = 0 WHERE id = ?', id);
+  res.render('error', { title: res.locals.t('notify.off_title'), message: res.locals.t('notify.off_text') });
+});
+
 // Telegram botni hisobga ulash: bir martalik havola (15 daqiqa)
 router.post('/telegram/link', requireUser, verifyCsrf, (req, res) => {
   const code = require('../telegram-tts').createCode(req.user.id);

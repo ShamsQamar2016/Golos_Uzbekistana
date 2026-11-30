@@ -260,18 +260,64 @@ async function handleCallback(cq, tg) {
 function notifyUser(userId, key, vars = {}) {
   try {
     const tg = require('./telegram');
-    if (!tg.isEnabled() || !userId) return;
-    const acc = get('SELECT a.chat_id, a.lang FROM tg_accounts a JOIN users u ON u.id = a.user_id WHERE a.user_id = ? AND u.is_blocked = 0', userId);
-    if (!acc) return;
+    if (!userId) return;
+    const u = get('SELECT id, email, name, locale, email_notify, is_blocked FROM users WHERE id = ?', userId);
+    if (!u || u.is_blocked) return;
+    const acc = tg.isEnabled() && get('SELECT chat_id, lang FROM tg_accounts WHERE user_id = ?', userId);
+    // Telegram ulanmagan bo'lsa — email orqali (foydalanuvchi o'chirmagan bo'lsa)
+    if (!acc) return emailUser(u, key, vars);
     const lang = acc.lang === 'ru' ? 'ru' : 'uz';
-    const v = { ...vars };
-    for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0);
-    if (v.due) v.due = require('./i18n').dt(v.due); // Toshkent vaqti
-    if (v.pkg) v.what = String(TXT[lang].pkg[v.pkg] || TXT[lang].pkg.hourly).replace('{hours}', v.hours);
-    tg.sendTo(acc.chat_id, tr(lang, key, v));
+    tg.sendTo(acc.chat_id, tr(lang, key, fillVars(lang, vars)));
   } catch (err) {
     console.error('Telegram notifyUser:', err.message);
   }
 }
 
-module.exports = { handleMessage, handleCallback, createCode, accountOf, unlinkUser, notifyUser };
+function fillVars(lang, vars) {
+  const v = { ...vars };
+  for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0);
+  if (v.due) v.due = require('./i18n').dt(v.due);
+  if (v.pkg) v.what = String(TXT[lang].pkg[v.pkg] || TXT[lang].pkg.hourly).replace('{hours}', v.hours);
+  return v;
+}
+
+/** Xabarnomalarni o'chirish havolasi uchun imzo (bazadagi maxfiy kalit bilan) */
+function notifySecret() {
+  let row = get("SELECT value FROM settings WHERE key = 'notify_secret'");
+  if (!row) {
+    run("INSERT OR IGNORE INTO settings (key, value) VALUES ('notify_secret', ?)", crypto.randomBytes(24).toString('hex'));
+    row = get("SELECT value FROM settings WHERE key = 'notify_secret'");
+  }
+  return row.value;
+}
+const unsubToken = (userId) => crypto.createHmac('sha256', notifySecret()).update('unsub:' + userId).digest('hex').slice(0, 24);
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const UNSUB = { uz: "Bunday xatlarni olishni xohlamasangiz — o'chirib qo'ying", 'uz-cyrl': 'Бундай хатларни олишни хоҳламасангиз — ўчириб қўйинг', ru: 'Отписаться от таких писем' };
+const TG_HINT = {
+  uz: "💡 Xabarlarni Telegram'da darhol olish uchun: Kabinet → «🤖 Telegram» → «Ulash».",
+  'uz-cyrl': "💡 Хабарларни Telegram'да дарҳол олиш учун: Кабинет → «🤖 Telegram» → «Улаш».",
+  ru: '💡 Чтобы получать уведомления сразу в Telegram: Кабинет → «🤖 Telegram» → «Подключить».',
+};
+
+function emailUser(u, key, vars) {
+  const mail = require('./mail');
+  if (!mail.enabled() || !u.email || !u.email_notify) return;
+  const loc = ['ru', 'uz-cyrl'].includes(u.locale) ? u.locale : 'uz';
+  const lang = loc === 'ru' ? 'ru' : 'uz';
+  let text = tr(lang, key, fillVars(lang, vars));
+  if (loc === 'uz-cyrl') text = require('./translit').toCyrillic(text);
+  const lines = text.split('\n');
+  const subject = lines[0].replace(/^[^\p{L}\d]+/u, '').slice(0, 120) || 'Golos Uzbekistana';
+  const unsub = `${site()}/notify/off?u=${u.id}&t=${unsubToken(u.id)}`;
+  const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0b7a8f">$1</a>');
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d2a33;max-width:560px">
+<p style="margin:0 0 14px;font-weight:bold;color:#0b7a8f">Golos Uzbekistana</p>
+${lines.map((l) => `<p style="margin:0 0 8px">${linkify(l)}</p>`).join('')}
+<p style="margin:18px 0 6px;color:#5b6b75;font-size:13px">${esc(TG_HINT[loc])}</p>
+<p style="margin:0;color:#8a98a2;font-size:12px"><a href="${unsub}" style="color:#8a98a2">${esc(UNSUB[loc])}</a></p></div>`;
+  mail.send({ to: u.email, subject, html, text: text + '\n\n' + TG_HINT[loc] + '\n' + UNSUB[loc] + ': ' + unsub })
+    .catch((err) => console.error('Email xabarnoma:', err.message));
+}
+
+module.exports = { handleMessage, handleCallback, createCode, accountOf, unlinkUser, notifyUser, unsubToken };
