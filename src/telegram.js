@@ -133,6 +133,9 @@ async function handleUpdate(u) {
   if (adminChat() && chatId === String(adminChat())) {
     const replyTo = msg.reply_to_message && msg.reply_to_message.message_id;
     if (!replyTo) {
+      // Admin o'zining sayt hisobini ham shu Telegram'ga ulashi mumkin («/start acc_…» havolasi) va keyin
+      // bot orqali ovozlashtiradi — bunday xabarlarni oddiy foydalanuvchi kabi ko'ramiz
+      if (await require('./telegram-tts').handleMessage(msg, tgTools)) return;
       // Admin o'zi botni ochsa — qanday ishlashini tushuntiramiz (foydalanuvchiga hech narsa ketmaydi)
       if (text.startsWith('/start') || text === '/help') return send(chatId, ADMIN_HELP);
       return send(chatId, "ℹ️ Javob berish uchun foydalanuvchi xabariga «Reply» (Ответить) qiling. Oddiy xabar hech kimga yuborilmaydi.");
