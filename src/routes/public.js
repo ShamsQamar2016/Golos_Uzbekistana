@@ -204,7 +204,7 @@ router.get('/diktor/:id', (req, res, next) => {
      ORDER BY v.category = 'famous' DESC, v.plays DESC`, id,
   );
   if (!voices.length) return next();
-  const name = require('../performer').label({ owner_name: u.name, owner_display: u.display_name });
+  const name = require('../performer').label({ owner_name: u.name, owner_display: u.display_name }) || `${res.locals.t('perf.eyebrow')} #${id}`;
   const rating = voices.reduce((a, v) => ({ sum: a.sum + (v.rating_sum || 0), n: a.n + (v.rating_count || 0) }), { sum: 0, n: 0 });
   const done = get("SELECT COUNT(*) AS n FROM orders WHERE owner_id = ? AND status = 'completed'", id).n;
   res.render('performer', {

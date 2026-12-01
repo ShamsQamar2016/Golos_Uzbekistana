@@ -21,3 +21,14 @@ test('sahna nomi tekshiruvi', () => {
   assert.ok(perf.clean('A').error);
   assert.deepStrictEqual(perf.clean("O'tkir Sa'dullayev"), { value: "O'tkir Sa'dullayev" });
 });
+
+test('familiya oldin yozilgan bo\'lsa ham faqat ism olinadi', () => {
+  assert.strictEqual(perf.firstName('Салахов Мухиддин'), 'Мухиддин');
+  assert.strictEqual(perf.firstName('Salahova Iroda'), 'Iroda');
+  assert.strictEqual(perf.firstName('Салахов Мухиддин Хуснитдинович'), 'Мухиддин');
+  assert.strictEqual(perf.firstName('Karimov Aziz Karim o\'g\'li'), 'Aziz');
+  assert.strictEqual(perf.firstName('Aliyeva Madina'), 'Madina');
+  assert.strictEqual(perf.firstName('Zarina Rahimzoda'), 'Zarina');
+  assert.strictEqual(perf.firstName('Muhiddin'), 'Muhiddin');
+  assert.strictEqual(perf.firstName('Салахов'), '', 'faqat familiya bo\'lsa ko\'rsatilmaydi');
+});

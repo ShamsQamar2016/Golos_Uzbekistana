@@ -214,7 +214,7 @@ function voiceJson(req, v) {
     category: v.category,
     profession: v.profession,
     // Bola va afsonaviy ovozlarda egasining ismi ko'rsatilmaydi
-    owner_name: v.is_minor || v.category === 'legend' ? null : require('../performer').label(v),
+    owner_name: v.is_minor || v.category === 'legend' ? null : (require('../performer').label(v) || null),
     owner_id: v.is_minor || v.category === 'legend' ? null : v.owner_id,
     legend_name: v.legend_name || null,
     legend_years: v.legend_years || null,

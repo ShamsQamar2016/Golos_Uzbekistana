@@ -27,7 +27,7 @@
         <div class="muted small"><% if (isLegend) { %><b><%= voice.legend_name %></b><%= voice.legend_years ? ' (' + voice.legend_years + ')' : '' %>
           <% if (voice.profession) { %> · <%= t('profession.' + voice.profession) %><% } %>
           <div class="badge-legend big">🏛️ <%= t('legend.badge') %> · <%= t('legend.heirs_ok') %></div>
-        <% } else if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <a href="/diktor/<%= voice.owner_id %>"><b><%= performer(voice) %></b></a><% if (voice.category === 'famous') { %> <span class="vm-verified" title="<%= t('perf.verified') %>">✓</span><% } %><% } %> · ▶ <%= voice.plays %> <%= t('voices.plays') %></div>
+        <% } else if (voice.is_minor) { %>👨‍👩‍👧 <%= t('voice.minor_owner') %><% } else { %><%= t('voice.owner') %>: <a href="/diktor/<%= voice.owner_id %>"><b><%= performer(voice) || (t('perf.eyebrow') + ' #' + voice.owner_id) %></b></a><% if (voice.category === 'famous') { %> <span class="vm-verified" title="<%= t('perf.verified') %>">✓</span><% } %><% } %> · ▶ <%= voice.plays %> <%= t('voices.plays') %></div>
         <% if (voice.rating_count) { %><a href="#reviews" class="rating-line"><%- include('partials/stars', { avg: voice.rating_sum / voice.rating_count }) %> <b><%= (voice.rating_sum / voice.rating_count).toFixed(1) %></b> <span class="muted small">(<%= t('review.count', { n: voice.rating_count }) %>)</span></a><% } %>
         <% if (voice.category === 'retro') { %><div class="badge-retro big">📻 <%= t('retro.badge') %></div><% } %>
         <div class="player player-lg vp-player" data-src="/audio/<%= voice.id %>" data-id="<%= voice.id %>">

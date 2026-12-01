@@ -25,7 +25,7 @@
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label class="small">🪪 <%= t('perf.title') %>
         <span class="dn-row"><input type="text" name="display_name" maxlength="40" value="<%= user.display_name || '' %>" placeholder="<%= t('perf.ph') %>"><button class="btn btn-sm"><%= t('common.save') %></button></span></label>
-      <span class="muted small"><%= t('perf.hint') %><% if (voices.some(function (v) { return v.status === 'approved' && !v.is_minor; })) { %> · <a href="/diktor/<%= user.id %>"><%= t('perf.eyebrow') %>: <%= performer({ owner_name: user.name, owner_display: user.display_name }) %> →</a><% } %></span>
+      <span class="muted small"><%= t('perf.hint') %><% if (voices.some(function (v) { return v.status === 'approved' && !v.is_minor; })) { %> · <a href="/diktor/<%= user.id %>"><%= t('perf.eyebrow') %>: <%= performer({ owner_name: user.name, owner_display: user.display_name }) || ('#' + user.id) %> →</a><% } %></span>
     </form>
   </div>
   <div class="dash-quick">
