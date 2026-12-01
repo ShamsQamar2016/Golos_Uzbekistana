@@ -17,6 +17,39 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+/* ---------- Profil surati (avatar) ---------- */
+const avatar = require('../avatar');
+const avatarUpload = require('multer')({
+  storage: require('multer').memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
+router.post('/me/avatar', requireUser, (req, res) => {
+  avatarUpload.single('photo')(req, res, (err) => {
+    req.body = req.body || {};
+    verifyCsrf(req, res, async () => {
+      const back = '/dashboard';
+      if (req.body.remove === '1') { avatar.clear(req.user); return res.redirect(back); }
+      if (req.body.preset) {
+        if (!avatar.setPreset(req.user, req.body.preset)) res.flash('photo.err', 'err');
+        else res.flash('avatar.ok');
+        return res.redirect(back);
+      }
+      if (err || !req.file) { res.flash('photo.err', 'err'); return res.redirect(back); }
+      try { await avatar.setPhoto(req.user, req.file.buffer); res.flash('avatar.ok'); } catch (e) {
+        console.error('Avatar:', e.message);
+        res.flash('photo.err', 'err');
+      }
+      res.redirect(back);
+    });
+  });
+});
+router.get('/user-photo/:name', (req, res, next) => {
+  const name = require('node:path').basename(req.params.name);
+  if (!avatar.FILE_RE.test(name)) return next();
+  res.set('Cache-Control', 'public, max-age=2592000, immutable');
+  res.sendFile(require('node:path').join(avatar.DIR, name), (e) => { if (e) next(); });
+});
+
 /* ---------- Kabinet ---------- */
 
 router.get('/dashboard', requireUser, (req, res) => {

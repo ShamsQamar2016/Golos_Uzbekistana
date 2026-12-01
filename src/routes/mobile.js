@@ -84,6 +84,7 @@ function userJson(u) {
   return {
     id: u.id, name: u.name, email: u.email, phone: u.phone || null,
     role: u.role, balance_cents: u.balance_cents, balance_usd: usd(u.balance_cents),
+    avatar_url: require('../avatar').url(u),
   };
 }
 

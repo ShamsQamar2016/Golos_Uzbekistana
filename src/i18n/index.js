@@ -63,6 +63,7 @@ function middleware(req, res, next) {
     ? res.locals.t('pkg.' + o.package) : res.locals.t('pkg.what_hourly', { h: o.hours }))
     + (o.license === 'broadcast' ? ' · 📺 ' + res.locals.t('lic.broadcast_short') : '');
   res.locals.licMult = config.LICENSE_BROADCAST_MULT;
+  res.locals.userAvatar = (u) => require('../avatar').url(u);
   res.locals.voicePhoto = (v) => (v && v.photo_path && !v.is_minor && v.category !== 'legend' ? '/voice-photo/' + v.photo_path : null);
   next();
 }

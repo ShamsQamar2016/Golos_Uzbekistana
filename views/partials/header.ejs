@@ -75,7 +75,7 @@
       </details>
       <% if (user) { %>
         <details class="dd tnav-user">
-          <summary><span class="tnav-avatar"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><span class="pill"><%= money(user.balance_cents) %></span></summary>
+          <summary><% if (userAvatar(user)) { %><img class="tnav-avatar" src="<%= userAvatar(user) %>" alt=""><% } else { %><span class="tnav-avatar"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><% } %><span class="pill"><%= money(user.balance_cents) %></span></summary>
           <div class="dd-menu dd-right">
             <span class="dd-head"><b><%= user.name %></b><small class="muted"><%= user.email %></small></span>
             <a href="/dashboard">👤 <%= t('nav.dashboard') %></a>

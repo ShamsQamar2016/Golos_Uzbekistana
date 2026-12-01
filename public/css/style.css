@@ -1428,3 +1428,19 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); }
 .chat-head { background: linear-gradient(120deg, #0d8ea3, #06343f) !important; }
 .chat-panel { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
 .chat-title { font-style: normal; font-family: inherit; }
+/* Profil rasmi (avatar) */
+img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
+.av-pick { position: relative; flex: 0 0 auto; }
+.av-pick > summary { list-style: none; cursor: pointer; position: relative; display: block; border-radius: 50%; }
+.av-pick > summary::-webkit-details-marker { display: none; }
+.av-edit { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .78rem; display: flex; align-items: center; justify-content: center; border: 2px solid var(--surface); }
+.av-pick > summary:hover .dash-av { box-shadow: 0 0 0 3px rgba(43,184,204,.45); }
+.av-panel { position: absolute; left: 0; top: 70px; z-index: 30; width: 330px; display: grid; gap: 10px; padding: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+.av-upload { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.av-upload .btn { cursor: pointer; }
+.av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.av-grid button { border: 2px solid transparent; border-radius: 50%; padding: 0; background: none; cursor: pointer; aspect-ratio: 1; overflow: hidden; transition: transform .15s, border-color .15s; }
+.av-grid button img { width: 100%; height: 100%; display: block; }
+.av-grid button:hover { transform: scale(1.06); }
+.av-grid button.on { border-color: var(--accent); }
+@media (max-width: 520px) { .av-panel { width: min(330px, calc(100vw - 40px)); } }

@@ -372,6 +372,7 @@ addColumn('users', 'email_notify', 'INTEGER NOT NULL DEFAULT 1'); // email xabar
 addColumn('users', 'ref_code', 'TEXT');               // taklif havolasi kodi
 addColumn('users', 'referred_by', 'INTEGER');          // kim taklif qilgan
 addColumn('users', 'ref_rewarded', 'INTEGER NOT NULL DEFAULT 0'); // taklif bonusi to'langanmi
+addColumn('users', 'avatar', 'TEXT');                 // profil surati: yuklangan fayl yoki 'preset:N'
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_ref_code ON users(ref_code)');
 addColumn('orders', 'reminded_at', 'TEXT');           // muddatdan 24 soat oldin eslatma yuborilgan
 addColumn('orders', 'overdue_notified', 'INTEGER NOT NULL DEFAULT 0'); // muddat o'tgani haqida xabar

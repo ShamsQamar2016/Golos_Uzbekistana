@@ -1,6 +1,25 @@
 <%- include('partials/header') %>
 <div class="dash-head">
-  <span class="dash-av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span>
+  <details class="av-pick">
+    <summary title="<%= t('avatar.change') %>">
+      <% if (userAvatar(user)) { %><img class="dash-av" src="<%= userAvatar(user) %>" alt=""><% } else { %><span class="dash-av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><% } %>
+      <span class="av-edit" aria-hidden="true">✎</span>
+    </summary>
+    <div class="av-panel card">
+      <b><%= t('avatar.title') %></b>
+      <form method="post" action="/me/avatar" enctype="multipart/form-data" class="av-upload">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="btn btn-accent btn-sm">📷 <%= t('avatar.upload') %><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden onchange="this.form.submit()"></label>
+        <span class="muted small">JPG · PNG · WEBP</span>
+      </form>
+      <span class="muted small"><%= t('avatar.or_pick') %></span>
+      <form method="post" action="/me/avatar" class="av-grid">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% for (var ai = 1; ai <= 8; ai++) { %><button name="preset" value="<%= ai %>" class="<%= user.avatar === 'preset:' + ai ? 'on' : '' %>" aria-label="<%= ai %>"><img src="/static/img/avatars/<%= ai %>.svg" alt=""></button><% } %>
+      </form>
+      <% if (user.avatar) { %><form method="post" action="/me/avatar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small" name="remove" value="1">✕ <%= t('avatar.remove') %></button></form><% } %>
+    </div>
+  </details>
   <div class="dash-who"><h1><%= t('dash.hello', { name: user.name }) %></h1><p class="muted"><%= user.email %></p></div>
   <div class="dash-quick">
     <a href="/voices" class="dq"><span>🎙</span><%= t('dash.q_voices') %></a>

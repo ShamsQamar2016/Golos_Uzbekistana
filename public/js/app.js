@@ -76,6 +76,10 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') catSet(false); });
   }
 
+  /* ---------- Profil rasmi paneli: tashqariga bosilsa yopiladi ---------- */
+  var avPick = document.querySelector('.av-pick');
+  if (avPick) document.addEventListener('click', function (e) { if (avPick.open && !avPick.contains(e.target)) avPick.open = false; });
+
   /* ---------- Katalog: kartochka / ro'yxat ko'rinishi ---------- */
   var catalogBox = document.querySelector('.catalog-cards');
   var viewBtns = document.querySelectorAll('.view-toggle [data-view]');

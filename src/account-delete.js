@@ -46,6 +46,7 @@ async function deleteAccount(userId, { forfeitBalance } = {}) {
       run("UPDATE voices SET status = 'hidden', ai_enabled = 0, ai_consent = 0, provider_voice_id = NULL, description = '' WHERE id = ?", v.id);
       run('DELETE FROM voice_demos WHERE voice_id = ?', v.id);
     }
+    { const a = require('./avatar'); const uu = get('SELECT id, avatar FROM users WHERE id = ?', userId); if (uu) a.clear(uu); }
     run('DELETE FROM sessions WHERE user_id = ?', userId);
     run('DELETE FROM tg_accounts WHERE user_id = ?', userId);
     run('DELETE FROM api_keys WHERE user_id = ?', userId);
