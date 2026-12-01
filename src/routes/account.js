@@ -272,6 +272,18 @@ router.post(
       legend ? form.legend_name : null, legend ? form.legend_years || null : null,
       legend ? form.heir_relation : null, legend ? form.archive_rights : null,
     );
+    // Rozilik dalillari: matn versiyasi (kalit + matnning SHA-256 i), IP xeshi, brauzer, audio faylning SHA-256 izi
+    try {
+      const crypto = require('node:crypto');
+      const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+      const consentFile = combined ? sample : consent;
+      run('UPDATE voices SET consent_version = ?, consent_ip_hash = ?, consent_ua = ?, consent_sha256 = ? WHERE id = ?',
+        consentKey + ':' + sha(res.locals.t(consentKey, { name: '{name}', date: '{date}', person: '{person}' })).slice(0, 12),
+        sha('golos-consent:' + String(req.ip || '')).slice(0, 32),
+        String(req.get('user-agent') || '').slice(0, 300),
+        consentFile ? sha(require('node:fs').readFileSync(consentFile.path)) : null,
+        Number(ins.lastInsertRowid));
+    } catch (e) { console.error('Rozilik dalillari saqlanmadi:', e.message); }
     // Keraksiz yuklangan hujjatlarni saqlamaymiz
     const fs = require('node:fs');
     const kept = new Set(docs.filter(Boolean));

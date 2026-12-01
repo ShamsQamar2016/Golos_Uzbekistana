@@ -373,7 +373,12 @@ addColumn('users', 'ref_code', 'TEXT');               // taklif havolasi kodi
 addColumn('users', 'referred_by', 'INTEGER');          // kim taklif qilgan
 addColumn('users', 'ref_rewarded', 'INTEGER NOT NULL DEFAULT 0'); // taklif bonusi to'langanmi
 addColumn('users', 'avatar', 'TEXT');
-addColumn('voices', 'rejected_at', 'TEXT');           // rad etilgan vaqt (hujjatlarni muddatida o'chirish uchun)
+addColumn('voices', 'rejected_at', 'TEXT');
+// Rozilik dalillari (nizo bo'lganda): qaysi matn versiyasi, qaysi qurilmadan, audio faylning SHA-256 izi
+addColumn('voices', 'consent_version', 'TEXT');
+addColumn('voices', 'consent_ip_hash', 'TEXT');
+addColumn('voices', 'consent_ua', 'TEXT');
+addColumn('voices', 'consent_sha256', 'TEXT');           // rad etilgan vaqt (hujjatlarni muddatida o'chirish uchun)
 db.exec(`CREATE TABLE IF NOT EXISTS doc_views (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   admin_id INTEGER NOT NULL,

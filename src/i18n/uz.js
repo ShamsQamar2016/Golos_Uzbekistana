@@ -1269,6 +1269,7 @@ module.exports = {
   "admin.split_buyer": "mijozga",
   "admin.split_owner": "ovoz egasiga",
   "admin.split_site": "saytga",
+  "admin.consent_proof": "Rozilik dalillari",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

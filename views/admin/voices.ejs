@@ -37,7 +37,12 @@
     <% } %>
     <div class="grid-2">
       <div><div class="small muted"><%= t('admin.consent_audio') %></div><audio controls preload="none" src="/admin/voices/<%= v.id %>/consent"></audio>
-        <div class="muted small consent-quote">«<%= v.consent_text %>»</div></div>
+        <div class="muted small consent-quote">«<%= v.consent_text %>»</div>
+        <% if (v.consent_sha256) { %><details class="small muted"><summary>🧾 <%= t('admin.consent_proof') %></summary>
+          <div><%= dt(v.created_at) %> · <%= v.consent_version %></div>
+          <div>SHA-256: <code><%= v.consent_sha256 %></code></div>
+          <div>IP#: <code><%= v.consent_ip_hash %></code></div>
+          <div><%= v.consent_ua %></div></details><% } %></div>
       <div><div class="small muted"><%= t('admin.sample_audio') %></div><audio controls preload="none" src="/audio/<%= v.id %>"></audio></div>
     </div>
     <p>
