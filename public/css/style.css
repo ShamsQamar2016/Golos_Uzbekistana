@@ -1475,3 +1475,15 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .quota-list { padding-left: 18px; display: grid; gap: 6px; }
 .voice-limit { margin-top: 6px; align-items: center; }
 .voice-limit input { width: 64px !important; }
+/* AI kalitchasi (kabinet) */
+.ai-toggle { display: inline-block; margin: 0; }
+.switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer; color: var(--muted); font: inherit; font-size: .85rem; font-weight: 600; padding: 2px 0; }
+.switch i { position: relative; width: 38px; height: 22px; border-radius: 99px; background: #2a3a4a; transition: background .15s; flex: none; }
+.switch i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch.on { color: var(--text); }
+.switch.on i { background: var(--accent); }
+.switch.on i::after { transform: translateX(16px); }
+.ai-st { font-size: .78rem; margin-top: 2px; color: var(--muted); }
+.ai-st.ok { color: var(--green); }
+.ai-st.wait { color: var(--gold); }
+.ai-st.bad { color: var(--red); }

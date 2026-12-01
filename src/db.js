@@ -391,6 +391,11 @@ db.exec(`CREATE TABLE IF NOT EXISTS doc_views (
 )`);
 // AI klonlash faqat admin rozilik yozuvini eshitib tasdiqlagandan keyin (deepfake'dan himoya).
 // 1 — tasdiqlangan, 0 — kutmoqda, -1 — rad etilgan. Ustun yangi qo'shilsa, mavjud AI ovozlar avvalgidek ishlaydi.
+if (!db.prepare("SELECT 1 FROM settings WHERE key = 'mig_ai_enabled_default'").get()) {
+  // Tasdiq kutayotgan ovozlarda egasining tanlovi standart «yoqilgan» bo'ladi (AI baribir admin tasdiqlagach ishlaydi)
+  try { db.exec("UPDATE voices SET ai_enabled = 1 WHERE ai_consent = 1 AND ai_approved = 0"); } catch { /* ustun hali yo'q */ }
+  db.exec("INSERT OR IGNORE INTO settings (key, value) VALUES ('mig_ai_enabled_default', '1')");
+}
 if (!db.prepare('PRAGMA table_info(voices)').all().some((c) => c.name === 'ai_approved')) {
   addColumn('voices', 'ai_approved', 'INTEGER NOT NULL DEFAULT 0');
   db.exec('UPDATE voices SET ai_approved = 1 WHERE ai_consent = 1');

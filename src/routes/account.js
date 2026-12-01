@@ -304,7 +304,7 @@ router.post(
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
       up.relPath(sample), up.relPath(combined ? sample : consent),
       res.locals.t(consentKey, { name: req.user.name, date: today(), person: form.legend_name }),
-      form.ai ? 1 : 0, 0, aiPrice, minor ? 1 : 0,
+      form.ai ? 1 : 0, form.ai ? 1 : 0, aiPrice, minor ? 1 : 0,
       legend ? form.legend_name : null, legend ? form.legend_years || null : null,
       legend ? form.heir_relation : null, legend ? form.archive_rights : null,
     );
@@ -357,14 +357,27 @@ router.post('/voices/:id/visibility', requireUser, verifyCsrf, (req, res) => {
   res.redirect('/dashboard');
 });
 
-// Egasi AI orqali foydalanishni yoqadi/o'chiradi (faqat AI rozilik yozuvi bo'lsa yoqiladi)
+// Egasi AI ni yoqadi/o'chiradi. AI haqiqatda faqat admin tasdiqlagach ishlaydi (ai_approved = 1).
+// Rozilik berilmagan ovozda yoqilsa — yozma rozilik (tugma + tasdiq) saqlanadi va adminga so'rov ketadi.
 router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT * FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
-  if (v && v.ai_consent && v.ai_approved === 1 && !v.is_minor) {
-    run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
-    res.flash('flash.saved');
+  if (!v || v.is_minor || v.category === 'legend' || v.status === 'rejected') return res.redirect('/dashboard');
+  if (!v.ai_consent) {
+    if (req.body.consent !== '1') { res.flash('dash.ai_need_consent', 'err'); return res.redirect('/dashboard#my-voices'); }
+    const crypto = require('node:crypto');
+    run(`UPDATE voices SET ai_consent = 1, ai_enabled = 1, ai_approved = 0, consent_version = ?, consent_ip_hash = ?, consent_ua = ? WHERE id = ?`,
+      'click:consent.text_ai', crypto.createHash('sha256').update('golos-consent:' + String(req.ip || '')).digest('hex').slice(0, 32),
+      String(req.get('user-agent') || '').slice(0, 300), v.id);
+    require('../telegram').notifyAdmin(`✨ AI ga rozilik berildi (kabinetdan): «${v.title}» — ${req.user.name}\nRozilik yozuvini eshitib tasdiqlang: ${config.PUBLIC_URL || ''}/admin/voices?status=ai`);
+    res.flash('dash.ai_requested');
+    return res.redirect('/dashboard#my-voices');
   }
-  res.redirect('/dashboard');
+  run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
+  if (!v.ai_enabled && v.ai_approved === 0) {
+    require('../telegram').notifyAdmin(`✨ AI tasdiq kutmoqda: «${v.title}» — ${req.user.name}\n${config.PUBLIC_URL || ''}/admin/voices?status=ai`);
+  }
+  res.flash('flash.saved');
+  res.redirect('/dashboard#my-voices');
 });
 
 // Egasi video uchun tirik yozuv narxini belgilaydi (100 so'z uchun). Bo'sh — standart narx.

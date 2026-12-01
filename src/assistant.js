@@ -164,7 +164,7 @@ function searchVoices(input) {
   if (lang) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(lang); }
   if (age) { where.push('v.age_group = ?'); params.push(age); }
   if (cat) { where.push('v.category = ?'); params.push(cat); }
-  if (input.ai_only === true) where.push('v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0');
+  if (input.ai_only === true) where.push('v.ai_consent = 1 AND v.ai_enabled = 1 AND v.ai_approved = 1 AND v.is_minor = 0');
   if (typeof input.query === 'string' && input.query.trim()) {
     where.push('(v.title LIKE ? OR v.description LIKE ?)');
     const like = '%' + input.query.trim().slice(0, 60) + '%';
@@ -172,7 +172,7 @@ function searchVoices(input) {
   }
   const rows = all(
     `SELECT v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category, v.is_minor,
-       v.price_cents, v.ai_price_cents, (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai
+       v.price_cents, v.ai_price_cents, (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.ai_approved = 1 AND v.is_minor = 0) AS ai
      FROM voices v JOIN users u ON u.id = v.owner_id WHERE ${where.join(' AND ')}
      ORDER BY v.plays DESC, v.id LIMIT 6`,
     ...params,

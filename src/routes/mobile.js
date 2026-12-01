@@ -243,7 +243,7 @@ router.get('/voices', (req, res) => {
 router.get('/voices/:id', (req, res) => {
   const r = loadVisibleVoice(req);
   if (!r) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
-  const v = { ...r.v, ai_on: r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor };
+  const v = { ...r.v, ai_on: r.v.ai_consent === 1 && r.v.ai_enabled === 1 && r.v.ai_approved === 1 && !r.v.is_minor };
   res.json({
     voice: voiceJson(req, v),
     demos: require('../demos').list(v.id).map((d) => ({ id: d.id, kind: d.kind, title: d.title, seconds: d.seconds, url: `/api/m/v1/demos/${d.id}` })),

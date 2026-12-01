@@ -91,6 +91,8 @@ router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
     );
     // AI klonlash: admin rozilik yozuvini eshitib, alohida belgilaydi
     if (req.body.ai_ok === '1') aiDecision(Number(req.params.id), true);
+    // Afsonaviy ovoz: hujjatlar bilan admin tasdiqlagan — AI shu bilan ochiladi (har bir audio baribir alohida tekshiriladi)
+    if (famous === 'legend') run('UPDATE voices SET ai_approved = 1 WHERE id = ? AND ai_consent = 1', Number(req.params.id));
     const v = get('SELECT id, title, owner_id FROM voices WHERE id = ?', Number(req.params.id));
     if (v) require('../telegram-tts').notifyUser(v.owner_id, 'n_voice_approved', { id: v.id, voice: v.title });
     res.flash('flash.saved');
@@ -105,10 +107,10 @@ function aiDecision(id, ok) {
   const v = get('SELECT id, title, owner_id, ai_consent, ai_approved, is_minor FROM voices WHERE id = ?', id);
   if (!v || !v.ai_consent || v.is_minor) return false;
   if (ok && v.ai_approved !== 1) {
-    run('UPDATE voices SET ai_approved = 1, ai_enabled = 1 WHERE id = ?', v.id);
+    run('UPDATE voices SET ai_approved = 1 WHERE id = ?', v.id);
     require('../telegram-tts').notifyUser(v.owner_id, 'n_ai_approved', { id: v.id, voice: v.title });
   } else if (!ok) {
-    run('UPDATE voices SET ai_approved = -1, ai_enabled = 0, provider_voice_id = NULL WHERE id = ?', v.id);
+    run('UPDATE voices SET ai_approved = -1, provider_voice_id = NULL WHERE id = ?', v.id);
     require('../telegram-tts').notifyUser(v.owner_id, 'n_ai_rejected', { id: v.id, voice: v.title });
   }
   return true;
@@ -213,7 +215,7 @@ router.post('/backups', verifyCsrf, (req, res) => {
 
 const COMPARE_MODELS = ['eleven_v3', 'eleven_multilingual_v2'];
 function aiVoicesList() {
-  return all("SELECT id, title FROM voices WHERE status = 'approved' AND ai_consent = 1 AND ai_enabled = 1 AND is_minor = 0 AND category != 'legend' ORDER BY title");
+  return all("SELECT id, title FROM voices WHERE status = 'approved' AND ai_consent = 1 AND ai_enabled = 1 AND ai_approved = 1 AND is_minor = 0 AND category != 'legend' ORDER BY title");
 }
 router.get('/tts-test', (req, res) => {
   res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results: null, form: {}, error: null, models: COMPARE_MODELS });

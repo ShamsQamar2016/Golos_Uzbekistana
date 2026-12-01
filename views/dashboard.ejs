@@ -120,7 +120,7 @@
 </section>
 <% } %>
 
-<section>
+<section id="my-voices">
   <div class="section-head">
     <h2><%= t('dash.my_voices') %></h2>
     <a href="/voices/new" class="btn btn-sm">+ <%= t('nav.add_voice') %></a>
@@ -146,14 +146,17 @@
           <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
         <td><%= v.plays %></td>
         <td><% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('voice.minor_badge') %></span>
-          <% } else if (!v.ai_consent) { %><span class="muted small" title="<%= t('dash.ai_no_consent') %>">—</span>
-          <% } else if (v.ai_approved === 0) { %><span class="tag" title="<%= t('dash.ai_review_hint') %>">⏳ <%= t('dash.ai_review') %></span>
-          <% } else if (v.ai_approved === -1) { %><span class="tag" title="<%= t('dash.ai_denied_hint') %>">✕ <%= t('dash.ai_denied') %></span>
+          <% } else if (v.category === 'legend' || v.status === 'rejected') { %><span class="muted small">—</span>
           <% } else { %>
-          <form method="post" action="/voices/<%= v.id %>/ai" class="inline">
-            <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button class="btn btn-sm <%= v.ai_enabled ? '' : 'btn-ghost' %>"><%= v.ai_enabled ? t('dash.ai_on') : t('dash.ai_off') %></button>
+          <form method="post" action="/voices/<%= v.id %>/ai" class="ai-toggle"<% if (!v.ai_consent) { %> onsubmit="return confirm(<%= JSON.stringify(t('dash.ai_consent_confirm')) %>)"<% } %>>
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><% if (!v.ai_consent) { %><input type="hidden" name="consent" value="1"><% } %>
+            <button class="switch <%= v.ai_consent && v.ai_enabled ? 'on' : '' %>" role="switch" aria-checked="<%= v.ai_consent && v.ai_enabled ? 'true' : 'false' %>"><i></i><span>✨ AI</span></button>
           </form>
+          <% if (v.ai_consent && v.ai_enabled) { %>
+            <% if (v.ai_approved === 1) { %><div class="ai-st ok">✓ <%= t('dash.ai_approved') %></div>
+            <% } else if (v.ai_approved === -1) { %><div class="ai-st bad" title="<%= t('dash.ai_denied_hint') %>">✕ <%= t('dash.ai_denied') %></div>
+            <% } else { %><div class="ai-st wait" title="<%= t('dash.ai_review_hint') %>">⏳ <%= t('dash.ai_review') %></div><% } %>
+          <% } else { %><div class="ai-st">— <%= t('dash.ai_off_hint') %></div><% } %>
           <div class="muted small"><%= money(v.ai_price_cents) %> / 1000</div><% } %></td>
         <td><% if (v.status === 'approved' || v.status === 'hidden') { %>
           <form method="post" action="/voices/<%= v.id %>/visibility" class="inline">

@@ -41,7 +41,7 @@ router.get('/me', (req, res) => {
 });
 
 router.get('/voices', (req, res) => {
-  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', "v.category != 'legend'", 'u.is_blocked = 0'];
+  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.ai_approved = 1', 'v.is_minor = 0', "v.category != 'legend'", 'u.is_blocked = 0'];
   const params = [];
   if (['regular', 'famous', 'retro'].includes(req.query.category)) { where.push('v.category = ?'); params.push(req.query.category); }
   if (['male', 'female'].includes(req.query.gender)) { where.push('v.gender = ?'); params.push(req.query.gender); }
@@ -75,7 +75,7 @@ router.get('/voices', (req, res) => {
  * Bot bir xil ovozni saqlamoqchi bo'lsa, javobdagi voice_id ni keyingi so'rovlarda ishlatadi.
  */
 function pickAutoVoice(body) {
-  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.is_minor = 0', "v.category != 'legend'", 'u.is_blocked = 0'];
+  const where = ["v.status = 'approved'", 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.ai_approved = 1', 'v.is_minor = 0', "v.category != 'legend'", 'u.is_blocked = 0'];
   const params = [];
   if (['male', 'female'].includes(body.gender)) { where.push('v.gender = ?'); params.push(body.gender); }
   if (['uz', 'ru'].includes(body.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(body.language); }

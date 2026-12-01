@@ -12,7 +12,7 @@ const LANGS = ['uz', 'ru', 'uz_ru'];
 
 const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category,
   v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name, u.display_name AS owner_display, v.owner_id,
-  (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
+  (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.ai_approved = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
   v.legend_name, v.legend_years, v.rating_sum, v.rating_count,
   (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count, v.photo_path`;
 
@@ -35,7 +35,7 @@ function listVoices({ category, gender, age, language, q, ai, sort, limit = 60 }
     where.push("(v.language = ? OR v.language = 'uz_ru')");
     params.push(language);
   }
-  if (ai) where.push('v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0');
+  if (ai) where.push('v.ai_consent = 1 AND v.ai_enabled = 1 AND v.ai_approved = 1 AND v.is_minor = 0');
   if (q) {
     // Bola ovozlarida ota-onaning ismi bo'yicha qidirib bo'lmaydi
     // Bola va afsonaviy ovozlarda egasining (ota-ona / merosxo'r) ismi bo'yicha qidirib bo'lmaydi
@@ -54,7 +54,7 @@ function listVoices({ category, gender, age, language, q, ai, sort, limit = 60 }
 
 /** Bepul sinov uchun ovozlar: AI ruxsati bor, bola va afsonaviy emas, eng ko'p tinglanganlari. */
 function tryVoices({ gender, minorOk = false, limit = 6 } = {}) {
-  const where = ["v.status = 'approved'", 'u.is_blocked = 0', 'v.ai_consent = 1', 'v.ai_enabled = 1', "v.category != 'legend'", 'v.is_minor = 0'];
+  const where = ["v.status = 'approved'", 'u.is_blocked = 0', 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.ai_approved = 1', "v.category != 'legend'", 'v.is_minor = 0'];
   const params = [];
   if (GENDERS.includes(gender)) { where.push('v.gender = ?'); params.push(gender); }
   params.push(limit);
@@ -181,7 +181,7 @@ router.get('/voices/:id', (req, res, next) => {
     isOwner: r.isOwner,
     canOrder: r.isPublic && !r.isOwner && r.v.category !== 'legend',
     maxHours: config.MAX_ORDER_HOURS,
-    aiOn: r.isPublic && r.v.ai_consent === 1 && r.v.ai_enabled === 1 && !r.v.is_minor,
+    aiOn: r.isPublic && r.v.ai_consent === 1 && r.v.ai_enabled === 1 && r.v.ai_approved === 1 && !r.v.is_minor,
     isLegend: r.v.category === 'legend',
     demos: require('../demos').list(r.v.id),
     demoKinds: require('../demos').KINDS,
