@@ -38,6 +38,7 @@ router.get('/', (req, res) => {
       provider: require('../config').TTS_PROVIDER,
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
+      aiPending: get("SELECT COUNT(*) AS n FROM voices WHERE ai_consent = 1 AND ai_approved = 0 AND is_minor = 0 AND status IN ('approved', 'hidden')").n,
       videos: get("SELECT COUNT(*) AS n FROM video_projects WHERE status = 'done'").n,
       videosActive: get("SELECT COUNT(*) AS n FROM video_projects WHERE status IN ('queued', 'rendering')").n,
     },
@@ -46,7 +47,7 @@ router.get('/', (req, res) => {
 
 /* ---------- Moderatsiya ---------- */
 
-const VOICE_STATUSES = ['pending', 'approved', 'rejected', 'hidden'];
+const VOICE_STATUSES = ['pending', 'ai', 'approved', 'rejected', 'hidden'];
 
 router.get('/voices', (req, res) => {
   const status = VOICE_STATUSES.includes(req.query.status) ? req.query.status : 'pending';
@@ -56,8 +57,10 @@ router.get('/voices', (req, res) => {
     statuses: VOICE_STATUSES,
     voices: all(
       `SELECT v.*, u.name AS owner_name, u.email AS owner_email FROM voices v
-       JOIN users u ON u.id = v.owner_id WHERE v.status = ? ORDER BY v.created_at ASC LIMIT 100`,
-      status,
+       JOIN users u ON u.id = v.owner_id WHERE ${status === 'ai'
+    ? "v.ai_consent = 1 AND v.ai_approved = 0 AND v.is_minor = 0 AND v.status IN ('approved', 'hidden')"
+    : 'v.status = ?'} ORDER BY v.created_at ASC LIMIT 100`,
+      ...(status === 'ai' ? [] : [status]),
     ),
   });
 });
@@ -77,6 +80,8 @@ router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
        reject_reason = NULL WHERE id = ?`,
       famous, price, aiPrice, Number(req.params.id),
     );
+    // AI klonlash: admin rozilik yozuvini eshitib, alohida belgilaydi
+    if (req.body.ai_ok === '1') aiDecision(Number(req.params.id), true);
     const v = get('SELECT id, title, owner_id FROM voices WHERE id = ?', Number(req.params.id));
     if (v) require('../telegram-tts').notifyUser(v.owner_id, 'n_voice_approved', { id: v.id, voice: v.title });
     res.flash('flash.saved');
@@ -84,6 +89,25 @@ router.post('/voices/:id/approve', verifyCsrf, (req, res) => {
     res.flash('auth.err_required', 'err');
   }
   res.redirect('/admin/voices');
+});
+
+/** AI klonlashga ruxsat (true) yoki rad (false). Egasiga xabar boradi. */
+function aiDecision(id, ok) {
+  const v = get('SELECT id, title, owner_id, ai_consent, ai_approved, is_minor FROM voices WHERE id = ?', id);
+  if (!v || !v.ai_consent || v.is_minor) return false;
+  if (ok && v.ai_approved !== 1) {
+    run('UPDATE voices SET ai_approved = 1, ai_enabled = 1 WHERE id = ?', v.id);
+    require('../telegram-tts').notifyUser(v.owner_id, 'n_ai_approved', { id: v.id, voice: v.title });
+  } else if (!ok) {
+    run('UPDATE voices SET ai_approved = -1, ai_enabled = 0, provider_voice_id = NULL WHERE id = ?', v.id);
+    require('../telegram-tts').notifyUser(v.owner_id, 'n_ai_rejected', { id: v.id, voice: v.title });
+  }
+  return true;
+}
+router.post('/voices/:id/ai', verifyCsrf, (req, res) => {
+  aiDecision(Number(req.params.id), req.body.ok === '1');
+  res.flash('flash.saved');
+  res.redirect('/admin/voices?status=' + (VOICE_STATUSES.includes(req.body.back) ? req.body.back : 'ai'));
 });
 
 router.post('/voices/:id/reject', verifyCsrf, (req, res) => {

@@ -372,7 +372,13 @@ addColumn('users', 'email_notify', 'INTEGER NOT NULL DEFAULT 1'); // email xabar
 addColumn('users', 'ref_code', 'TEXT');               // taklif havolasi kodi
 addColumn('users', 'referred_by', 'INTEGER');          // kim taklif qilgan
 addColumn('users', 'ref_rewarded', 'INTEGER NOT NULL DEFAULT 0'); // taklif bonusi to'langanmi
-addColumn('users', 'avatar', 'TEXT');                 // profil surati: yuklangan fayl yoki 'preset:N'
+addColumn('users', 'avatar', 'TEXT');
+// AI klonlash faqat admin rozilik yozuvini eshitib tasdiqlagandan keyin (deepfake'dan himoya).
+// 1 — tasdiqlangan, 0 — kutmoqda, -1 — rad etilgan. Ustun yangi qo'shilsa, mavjud AI ovozlar avvalgidek ishlaydi.
+if (!db.prepare('PRAGMA table_info(voices)').all().some((c) => c.name === 'ai_approved')) {
+  addColumn('voices', 'ai_approved', 'INTEGER NOT NULL DEFAULT 0');
+  db.exec('UPDATE voices SET ai_approved = 1 WHERE ai_consent = 1');
+}                 // profil surati: yuklangan fayl yoki 'preset:N'
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_ref_code ON users(ref_code)');
 addColumn('orders', 'reminded_at', 'TEXT');           // muddatdan 24 soat oldin eslatma yuborilgan
 addColumn('orders', 'overdue_notified', 'INTEGER NOT NULL DEFAULT 0'); // muddat o'tgani haqida xabar

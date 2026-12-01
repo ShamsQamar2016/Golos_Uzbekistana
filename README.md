@@ -173,7 +173,7 @@ o'chirilmaydi, `backups/before-restore_...` ga ko'chiriladi.
   butun sayt bo'yicha kuniga 100 marta (`FREE_TRY_*` sozlamalari). Audio saqlanmaydi.
 - Foydalanish sohalari sahifalari: `/ovoz/reklama`, `/ovoz/audiokitob`, `/ovoz/multfilm`, `/ovoz/video`,
   `/ovoz/avtojavob` — Google uchun sarlavha va tavsif, mos ovozlar, bepul sinov, savol-javoblar.
-- `sitemap.xml` va `robots.txt` avtomatik. Domen ulangach `.env` da `PUBLIC_URL=https://sonovox.uz` qiling
+- `sitemap.xml` va `robots.txt` avtomatik. Domen ulangach `.env` da `PUBLIC_URL=https://sonomedia.uz` qiling
   va saytni Google Search Console'ga qo'shing.
 
 ## API (bot va agentlar uchun)
@@ -251,7 +251,7 @@ Xato javobi: `{ "error": "KOD", "message": "tushunarli matn" }`.
 | `AI_PRICE_CENTS_PER_1K` | `100` | AI narxi har 1000 belgi uchun ($1). Taniqli ovozlarda 3 barobar, admin o'zgartiradi |
 | `AI_MAX_CHARS` | `5000` | Bitta so'rovdagi maksimal belgilar |
 | `API_RATE_PER_MIN` | `30` | Har bir API kalit uchun daqiqasiga so'rovlar |
-| `PUBLIC_URL` | | Sayt manzili (API javobidagi havolalar uchun), masalan `https://golos.uz` |
+| `PUBLIC_URL` | | Sayt manzili (API javobidagi havolalar uchun), masalan `https://sonomedia.uz` |
 | `DELIVERY_DAYS` | `3` | Ijrochi topshirish muddati (kun) |
 | `REVIEW_DAYS` | `3` | Mijoz tekshirish muddati, keyin avtomatik qabul |
 | `MAX_REVISIONS` | `2` | Bepul tuzatishlar soni |

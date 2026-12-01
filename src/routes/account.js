@@ -268,7 +268,7 @@ router.post(
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
       up.relPath(sample), up.relPath(combined ? sample : consent),
       res.locals.t(consentKey, { name: req.user.name, date: today(), person: form.legend_name }),
-      form.ai ? 1 : 0, form.ai ? 1 : 0, aiPrice, minor ? 1 : 0,
+      form.ai ? 1 : 0, 0, aiPrice, minor ? 1 : 0,
       legend ? form.legend_name : null, legend ? form.legend_years || null : null,
       legend ? form.heir_relation : null, legend ? form.archive_rights : null,
     );
@@ -283,6 +283,7 @@ router.post(
     if (config.AUTO_APPROVE_REGULAR && requested === 'regular' && !minor && !legend) {
       run("UPDATE voices SET status = 'approved', auto_approved = 1 WHERE id = ?", voiceId);
       require('../telegram').notifyAdmin(`✅ Yangi ovoz avtomatik e'lon qilindi: «${form.title}» — ${req.user.name}\n`
+        + (form.ai ? `✨ AI klonlash tasdiq kutmoqda — rozilik yozuvini eshiting: ${config.PUBLIC_URL || ''}/admin/voices?status=ai\n` : '')
         + `Eshitib ko'ring, muammo bo'lsa rad eting: ${config.PUBLIC_URL || ''}/admin/voices?status=approved\n${config.PUBLIC_URL || ''}/voices/${voiceId}`);
       res.flash('flash.voice_published');
       return res.redirect('/voices/' + voiceId);
@@ -307,7 +308,7 @@ router.post('/voices/:id/visibility', requireUser, verifyCsrf, (req, res) => {
 // Egasi AI orqali foydalanishni yoqadi/o'chiradi (faqat AI rozilik yozuvi bo'lsa yoqiladi)
 router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT * FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
-  if (v && v.ai_consent && !v.is_minor) {
+  if (v && v.ai_consent && v.ai_approved === 1 && !v.is_minor) {
     run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
     res.flash('flash.saved');
   }

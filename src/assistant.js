@@ -47,7 +47,7 @@ function systemPrompt() {
   const uz = require('./i18n/uz');
   const rules = uz['rules.items'].map((r) => r.replace('{share}', config.OWNER_SHARE_PERCENT)
     .replace('{review}', config.REVIEW_DAYS).replace('{rev}', config.MAX_REVISIONS));
-  return `You are the help assistant of "Golos Uzbekistana" (also reachable at sonovox.uz) — a marketplace of voices for Uzbekistan.
+  return `You are the help assistant of "Golos Uzbekistana" (website: https://sonomedia.uz) — a marketplace of voices for Uzbekistan.
 People upload their own voice; customers order live voice-overs from them or generate speech from text with AI in that voice.
 
 ## How you answer

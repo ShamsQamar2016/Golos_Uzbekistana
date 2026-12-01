@@ -2,8 +2,9 @@
 <%- include('_nav') %>
 <h1><%= t('admin.moderation') %></h1>
 <nav class="chips">
-  <% statuses.forEach(function (s) { %><a href="?status=<%= s %>" class="chip <%= s === status ? 'on' : '' %>"><%= t('voice.status.' + s) %></a><% }) %>
+  <% statuses.forEach(function (s) { %><a href="?status=<%= s %>" class="chip <%= s === status ? 'on' : '' %>"><%= s === 'ai' ? '✨ ' + t('admin.ai_pending') : t('voice.status.' + s) %></a><% }) %>
 </nav>
+<% if (status === 'ai') { %><p class="note">✨ <%= t('admin.ai_check') %></p><% } %>
 <% if (status === 'pending') { %><p class="note"><%= t('admin.consent_check') %></p><p class="note note-child">👶 <%= t('admin.minor_check') %></p><% } %>
 <% if (!voices.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
 <% voices.forEach(function (v) { %>
@@ -21,7 +22,7 @@
         <% if (v.requested_category === 'legend') { %><span class="tag tag-legend">🏛️ <%= t('legend.badge') %></span><% } %>
         <% if (v.requested_category === 'retro') { %><span class="tag tag-retro">📻 <%= t('retro.badge') %></span><% } %>
         <% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('admin.minor') %></span><% } %>
-        <% if (v.ai_consent) { %><span class="tag tag-ai">✨ AI</span><% } %>
+        <% if (v.ai_consent) { %><span class="tag tag-ai">✨ AI<%= v.ai_approved === 1 ? ' ✓' : v.ai_approved === -1 ? ' ✕' : ' ?' %></span><% } %>
         <% if (v.requested_famous) { %><span class="badge-famous">★ <%= t('admin.requested_famous') %><%= v.profession ? ': ' + t('profession.' + v.profession) : '' %></span><% } %>
       </div>
     </header>
@@ -63,8 +64,18 @@
               <% ['regular', 'famous', 'retro'].forEach(function (c) { %><option value="<%= c %>" <%= curCat === c ? 'selected' : '' %>><%= t('admin.cat.' + c) %></option><% }) %>
             </select></label>
         <% } %>
+        <% if (v.ai_consent && !v.is_minor && v.ai_approved !== 1 && v.requested_category !== 'legend') { %>
+          <label class="check"><input type="checkbox" name="ai_ok" value="1"> <span>✨ <%= t('admin.ai_ok') %></span></label>
+        <% } %>
         <button class="btn"><%= v.status === 'approved' ? t('common.save') : '✓ ' + t('admin.approve') %></button>
       </form>
+      <% if (v.ai_consent && !v.is_minor && v.requested_category !== 'legend' && (v.status === 'approved' || status === 'ai')) { %>
+      <form method="post" action="/admin/voices/<%= v.id %>/ai" class="form form-inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= status %>">
+        <% if (v.ai_approved !== 1) { %><button class="btn btn-accent" name="ok" value="1">✨ <%= t('admin.ai_allow') %></button><% } %>
+        <% if (v.ai_approved !== -1) { %><button class="btn btn-ghost danger-text" name="ok" value="0">✕ <%= t('admin.ai_deny') %></button><% } %>
+      </form>
+      <% } %>
       <form method="post" action="/admin/voices/<%= v.id %>/reject" class="form form-inline">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <label class="grow"><%= t('admin.reason') %><input type="text" name="reason" maxlength="500"></label>

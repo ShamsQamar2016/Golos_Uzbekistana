@@ -129,6 +129,8 @@
         <td><%= v.plays %></td>
         <td><% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('voice.minor_badge') %></span>
           <% } else if (!v.ai_consent) { %><span class="muted small" title="<%= t('dash.ai_no_consent') %>">—</span>
+          <% } else if (v.ai_approved === 0) { %><span class="tag" title="<%= t('dash.ai_review_hint') %>">⏳ <%= t('dash.ai_review') %></span>
+          <% } else if (v.ai_approved === -1) { %><span class="tag" title="<%= t('dash.ai_denied_hint') %>">✕ <%= t('dash.ai_denied') %></span>
           <% } else { %>
           <form method="post" action="/voices/<%= v.id %>/ai" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
