@@ -84,7 +84,7 @@ function userJson(u) {
   return {
     id: u.id, name: u.name, email: u.email, phone: u.phone || null,
     role: u.role, balance_cents: u.balance_cents, balance_usd: usd(u.balance_cents),
-    avatar_url: require('../avatar').url(u),
+    avatar: u.avatar || null, avatar_url: require('../avatar').url(u, { png: true }),
   };
 }
 
@@ -128,6 +128,29 @@ router.post('/auth/logout', (req, res) => {
 });
 
 router.get('/me', needUser, (req, res) => res.json({ user: userJson(req.user) }));
+
+// Profil rasmi: multipart "photo" (o'z surati) yoki JSON { preset: 1..8 } / { remove: true }
+const avatarUpload = multer({
+  storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+});
+router.post('/me/avatar', needUser, (req, res) => {
+  avatarUpload.single('photo')(req, res, async (err) => {
+    const av = require('../avatar');
+    const body = req.body || {};
+    try {
+      if (body.remove === true || body.remove === '1' || body.remove === 'true') av.clear(req.user);
+      else if (body.preset !== undefined && !req.file) {
+        if (!av.setPreset(req.user, body.preset)) return fail(res, 400, 'BAD_INPUT', 'photo.err');
+      } else if (!err && req.file) await av.setPhoto(req.user, req.file.buffer);
+      else return fail(res, 400, 'BAD_IMAGE', 'photo.err');
+    } catch (e) {
+      console.error('Avatar (mobil):', e.message);
+      return fail(res, 400, 'BAD_IMAGE', 'photo.err');
+    }
+    res.json({ user: userJson(get('SELECT * FROM users WHERE id = ?', req.user.id)) });
+  });
+});
 
 /* ---------- Umumiy sozlamalar (ilova birinchi ochilganda) ---------- */
 

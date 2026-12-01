@@ -13,11 +13,11 @@ fs.mkdirSync(DIR, { recursive: true });
 const PRESETS = 8;
 const FILE_RE = /^u\d+_[0-9a-f]{10}\.webp$/;
 
-function url(u) {
+function url(u, opts) {
   const a = u && u.avatar;
   if (!a) return null;
   const m = /^preset:(\d+)$/.exec(a);
-  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= PRESETS ? `/static/img/avatars/${m[1]}.svg` : null;
+  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= PRESETS ? `/static/img/avatars/${m[1]}.${opts && opts.png ? 'png' : 'svg'}` : null;
   return FILE_RE.test(a) ? '/user-photo/' + a : null;
 }
 

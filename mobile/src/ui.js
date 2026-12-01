@@ -1,6 +1,6 @@
 // Umumiy UI bo'laklari: ekran, karta, tugma, maydon, audio tugma va h.k.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router } from 'expo-router';
 import { useApp } from './app-context';
@@ -163,7 +163,8 @@ export function Hero({ eyebrow, title, accent, sub, children }) {
 }
 
 /** Ovoz avatari: bosh harf, jinsga qarab rang */
-export function Avatar({ title, female, size = 44 }) {
+export function Avatar({ title, female, size = 44, uri }) {
+  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#1B2834' }} />;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: female ? '#C2477D' : '#0D8EA3' }}>
       <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.4 }}>{(title || '?').trim().charAt(0).toUpperCase()}</Text>

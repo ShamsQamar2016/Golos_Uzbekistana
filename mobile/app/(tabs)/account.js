@@ -1,10 +1,11 @@
 // Kabinet: balans, tarix, pul yechish, ovozlarim, til, chiqish
 import { useCallback, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { useApp } from '../../src/app-context';
-import { API_URL, get, money, post } from '../../src/api';
-import { Badge, Button, Card, Check, Chip, ErrorBox, Field, H, NeedLogin, Notice, PasswordField, Screen, T, useLoad } from '../../src/ui';
+import { API_URL, get, money, post, upload } from '../../src/api';
+import { Avatar, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, NeedLogin, Notice, PasswordField, Screen, T, useLoad } from '../../src/ui';
 
 const LANGS = [['uz', "O'zbekcha"], ['uz-cyrl', 'Ўзбекча'], ['ru', 'Русский']];
 
@@ -17,6 +18,7 @@ export default function Account() {
   const [pay, setPay] = useState({ busy: false, error: null, ok: false });
   // Hisobni o'chirish (Google Play talabi)
   const [del, setDel] = useState({ open: false, password: '', forfeit: false, busy: false, error: null });
+  const [av, setAv] = useState({ open: false, busy: false, error: null });
   useFocusEffect(useCallback(() => { if (user) { dash.reload(true); refreshUser(); } }, [user && user.id])); // eslint-disable-line react-hooks/exhaustive-deps
 
   const langPicker = (
@@ -35,12 +37,51 @@ export default function Account() {
   };
   const d = dash.data;
 
+  // Profil rasmi: o'z surati yoki tayyor rasmlar
+  const changeAvatar = async (fn) => {
+    setAv((x) => ({ ...x, busy: true, error: null }));
+    try { await fn(); await refreshUser(); setAv({ open: false, busy: false, error: null }); } catch (e) { setAv((x) => ({ ...x, busy: false, error: e })); }
+  };
+  const pickPhoto = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.85 });
+    if (r.canceled || !r.assets || !r.assets[0]) return;
+    const a = r.assets[0];
+    changeAvatar(() => upload('/me/avatar', 'photo', { uri: a.uri, name: a.fileName || 'avatar.jpg', mimeType: a.mimeType || 'image/jpeg' }));
+  };
+
   return (
     <Screen onRefresh={() => { dash.reload(); refreshUser(); }}>
       <Card>
-        <T muted>{user.name} · {user.email}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Pressable onPress={() => setAv((x) => ({ ...x, open: !x.open }))} accessibilityRole="button" accessibilityLabel={t('avatar.change')}>
+            <Avatar size={64} title={user.name} uri={user.avatar_url ? API_URL + user.avatar_url : null} />
+            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: c.card }}>
+              <T style={{ color: '#fff', fontSize: 12 }}>✎</T>
+            </View>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <H size={18}>{user.name}</H>
+            <T muted small>{user.email}</T>
+          </View>
+        </View>
+        {av.open ? (
+          <View style={{ gap: 10, paddingTop: 6 }}>
+            <Button kind="accent" small title={'📷 ' + t('avatar.upload')} busy={av.busy} onPress={pickPhoto} />
+            <T muted small>{t('avatar.or_pick')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <Pressable key={n} disabled={av.busy} onPress={() => changeAvatar(() => post('/me/avatar', { preset: n }))}
+                  style={{ borderRadius: 30, borderWidth: 2, borderColor: user.avatar === 'preset:' + n ? c.accent : 'transparent' }}>
+                  <Image source={{ uri: API_URL + '/static/img/avatars/' + n + '.png' }} style={{ width: 52, height: 52, borderRadius: 26 }} />
+                </Pressable>
+              ))}
+            </View>
+            {user.avatar ? <Button kind="ghost" small title={'✕ ' + t('avatar.remove')} disabled={av.busy} onPress={() => changeAvatar(() => post('/me/avatar', { remove: true }))} /> : null}
+            <ErrorBox error={av.error} />
+          </View>
+        ) : null}
         <T muted small>{t('acc.balance')}</T>
-        <H size={32} style={{ color: c.green }}>{money(user.balance_cents)}</H>
+        <H size={32} style={{ color: c.accent }}>{money(user.balance_cents)}</H>
       </Card>
 
       <Card>
