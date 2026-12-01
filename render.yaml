@@ -26,20 +26,24 @@ services:
         value: /var/data/uploads
       - key: BACKUP_DIR
         value: /var/data/backups
-      - key: TTS_PROVIDER
-        value: demo
       - key: TELEGRAM_BOT_USERNAME
         value: golos_uz_admin_bot
-      - key: LEGEND_ENABLED
-        value: "false"
+      # MUHIM: quyidagilar Render saytida (Environment) o'zgartiriladi. «value» yozilmagan — aks holda har safar
+      # render.yaml o'zgarganda Blueprint sinxronlashi qo'lda qo'yilgan qiymatni qaytarib yozib yuboradi.
+      - key: TTS_PROVIDER          # elevenlabs (kalit bo'lsa production'da avtomatik), demo — sinov
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: LEGEND_ENABLED        # true — afsonaviy ovozlar bo'limi ochiq
+        sync: false
       - key: BACKUP_PASSWORD       # kunlik Telegram zaxirasini shifrlash paroli (o'zingiz o'ylab toping, yo'qotmang)
         sync: false
       - key: DOCS_KEY              # ixtiyoriy: hujjatlarni shifrlash kaliti (64 hex). Bo'lmasa avtomatik yaratiladi
         sync: false
       - key: GOOGLE_SITE_VERIFICATION   # Search Console → HTML-teg → content="..." ichidagi kod
         sync: false
-      - key: DOCS_RETENTION_DAYS   # rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi
-        value: "30"
+      - key: DOCS_RETENTION_DAYS   # rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi (bo'sh — 30)
+        sync: false
       # Quyidagilarni Render o'zi so'raydi (maxfiy, GitHub'ga tushmaydi)
       - key: PUBLIC_URL
         sync: false

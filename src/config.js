@@ -38,7 +38,13 @@ module.exports = {
 
   // ---- AI ovozlashtirish ----
   // TTS_PROVIDER: demo (kalitsiz sinov), elevenlabs yoki fal
-  TTS_PROVIDER: (process.env.TTS_PROVIDER || 'demo').toLowerCase(),
+  // Production'da ElevenLabs kaliti bo'lsa, «demo» (yoki bo'sh) qiymat haqiqiy xizmatga almashtiriladi:
+  // Render Blueprint sinxronlashi TTS_PROVIDER ni render.yaml dagi «demo» ga qaytarib qo'ygan holat takrorlanmasin.
+  TTS_PROVIDER: (() => {
+    const v = String(process.env.TTS_PROVIDER || '').toLowerCase();
+    if ((!v || v === 'demo') && process.env.NODE_ENV === 'production' && process.env.ELEVENLABS_API_KEY) return 'elevenlabs';
+    return v || 'demo';
+  })(),
   ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY || '',
   ELEVENLABS_MODEL: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2',
   // Ovoz egasiga o'xshashlik (0–1): qancha yuqori bo'lsa, shuncha yaqin; juda yuqorisi namunadagi shovqinni ham takrorlaydi
