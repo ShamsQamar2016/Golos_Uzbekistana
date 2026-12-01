@@ -203,6 +203,8 @@ async function voiceIdFor(voice) {
 /** Matnni ovozga aylantiradi. Klon tashqarida o'chirilgan bo'lsa — qayta yaratib, bir marta qayta urinadi. */
 async function speak(voice, text, opts = {}) {
   const { run } = require('../db');
+  // Ohang ko'rsatilmagan joylar (bepul sinov, video diktori): «jonli» — ovoz egasiga eng o'xshash
+  if (!opts.mood) opts = { ...opts, mood: 'lively' };
   // O'zbekcha raqam, sana, qisqartmalarni so'zga aylantiramiz (narx asl matn bo'yicha hisoblangan)
   text = require('./normalize-uz').normalize(text);
   const provider = current();

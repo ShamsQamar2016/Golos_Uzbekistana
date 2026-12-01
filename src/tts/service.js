@@ -29,11 +29,11 @@ function aiVoice(voiceId) {
   );
 }
 
-/** Tezlik / kayfiyat: faqat ma'lum qiymatlar, qolgani — oddiy */
+/** Tezlik / ohang: faqat ma'lum qiymatlar. Ohang ko'rsatilmasa — «jonli» (ovoz egasining tabiiy ovoziga eng yaqin) */
 function voiceOpts(speed, mood) {
   return {
     speed: ['slow', 'fast'].includes(speed) ? speed : 'normal',
-    mood: ['calm', 'lively'].includes(mood) ? mood : 'normal',
+    mood: ['calm', 'normal', 'lively'].includes(mood) ? mood : 'lively',
   };
 }
 

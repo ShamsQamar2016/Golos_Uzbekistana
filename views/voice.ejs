@@ -110,7 +110,7 @@
           <label><%= t('tts.speed') %>
             <select name="speed"><% ['slow','normal','fast'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'normal' ? 'selected' : '' %>><%= t('tts.speed_' + o) %></option><% }) %></select></label>
           <label><%= t('tts.mood') %>
-            <select name="mood"><% ['calm','normal','lively'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'normal' ? 'selected' : '' %>><%= t('tts.mood_' + o) %></option><% }) %></select></label>
+            <select name="mood"><% ['calm','normal','lively'].forEach(function (o) { %><option value="<%= o %>" <%= o === 'lively' ? 'selected' : '' %>><%= t('tts.mood_' + o) %></option><% }) %></select></label>
         </div>
         <% if (isLegend) { %>
           <label class="check minor-ok"><input type="checkbox" name="legend_ok" value="1" required> <span><%= t('legend.tts_confirm') %></span></label>

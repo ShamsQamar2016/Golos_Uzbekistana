@@ -12,7 +12,7 @@ export default function Voice() {
   const { data, error, loading, reload } = useLoad(() => Promise.all([get(`/voices/${id}`), get('/config')]), [id]);
   const [text, setText] = useState('');
   const [speed, setSpeed] = useState('normal');
-  const [mood, setMood] = useState('normal');
+  const [mood, setMood] = useState('lively');
   const [tts, setTts] = useState({ busy: false, error: null, job: null });
   const [ord, setOrd] = useState({ lic: 'standard', pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
 

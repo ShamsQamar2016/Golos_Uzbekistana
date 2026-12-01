@@ -29,7 +29,7 @@ function jobJson(req, j) {
     characters: j.chars,
     cost_usd: usd(j.price_cents),
     speed: j.speed || 'normal',
-    mood: j.mood || 'normal',
+    mood: j.mood || 'lively',
     audio_url: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio` : null,
     audio_url_wav: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio?format=wav` : null,
     created_at: j.created_at,

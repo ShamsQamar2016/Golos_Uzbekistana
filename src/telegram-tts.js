@@ -148,7 +148,7 @@ function ttsVoice(id) {
 
 function settingsKeyboard(lang, acc) {
   const row = (kind, opts) => opts.map((o) => ({
-    text: (acc[kind] || 'normal') === o ? '✓ ' + TXT[lang][kind][o] : TXT[lang][kind][o],
+    text: (acc[kind] || (kind === 'mood' ? 'lively' : 'normal')) === o ? '✓ ' + TXT[lang][kind][o] : TXT[lang][kind][o],
     callback_data: `${kind}:${o}`,
   }));
   return { inline_keyboard: [row('speed', ['slow', 'normal', 'fast']), row('mood', ['calm', 'normal', 'lively'])] };
@@ -213,7 +213,7 @@ async function handleMessage(msg, tg) {
   const price = require('./tts/service').priceFor(voice, clean.length);
   await tg.send(chatId, tr(lang, 'quote', {
     title: voice.title, chars: clean.length, price: usd(price), balance: usd(acc.balance_cents),
-    speed: TXT[lang].speed[acc.speed || 'normal'], mood: TXT[lang].mood[acc.mood || 'normal'],
+    speed: TXT[lang].speed[acc.speed || 'normal'], mood: TXT[lang].mood[acc.mood || 'lively'],
   }), {
     reply_to_message_id: msg.message_id,
     reply_markup: { inline_keyboard: [[{ text: tr(lang, 'btn_tts', { price: usd(price) }), callback_data: 'tts:' + key }], [adminBtn]] },

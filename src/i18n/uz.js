@@ -924,7 +924,7 @@ module.exports = {
   "tts.mood_normal": "Oddiy",
   "tts.mood_lively": "😃 Jonli",
   "docs.speed": "o'qish tezligi (ixtiyoriy).",
-  "docs.mood": "ohang: vazmin, oddiy yoki jonli (ixtiyoriy).",
+  "docs.mood": "ohang: vazmin, oddiy yoki jonli (ixtiyoriy, ko'rsatilmasa — jonli).",
   "docs.normalize": "Raqam, sana, vaqt, foiz, pul va qisqartmalar avtomatik so'zga aylantiriladi: «15.03.2025» → «o'n beshinchi mart…», «$50» → «ellik dollar». Ularni o'zingiz so'z bilan yozishingiz shart emas.",
   "docs.wav": "WAV format montaj dasturlari va qo'ng'iroq markazlari (IVR) uchun qulay. Narxi bir xil.",
   "docs.example_js": "Misol (JavaScript / Node.js)",
