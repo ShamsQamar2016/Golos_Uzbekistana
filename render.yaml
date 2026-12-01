@@ -36,6 +36,8 @@ services:
         sync: false
       - key: DOCS_KEY              # ixtiyoriy: hujjatlarni shifrlash kaliti (64 hex). Bo'lmasa avtomatik yaratiladi
         sync: false
+      - key: GOOGLE_SITE_VERIFICATION   # Search Console → HTML-teg → content="..." ichidagi kod
+        sync: false
       - key: DOCS_RETENTION_DAYS   # rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi
         value: "30"
       # Quyidagilarni Render o'zi so'raydi (maxfiy, GitHub'ga tushmaydi)

@@ -56,6 +56,7 @@ app.use((req, res, next) => {
   res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
   res.locals.qLang = ['uz', 'uz-cyrl', 'ru'].includes(req.query.lang) ? req.query.lang : null; // SEO: tilga xos manzil
   res.locals.metrikaId = config.YANDEX_METRIKA_ID;
+  res.locals.siteVerify = { google: config.GOOGLE_SITE_VERIFICATION, yandex: config.YANDEX_VERIFICATION };
   res.locals.gaId = config.GA_MEASUREMENT_ID;
   res.locals.siteImg = require('./site-images').all();
   // Taklif havolasi: ?ref=KOD — 30 kun eslab qolinadi (ro'yxatdan o'tganda ishlatiladi)

@@ -105,6 +105,9 @@ module.exports = {
   REF_BONUS_CENTS: process.env.REF_BONUS_CENTS !== undefined ? Number(process.env.REF_BONUS_CENTS) : 100,
   REF_MIN_ORDER_CENTS: Number(process.env.REF_MIN_ORDER_CENTS) || 500,
   // Tashriflar statistikasi (ixtiyoriy): Yandex Metrika hisoblagich raqami va/yoki Google Analytics (G-XXXX)
+  // Google Search Console / Yandex Webmaster: "HTML-teg" usulidagi tasdiqlash kodi (content="..." ichidagi qism)
+  GOOGLE_SITE_VERIFICATION: (process.env.GOOGLE_SITE_VERIFICATION || '').replace(/[^\w-]/g, ''),
+  YANDEX_VERIFICATION: (process.env.YANDEX_VERIFICATION || '').replace(/[^\w-]/g, ''),
   YANDEX_METRIKA_ID: (process.env.YANDEX_METRIKA_ID || '').replace(/\D/g, ''),
   GA_MEASUREMENT_ID: /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '',
   // Oddiy (kattalar, o'z ovozi) ovozlar moderatorsiz darhol katalogga chiqadi; taniqli, retro, bola va afsonaviy — tekshiruvdan keyin
