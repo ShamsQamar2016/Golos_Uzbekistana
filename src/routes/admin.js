@@ -378,6 +378,7 @@ router.post('/users/:id/block', verifyCsrf, (req, res) => {
 router.get('/orders', (req, res) => {
   res.render('admin/orders', {
     title: res.locals.t('admin.orders'),
+    sharePct: require('../config').OWNER_SHARE_PERCENT,
     orders: all(
       `SELECT o.*, v.title AS voice_title, b.name AS buyer_name, w.name AS owner_name FROM orders o
        JOIN voices v ON v.id = o.voice_id JOIN users b ON b.id = o.buyer_id JOIN users w ON w.id = o.owner_id

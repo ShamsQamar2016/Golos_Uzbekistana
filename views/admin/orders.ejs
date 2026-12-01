@@ -24,8 +24,10 @@
         <label class="check"><input type="radio" name="mode" value="release" required> <span><%= t('admin.resolve_release') %></span></label>
         <label class="check"><input type="radio" name="mode" value="refund"> <span><%= t('admin.resolve_refund') %></span></label>
         <label class="check"><input type="radio" name="mode" value="partial"> <span><%= t('admin.resolve_partial') %></span>
-          <input type="number" name="percent" min="1" max="99" value="50" class="pct"> %</label>
+          <input type="number" name="percent" min="1" max="99" value="50" class="pct"
+            oninput="var p=Math.min(99,Math.max(1,+this.value||0)),c=<%= o.price_cents %>,r=Math.round(c*p/100),o=Math.floor((c-r)*<%= sharePct %>/100);this.closest('form').querySelector('.split').textContent='→ '+'<%= t('admin.split_buyer') %> $'+(r/100).toFixed(2)+' · <%= t('admin.split_owner') %> $'+(o/100).toFixed(2)+' · <%= t('admin.split_site') %> $'+((c-r-o)/100).toFixed(2)"> %</label>
       </div>
+      <p class="small muted split">→ <%= t('admin.split_buyer') %> $<%= (Math.round(o.price_cents * 50 / 100) / 100).toFixed(2) %> · <%= t('admin.split_owner') %> $<%= (Math.floor((o.price_cents - Math.round(o.price_cents * 50 / 100)) * sharePct / 100) / 100).toFixed(2) %> · <%= t('admin.split_site') %> $<%= ((o.price_cents - Math.round(o.price_cents * 50 / 100) - Math.floor((o.price_cents - Math.round(o.price_cents * 50 / 100)) * sharePct / 100)) / 100).toFixed(2) %></p>
       <label><%= t('admin.resolve_note') %><input type="text" name="note" maxlength="1000"></label>
       <button class="btn"><%= t('admin.resolve_btn') %></button>
     </form>

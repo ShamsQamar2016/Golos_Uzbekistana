@@ -327,9 +327,9 @@ router.get('/afsonaviy/shartnoma', (req, res) => {
 
 // Ommaviy oferta va aloqa (rekvizitlar)
 function legalVars(c) {
-  const fill = (s) => String(s).replace('{delivery}', config.DELIVERY_DAYS).replace('{review}', config.REVIEW_DAYS)
-    .replace('{rev}', config.MAX_REVISIONS).replace('{share}', config.OWNER_SHARE_PERCENT)
-    .replace('{min}', '$' + (config.MIN_PAYOUT_CENTS / 100).toFixed(0));
+  const fill = (s) => String(s).replaceAll('{delivery}', config.DELIVERY_DAYS).replaceAll('{review}', config.REVIEW_DAYS)
+    .replaceAll('{rev}', config.MAX_REVISIONS).replaceAll('{share}', config.OWNER_SHARE_PERCENT)
+    .replaceAll('{min}', '$' + (config.MIN_PAYOUT_CENTS / 100).toFixed(0));
   return { ...c, sections: c.sections.map(([h, items]) => [h, items.map(fill)]) };
 }
 router.get('/oferta', (req, res) => {

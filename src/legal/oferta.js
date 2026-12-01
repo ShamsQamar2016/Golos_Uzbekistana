@@ -36,7 +36,8 @@ module.exports = {
     [
      "Ovoz egasi buyurtmani {delivery} kun ichida topshiradi. Muddat o'tsa, Mijoz buyurtmani bekor qilib, pulni balansga to'liq qaytarib olishi mumkin.",
      "Mijoz natijani {review} kun ichida tekshiradi: qabul qiladi, bepul tuzatish so'raydi (ko'pi bilan {rev} marta) yoki nizo ochadi. Javob bo'lmasa, buyurtma avtomatik qabul qilinadi.",
-     "Nizo bo'lsa, Sayt ma'muriyati ikki tomonni tinglab, pulni to'liq yoki qisman qaytarish haqida qaror qabul qiladi."
+     "Nizo bo'lsa, Sayt ma'muriyati ikki tomonni tinglab, pulni to'liq yoki qisman qaytarish haqida qaror qabul qiladi.",
+     "Qisman qaytarish quyidagicha hisoblanadi: Mijozga buyurtma narxining belgilangan foizi qaytariladi; buyurtma narxidan qaytarilgan summa ayirilgach qolgan qismning {share}% Ovoz egasiga, qolgani Sayt xizmatlari uchun o'tadi. Misol: buyurtma $10, qaror — 40% qaytarish: Mijozga $4, Ovoz egasiga $4.20 ($6 ning {share}%), Saytga $1.80."
     ]
    ],
    [
@@ -158,7 +159,8 @@ module.exports = {
     [
      "Овоз эгаси буюртмани {delivery} кун ичида топширади. Муддат ўтса, Мижоз буюртмани бекор қилиб, пулни балансга тўлиқ қайтариб олиши мумкин.",
      "Мижоз натижани {review} кун ичида текширади: қабул қилади, бепул тузатиш сўрайди (кўпи билан {rev} марта) ёки низо очади. Жавоб бўлмаса, буюртма автоматик қабул қилинади.",
-     "Низо бўлса, Сайт маъмурияти икки томонни тинглаб, пулни тўлиқ ёки қисман қайтариш ҳақида қарор қабул қилади."
+     "Низо бўлса, Сайт маъмурияти икки томонни тинглаб, пулни тўлиқ ёки қисман қайтариш ҳақида қарор қабул қилади.",
+     "Қисман қайтариш қуйидагича ҳисобланади: Мижозга буюртма нархининг белгиланган фоизи қайтарилади; буюртма нархидан қайтарилган сумма айирилгач қолган қисмнинг {share}% Овоз эгасига, қолгани Сайт хизматлари учун ўтади. Мисол: буюртма $10, қарор — 40% қайтариш: Мижозга $4, Овоз эгасига $4.20 ($6 нинг {share}%), Сайтга $1.80."
     ]
    ],
    [
@@ -280,7 +282,8 @@ module.exports = {
     [
      "Владелец голоса сдаёт заказ в течение {delivery} дней. Если срок истёк, Клиент может отменить заказ и вернуть деньги на баланс полностью.",
      "Клиент проверяет результат в течение {review} дней: принимает, запрашивает бесплатную правку (не более {rev} раз) или открывает спор. При отсутствии ответа заказ принимается автоматически.",
-     "При споре Администрация сайта выслушивает обе стороны и принимает решение о полном или частичном возврате."
+     "При споре Администрация сайта выслушивает обе стороны и принимает решение о полном или частичном возврате.",
+     "Частичный возврат рассчитывается так: Клиенту возвращается установленный процент стоимости заказа; из оставшейся после возврата суммы {share}% получает Владелец голоса, остальное — Сайт за свои услуги. Пример: заказ $10, решение — вернуть 40%: Клиенту $4, Владельцу голоса $4.20 ({share}% от $6), Сайту $1.80."
     ]
    ],
    [
