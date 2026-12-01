@@ -2,7 +2,7 @@
  * Tashqi zaxira: har kuni bazaning siqilgan (gzip) nusxasi administratorning Telegram chatiga yuboriladi.
  * Shunda Render diski butunlay buzilsa ham ma'lumotlar (foydalanuvchilar, balanslar, buyurtmalar) yo'qolmaydi.
  *
- *  - BACKUP_PASSWORD berilsa, fayl parol bilan shifrlanadi (AES-256-GCM, scrypt). Ochish:
+ *  - Faqat BACKUP_PASSWORD berilganda ishlaydi: fayl parol bilan shifrlanadi (AES-256-GCM, scrypt). Ochish:
  *      node scripts/decrypt-backup.js golos_....db.gz.enc
  *  - Hujjatlar va audio fayllar yuborilmaydi (katta va maxfiy) — ular Render diskidagi zaxirada qoladi.
  *  - Telegram bot fayl chegarasi 50 MB; undan katta bo'lsa adminga ogohlantirish yuboriladi.
@@ -60,13 +60,22 @@ async function run_(backupDir, { force } = {}) {
   const name = path.basename(backupDir);
   let file = `golos_${name}.db.gz`;
   const pw = process.env.BACKUP_PASSWORD;
-  if (pw) { buf = encrypt(buf, pw); file += '.enc'; }
+  // Shifrsiz baza (foydalanuvchilar, balanslar) Telegram'ga yuborilmaydi
+  if (!pw) {
+    const warned = get("SELECT value FROM settings WHERE key = 'offsite_nopw_warned'");
+    if (!warned || Date.now() - Number(warned.value) > 7 * EVERY_MS) {
+      tg.notifyAdmin("⚠️ Tashqi zaxira o'chiq: Render → Environment'da BACKUP_PASSWORD qo'ying (uzun parol, yo'qotmang). Shundan keyin har kuni shifrlangan zaxira shu chatga keladi.");
+      run("INSERT INTO settings (key, value) VALUES ('offsite_nopw_warned', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(Date.now()));
+    }
+    return { skipped: 'no-password' };
+  }
+  buf = encrypt(buf, pw); file += '.enc';
   if (buf.length > MAX_BYTES) {
     tg.notifyAdmin(`⚠️ Tashqi zaxira yuborilmadi: baza ${(buf.length / 1048576).toFixed(1)} MB — Telegram chegarasidan katta. Boshqa saqlagich (R2/S3) ulash vaqti keldi.`);
     return { skipped: 'too-big' };
   }
   await sendDocument(tg.adminChat(), buf, file,
-    `💾 Kunlik zaxira: ${name} (${(buf.length / 1024).toFixed(0)} KB)${pw ? '\n🔒 Parol bilan shifrlangan' : '\n⚠️ Shifrlanmagan — BACKUP_PASSWORD qo\'yish tavsiya etiladi'}\nTiklash: README → «Zaxiradan tiklash»`);
+    `💾 Kunlik zaxira: ${name} (${(buf.length / 1024).toFixed(0)} KB)\n🔒 Parol bilan shifrlangan\nTiklash: README → «Zaxiradan tiklash»`);
   run("INSERT INTO settings (key, value) VALUES ('offsite_backup_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(Date.now()));
   return { sent: file, bytes: buf.length };
 }

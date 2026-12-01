@@ -99,7 +99,16 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+/** Eskirgan ma'lumotlarni tozalash: muddati o'tgan seanslar, ishlatilgan/eskirgan parol tiklash havolalari, eski bepul sinov yozuvlari */
+function cleanup() {
+  const a = run('DELETE FROM sessions WHERE expires_at < ?', new Date().toISOString()).changes;
+  run("DELETE FROM password_resets WHERE expires_at < datetime('now', '-7 days')");
+  try { run("DELETE FROM free_tries WHERE created_at < datetime('now', '-30 days')"); } catch { /* jadval bo'lmasa */ }
+  if (a) console.log(`Tozalash: ${a} ta eskirgan seans o'chirildi`);
+}
+
 module.exports = {
+  cleanup,
   hashPassword, checkPassword, createSession, destroySession,
   loadUser, verifyCsrf, requireUser, requireAdmin,
 };

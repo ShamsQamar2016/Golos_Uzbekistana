@@ -109,13 +109,18 @@ if (require.main === module) {
   orders.autoAccept();
   orders.remindDeadlines();
   setInterval(() => { orders.autoAccept(); orders.remindDeadlines(); }, 10 * 60 * 1000).unref();
-  // ADMIN_EMAIL: shu email bilan ro'yxatdan o'tgan foydalanuvchi avtomatik admin bo'ladi (serverda buyruq yozmasdan)
+  // Eskirgan seanslar va havolalarni tozalash: ishga tushganda va har 6 soatda
+  require('./auth').cleanup();
+  setInterval(() => require('./auth').cleanup(), 6 * 3600 * 1000).unref();
+  // ADMIN_EMAIL: faqat birinchi sozlash uchun — saytda hali BIRORTA admin bo'lmasa, shu email egasi admin bo'ladi.
+  // Admin bor bo'lsa hech narsa qilmaydi (email tasdiqlanmagani uchun avtomatik tayinlash xavfli).
+  // Keyingi adminlar: node scripts/make-admin.js <email>
   if (process.env.ADMIN_EMAIL) {
-    const { run } = require('./db');
-    const r = run("UPDATE users SET role = 'admin' WHERE lower(email) = lower(?) AND role != 'admin'", process.env.ADMIN_EMAIL.trim());
-    if (r.changes) console.log('ADMIN_EMAIL: admin tayinlandi');
-    // Ro'yxatdan o'tgandan keyin ham ishlashi uchun har daqiqada tekshiramiz
-    setInterval(() => run("UPDATE users SET role = 'admin' WHERE lower(email) = lower(?) AND role != 'admin'", process.env.ADMIN_EMAIL.trim()), 60 * 1000).unref();
+    const { get, run } = require('./db');
+    if (!get("SELECT 1 AS x FROM users WHERE role = 'admin' LIMIT 1")) {
+      const r = run("UPDATE users SET role = 'admin' WHERE lower(email) = lower(?) AND is_blocked = 0", process.env.ADMIN_EMAIL.trim());
+      if (r.changes) console.log('ADMIN_EMAIL: birinchi admin tayinlandi');
+    }
   }
   require('./telegram').start();
   // Yarim qolgan videolarni davom ettirish
