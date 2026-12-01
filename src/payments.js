@@ -34,7 +34,7 @@ async function refreshRate() {
     const json = await res.json();
     const r = Number(String((json[0] || {}).Rate || '').replace(',', '.'));
     if (r > 1000) {
-      rateCache = { value: r, at: Date.now() };
+      rateCache = { value: r, at: Date.now(), tried: Date.now() };
       run("INSERT INTO settings (key, value) VALUES ('usd_uzs_rate', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(r));
     }
   } catch (err) {
@@ -45,7 +45,11 @@ async function refreshRate() {
 function rate() {
   const fixed = Number(process.env.USD_UZS_RATE);
   if (fixed > 0) return fixed;
-  if (Date.now() - rateCache.at > 6 * 3600 * 1000) refreshRate();
+  // Har sahifada chaqiriladi: kursni 6 soatda bir yangilaymiz, xato bo'lsa 10 daqiqadan keyin qayta urinamiz
+  if (Date.now() - rateCache.at > 6 * 3600 * 1000 && Date.now() - (rateCache.tried || 0) > 10 * 60 * 1000) {
+    rateCache.tried = Date.now();
+    refreshRate();
+  }
   if (rateCache.value) return rateCache.value;
   const saved = get("SELECT value FROM settings WHERE key = 'usd_uzs_rate'");
   return saved ? Number(saved.value) : 0;

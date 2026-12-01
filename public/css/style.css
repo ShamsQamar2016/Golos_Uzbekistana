@@ -1444,3 +1444,9 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .av-grid button:hover { transform: scale(1.06); }
 .av-grid button.on { border-color: var(--accent); }
 @media (max-width: 520px) { .av-panel { width: min(330px, calc(100vw - 40px)); } }
+/* So'mdagi taxminiy narx */
+.som { display: block; font-size: .78rem; font-weight: 500; color: var(--muted); margin-top: 2px; letter-spacing: 0; }
+#order-total + .som, #tts-total + .som { display: inline; margin-left: 6px; }
+.ad2-price .som { display: inline; margin-left: 8px; font-size: .9rem; }
+.price-big .som { display: block; }
+.vp-som { margin-top: -4px; font-size: .9rem; }

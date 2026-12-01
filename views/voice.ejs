@@ -157,6 +157,7 @@
   <div class="vp-side">
   <div class="card vp-price">
     <div class="vp-price-row"><b class="vp-big"><%= t('pkg.from_price', { p: money(pkgPrice(voice.price_cents, 'spot30')) }) %></b></div>
+    <% if (som(pkgPrice(voice.price_cents, 'spot30'))) { %><div class="som vp-som"><%= som(pkgPrice(voice.price_cents, 'spot30')) %></div><% } %>
     <div class="vp-dur">⏱ <%= t('vp.dur30') %></div>
     <a href="#order-form" class="btn btn-block btn-lg">✓ <%= t('vp.choose') %></a>
     <% if (aiOn) { %><a href="#ai" class="btn btn-block btn-outline-accent">✨ <%= t('vp.via_ai') %></a><% } %>

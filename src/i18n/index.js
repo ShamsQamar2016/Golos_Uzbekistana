@@ -63,6 +63,16 @@ function middleware(req, res, next) {
     ? res.locals.t('pkg.' + o.package) : res.locals.t('pkg.what_hourly', { h: o.hours }))
     + (o.license === 'broadcast' ? ' · 📺 ' + res.locals.t('lic.broadcast_short') : '');
   res.locals.licMult = config.LICENSE_BROADCAST_MULT;
+  // Narx so'mda (taxminiy, Markaziy bank kursi bo'yicha): "≈ 87 000 so'm". Kurs noma'lum bo'lsa — bo'sh.
+  res.locals.uzsRate = (() => { try { return require('../payments').rate() || 0; } catch { return 0; } })();
+  res.locals.somWord = { ru: 'сум', 'uz-cyrl': 'сўм' }[res.locals.locale] || "so'm";
+  res.locals.som = (cents) => {
+    const r = res.locals.uzsRate;
+    if (!r || !cents) return '';
+    const v = (cents / 100) * r;
+    const n = v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
+    return '≈ ' + n.toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' ' + res.locals.somWord;
+  };
   res.locals.userAvatar = (u) => require('../avatar').url(u);
   res.locals.voicePhoto = (v) => (v && v.photo_path && !v.is_minor && v.category !== 'legend' ? '/voice-photo/' + v.photo_path : null);
   next();

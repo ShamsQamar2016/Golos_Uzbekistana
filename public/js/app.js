@@ -1,6 +1,20 @@
 (function () {
   'use strict';
   var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  // Narx yonida so'mdagi taxminiy qiymat (Markaziy bank kursi)
+  var uzsMeta = document.querySelector('meta[name="gu-uzs"]');
+  var uzsRate = uzsMeta ? Number(uzsMeta.content) : 0;
+  var somText = function (c) {
+    if (!uzsRate || !c) return '';
+    var v = (c / 100) * uzsRate, n = v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
+    return '≈ ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + uzsMeta.dataset.word;
+  };
+  var setSom = function (el, c) {
+    if (!el) return;
+    var s = el.nextElementSibling;
+    if (!(s && s.classList.contains('som'))) { s = document.createElement('small'); s.className = 'som'; el.parentNode.insertBefore(s, el.nextSibling); }
+    s.textContent = somText(c);
+  };
 
   /* ---------- Ovoz namunasini tinglash ---------- */
   var current = null;
@@ -122,6 +136,7 @@
       var c = Math.max(window.AD.min, Math.ceil(n * per / 1000));
       document.getElementById('ad-count').textContent = n;
       document.getElementById('ad-total').textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+      setSom(document.getElementById('ad-total'), c);
       adQuote.textContent = adText.value.trim() ? '“' + adText.value.trim() + '”' : window.AD.empty;
       adStep();
     };
@@ -202,6 +217,7 @@
       var lic = orderForm.querySelector('input[name=license]:checked');
       var c = Math.round((hourly ? price * h : Number(pk.dataset.price)) * (lic ? Number(lic.dataset.mult) : 1));
       total.textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+      setSom(total, c);
     };
     orderForm.hours.addEventListener('input', recalc);
     orderForm.querySelectorAll('input[name=package], input[name=license]').forEach(function (r) { r.addEventListener('change', recalc); });
@@ -218,6 +234,7 @@
       count.textContent = n;
       var c = Math.max(minC, Math.ceil((n * per1k) / 1000));
       ttsTotal.textContent = '$' + (c / 100).toFixed(2).replace(/\.00$/, '');
+      setSom(ttsTotal, c);
     });
     ttsForm.addEventListener('submit', function () {
       var b = ttsForm.querySelector('button');
@@ -612,6 +629,7 @@
       var dur = (vf.querySelector('input[name=duration]:checked') || {}).value || 30;
       vf.querySelectorAll('.tier-price').forEach(function (el) {
         el.textContent = money(vp[el.dataset.tier][dur]);
+        setSom(el.parentNode.querySelector('.tier-dur'), vp[el.dataset.tier][dur]);
         el.parentNode.querySelector('.tier-dur').textContent = '/ ' + dur + ' ' + vf.querySelector('input[name=duration]:checked').nextElementSibling.textContent.replace(/^\d+\s*/, '');
       });
     };
