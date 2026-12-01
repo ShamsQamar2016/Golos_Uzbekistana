@@ -38,6 +38,9 @@
         </label>
         <label class="check"><input type="checkbox" name="child_age_ok" value="1" <%= form.child_age_ok ? 'checked' : '' %>> <span><%= t('new.child_age_ok') %></span></label>
       </div>
+      <label class="adult-only" <%= form.who === 'child' || form.who === 'legend' ? 'hidden' : '' %>>🪪 <%= t('perf.title') %>
+        <input type="text" name="display_name" maxlength="40" value="<%= form.display_name !== undefined ? form.display_name : (user.display_name || performer({ owner_name: user.name })) %>" placeholder="<%= t('perf.ph') %>">
+        <span class="muted small"><%= t('new.dn_hint') %></span></label>
       <label><%= t('new.title_label') %>
         <span class="title-combo">
           <input type="text" name="title" maxlength="120" required value="<%= form.title || '' %>" placeholder="<%= t('new.title_ph') %>" autocomplete="off">

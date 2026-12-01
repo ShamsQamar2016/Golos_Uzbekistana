@@ -1326,6 +1326,7 @@ module.exports = {
   "dash.ai_consent_confirm": "Men bu ovoz menga tegishli ekanini tasdiqlayman va mijozlar matnni sun'iy intellekt orqali shu ovozda o'qitishiga roziman (har biridan ulush menga). Rozimisiz?",
   "admin.ai_owner_off": "egasi AI ni o'chirgan",
   "admin.ai_owner_off_hint": "Admin ruxsat bergan, lekin ovoz egasi kabinetida AI kalitchasini o'chirib qo'ygan — katalogda AI ko'rinmaydi",
+  "new.dn_hint": "Katalogda ovozingiz shu nom bilan ko'rinadi. Ismingiz, ism-familiyangiz yoki taxallusingiz — keyin kabinetda o'zgartirish mumkin.",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

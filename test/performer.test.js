@@ -32,3 +32,12 @@ test('familiya oldin yozilgan bo\'lsa ham faqat ism olinadi', () => {
   assert.strictEqual(perf.firstName('Muhiddin'), 'Muhiddin');
   assert.strictEqual(perf.firstName('Салахов'), '', 'faqat familiya bo\'lsa ko\'rsatilmaydi');
 });
+
+test('ism o\'zgarishlari kuniga bitta xulosaga yig\'iladi', () => {
+  const { makeUser } = require('./_setup');
+  const a = makeUser('dn1@t.uz'); const b = makeUser('dn2@t.uz');
+  perf.logChange(a, null, 'Diktor A'); perf.logChange(a, 'Diktor A', 'Diktor AA'); perf.logChange(b, null, 'B');
+  assert.strictEqual(perf.sendDigest({ force: true }), 2, 'bir odamning bir necha o\'zgarishi bitta qator');
+  assert.strictEqual(perf.sendDigest({ force: true }), 0, 'yangi o\'zgarish bo\'lmasa xabar yo\'q');
+  assert.strictEqual(perf.sendDigest(), 0, 'kuniga bir martadan ko\'p emas');
+});

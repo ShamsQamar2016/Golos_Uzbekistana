@@ -58,8 +58,8 @@ function setDisplayName(user, input) {
   const prev = get('SELECT display_name FROM users WHERE id = ?', user.id).display_name || null;
   if (prev === r.value) return null;
   run('UPDATE users SET display_name = ? WHERE id = ?', r.value, user.id);
-  // Begona (masalan, taniqli) ism ishlatilmasligi uchun admin har o'zgarishni ko'radi
-  require('../telegram').notifyAdmin(`🪪 Sahna nomi o'zgardi: «${prev || '—'}» → «${r.value || '(faqat ism)'}»\n${user.name} · ${user.email}\n${config.PUBLIC_URL || ''}/diktor/${user.id}`);
+  // Begona (masalan, taniqli) ism ishlatilmasligi uchun admin o'zgarishlarni kuniga bir marta xulosa sifatida ko'radi
+  require('../performer').logChange(user.id, prev, r.value);
   return null;
 }
 router.post('/me/display-name', requireUser, verifyCsrf, (req, res) => {
@@ -237,6 +237,7 @@ router.post(
       heir_relation: str(b.heir_relation, 120),
       archive_rights: b.archive_rights === 'licensed' ? 'licensed' : b.archive_rights === 'family' ? 'family' : '',
       legend_ok: b.legend_ok === '1',
+      display_name: b.display_name === undefined ? undefined : str(b.display_name, 40),
     };
     const minor = form.who === 'child';
     const legend = form.who === 'legend';
@@ -250,6 +251,8 @@ router.post(
 
     let error = req.uploadError || null;
     if (!error && voiceQuota(req.user.id).left <= 0) error = 'new.err_limit';
+    // Saytda ko'rinadigan ism (kattalar ovozida): tekshiruv; saqlash — ovoz qabul qilingach
+    if (!error && form.display_name !== undefined && !minor && !legend && require('../performer').clean(form.display_name).error) error = 'perf.err_name';
     if (!error && req.badFileType) error = 'new.err_audio_type';
     if (!error && !form.title) error = 'new.err_title';
     if (!error && (!GENDERS.includes(form.gender) || !(minor ? MINOR_AGES : AGES).includes(form.age_group) || !LANGS.includes(form.language))) {
@@ -320,6 +323,12 @@ router.post(
         consentFile ? sha(require('node:fs').readFileSync(consentFile.path)) : null,
         Number(ins.lastInsertRowid));
     } catch (e) { console.error('Rozilik dalillari saqlanmadi:', e.message); }
+    if (form.display_name !== undefined && !minor && !legend) {
+      const want = require('../performer').clean(form.display_name).value;
+      const auto = require('../performer').label({ owner_name: req.user.name });
+      // Avtomatik ism bilan bir xil bo'lsa — alohida saqlamaymiz (keyin hisob ismi o'zgarsa ham to'g'ri ko'rinadi)
+      if ((want || null) !== (req.user.display_name || null) && !(want === auto && !req.user.display_name)) setDisplayName(req.user, want);
+    }
     // Keraksiz yuklangan hujjatlarni saqlamaymiz
     const fs = require('node:fs');
     const kept = new Set(docs.filter(Boolean));

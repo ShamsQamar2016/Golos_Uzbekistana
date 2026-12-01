@@ -39,4 +39,47 @@ function clean(input) {
   return { value: s };
 }
 
-module.exports = { label, firstName, clean };
+/* ---------- Ism o'zgarishlari: adminga kuniga bitta xulosa ---------- */
+function db() { return require('./db'); }
+function ensureTable() {
+  db().db.exec(`CREATE TABLE IF NOT EXISTS name_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, prev TEXT, next TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
+}
+function logChange(userId, prev, next) {
+  ensureTable();
+  db().run('INSERT INTO name_changes (user_id, prev, next) VALUES (?, ?, ?)', userId, prev || null, next || null);
+}
+
+/**
+ * Kunlik xulosa: Toshkent vaqti bilan soat 20:00 dan keyin, kuniga bir marta, yangi o'zgarishlar bo'lsa.
+ * force — vaqtni kutmasdan yuborish (sinov uchun).
+ */
+function sendDigest({ force } = {}) {
+  ensureTable();
+  const { get, all, run } = db();
+  const tashkent = new Date(Date.now() + 5 * 3600 * 1000);
+  const today = tashkent.toISOString().slice(0, 10);
+  const last = get("SELECT value FROM settings WHERE key = 'name_digest_day'");
+  if (!force && (tashkent.getUTCHours() < 20 || (last && last.value === today))) return 0;
+  const lastId = Number((get("SELECT value FROM settings WHERE key = 'name_digest_id'") || {}).value || 0);
+  const rows = all(`SELECT c.*, u.name, u.email FROM name_changes c JOIN users u ON u.id = c.user_id WHERE c.id > ? ORDER BY c.id`, lastId);
+  const save = (k, v) => run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', k, String(v));
+  save('name_digest_day', today);
+  if (!rows.length) return 0;
+  // Bir odam kun davomida bir necha marta o'zgartirgan bo'lsa — birinchi va oxirgi holat
+  const byUser = new Map();
+  for (const r of rows) {
+    const x = byUser.get(r.user_id);
+    if (x) x.next = r.next; else byUser.set(r.user_id, { ...r });
+  }
+  const site = require('./config').PUBLIC_URL || '';
+  const list = [...byUser.values()];
+  const lines = list.slice(0, 30).map((r) => `• «${r.prev || '—'}» → «${r.next || '(faqat ism)'}» — ${r.name} · ${site}/diktor/${r.user_id}`);
+  if (list.length > 30) lines.push(`… va yana ${list.length - 30} ta`);
+  require('./telegram').notifyAdmin(`🪪 Bugun ${list.length} kishi saytdagi ismini o'zgartirdi. Begona yoki taniqli odam ismi bo'lsa — tuzating:\n${lines.join('\n')}`);
+  save('name_digest_id', rows[rows.length - 1].id);
+  return list.length;
+}
+
+module.exports = { label, firstName, clean, logChange, sendDigest };

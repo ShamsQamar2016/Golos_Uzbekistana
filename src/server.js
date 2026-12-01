@@ -114,6 +114,8 @@ if (require.main === module) {
   orders.autoAccept();
   orders.remindDeadlines();
   setInterval(() => { orders.autoAccept(); orders.remindDeadlines(); }, 10 * 60 * 1000).unref();
+  // Ism o'zgarishlari xulosasi: har soatda tekshiriladi, kuniga bir marta (20:00 dan keyin) yuboriladi
+  setInterval(() => { try { require('./performer').sendDigest(); } catch (e) { console.error('Ism xulosasi:', e.message); } }, 3600 * 1000).unref();
   // Eskirgan seanslar va havolalarni tozalash: ishga tushganda va har 6 soatda
   require('./auth').cleanup();
   setInterval(() => require('./auth').cleanup(), 6 * 3600 * 1000).unref();
