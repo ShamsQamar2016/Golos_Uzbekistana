@@ -167,6 +167,16 @@ Tiklash: saytni to'xtating → `restore.bat` → nusxa nomi (yoki `latest`) → 
 o'chirilmaydi, `backups/before-restore_...` ga ko'chiriladi.
 **`backups` papkasini vaqti-vaqti bilan fleshka yoki bulutga ham ko'chiring.**
 
+**Tashqi zaxira (Zaxiradan tiklash):** Telegram bot va admin chat ulangan bo'lsa, kuniga bir marta bazaning siqilgan
+nusxasi admin chatiga yuboriladi (`golos_<sana>.db.gz`). Render'da `BACKUP_PASSWORD` qo'yilsa, fayl parol bilan
+shifrlanadi (`.enc`). Tiklash: faylni yuklab oling →
+`BACKUP_PASSWORD=parol node scripts/decrypt-backup.js golos_....db.gz.enc` → chiqqan `golos.db` ni `data/` ga qo'ying.
+Hujjatlar va audio fayllar Telegram'ga yuborilmaydi.
+
+**Maxfiy hujjatlar** (pasport, guvohnoma, notarial) diskda shifrlangan. Kalit: `DOCS_KEY` (64 hex belgi) yoki
+avtomatik yaratiladigan `data/docs.key`. **Kalitni yo'qotsangiz, hujjatlarni ochib bo'lmaydi** — `DOCS_KEY` ni
+Render'ga qo'yib, nusxasini xavfsiz joyda saqlang.
+
 ## Bepul sinov va Google sahifalari
 
 - Bosh sahifada ro'yxatdan o'tmasdan AI ovozni sinash: 200 belgigacha, har bir IP uchun kuniga 3 marta,

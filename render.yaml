@@ -32,6 +32,10 @@ services:
         value: golos_uz_admin_bot
       - key: LEGEND_ENABLED
         value: "false"
+      - key: BACKUP_PASSWORD       # kunlik Telegram zaxirasini shifrlash paroli (o'zingiz o'ylab toping, yo'qotmang)
+        sync: false
+      - key: DOCS_KEY              # ixtiyoriy: hujjatlarni shifrlash kaliti (64 hex). Bo'lmasa avtomatik yaratiladi
+        sync: false
       - key: DOCS_RETENTION_DAYS   # rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi
         value: "30"
       # Quyidagilarni Render o'zi so'raydi (maxfiy, GitHub'ga tushmaydi)

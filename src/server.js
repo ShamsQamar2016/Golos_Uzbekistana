@@ -122,8 +122,15 @@ if (require.main === module) {
   // Avtomatik zaxira: ishga tushganda (oxirgisidan 24 soat o'tgan bo'lsa) va keyin har soatda tekshiriladi
   const backup = require('./backup');
   const { db } = require('./db');
+  // Tashqi zaxira: kuniga bir marta bazani admin Telegram chatiga yuboradi (Render diski buzilsa ham ma'lumot qoladi)
+  const offsite = () => {
+    const last = backup.list()[0];
+    if (last) require('./offsite-backup').run(last.dir)
+      .catch((e) => { console.error('Tashqi zaxira:', e.message); require('./telegram').notifyAdmin('⚠️ Tashqi zaxira yuborilmadi: ' + e.message); });
+  };
   backup.autoBackup(db);
-  setInterval(() => backup.autoBackup(db), 3600 * 1000).unref();
+  setTimeout(offsite, 60 * 1000).unref();
+  setInterval(() => { backup.autoBackup(db); offsite(); }, 3600 * 1000).unref();
   // Maxfiy hujjatlar: eski shifrlanmagan fayllarni shifrlash, muddati o'tganlarini o'chirish (kuniga bir marta)
   try { const sd = require('./secure-docs'); sd.encryptExisting(); sd.purgeOld(); } catch (e) { console.error('Maxfiy hujjatlar:', e.message); }
   setInterval(() => { try { require('./secure-docs').purgeOld(); } catch (e) { console.error('Maxfiy hujjatlar:', e.message); } }, 24 * 3600 * 1000).unref();
