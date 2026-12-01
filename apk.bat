@@ -2,6 +2,8 @@
 chcp 65001 >nul
 title Golos Uzbekistana - APK yig'ish
 cd /d "%~dp0mobile"
+rem Kompyuterda Git bo'lmasa ham yig'ilsin (fayllar .easignore bo'yicha yuboriladi)
+set EAS_NO_VCS=1
 echo.
 echo  Golos Uzbekistana - Android ilovasini (APK) yig'ish
 echo  ---------------------------------------------------
