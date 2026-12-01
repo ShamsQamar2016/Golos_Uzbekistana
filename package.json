@@ -7,7 +7,8 @@
     "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/server.js",
     "make-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/make-admin.js",
     "backup": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/backup.js",
-    "reset-password": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/reset-password.js"
+    "reset-password": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/reset-password.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 test/*.test.js"
   },
   "license": "UNLICENSED",
   "dependencies": {
