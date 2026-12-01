@@ -6,7 +6,7 @@ diktorlar, radio boshlovchilari, sharhlovchilar va dublyaj aktyorlari uchun.
 
 Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
 
-## Imkoniyatlar (1-versiya)
+## Imkoniyatlar
 
 - Ro'yxatdan o'tish / kirish
 - Brauzerning o'zida mikrofon orqali ovoz yozish (yoki tayyor fayl yuklash)
@@ -21,10 +21,17 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
   - Nizolarni admin hal qiladi: ijrochiga, to'liq qaytarish yoki qisman (%) qaytarish
   - Ijrochi rad etsa yoki muddat o'tsa, pul to'liq qaytariladi
 - Balans, tarix, pul yechib olish so'rovi (karta / Click / Payme raqami)
+- **Onlayn to'ldirish: Payme va Click** (kassa kalitlari Render'da qo'yilgach yoqiladi); mijoz so'mda to'laydi,
+  balans dollarda — Markaziy bank kursi bo'yicha. Narxlar yonida «≈ … so'm» ko'rsatiladi
+- **Audio reklama** (`/reklama`): AI matn yozadi → ovoz → fon musiqasi → tayyor MP3
+- **Taklif qilish** (referal), **sharhlar va baholar**, **profil rasmi** (o'z surati yoki 8 ta tayyor rasm)
+- Xabarnomalar: Telegram bot yoki email
 - Admin panel: statistika, moderatsiya, foydalanuvchilar (balans to'ldirish, bloklash), buyurtmalar, to'lovlar
 
 - **AI ovozlashtirish:** mijoz matn yozadi, sun'iy intellekt uni tanlangan ovozda bir necha soniyada o'qiydi
   - Faqat egasi «AI orqali nusxalashga roziman» degan rozilik matnini o'qigan ovozlar uchun
+  - **AI faqat admin rozilik yozuvini eshitib tasdiqlagandan keyin yoqiladi** (Admin → «✨ AI tasdiq kutmoqda»);
+    rozilik dalillari saqlanadi: matn versiyasi, IP xeshi, brauzer, audio faylning SHA-256 izi
   - Egasi AI ni kabinetida istalgan vaqtda o'chirib qo'yishi mumkin
   - Narx har 1000 belgi uchun; AI xato bersa pul avtomatik qaytadi
 - **Bolalar ovozi (7–17 yosh):** faqat ota-ona akkaunti orqali, ota-ona pasporti va tug'ilganlik guvohnomasi bilan;
@@ -41,7 +48,9 @@ Sayt tillari: o'zbekcha (lotin), ўзбекча (кирилл), русский.
   Videolarni faqat admin qo'shadi (MP4/WebM yoki YouTube), huquq manbasini yozish majburiy
 - **API kalitlar:** mijoz o'z Telegram boti, sayti yoki AI agentini ulaydi (hujjat: `/api-docs`)
 
-**Hozircha yo'q (keyingi bosqich):** onlayn to'lov (Click/Payme, balansni hozir admin to'ldiradi).
+**Xavfsizlik:** parollar bcrypt, CSRF himoyasi, maxfiy hujjatlar shifrlangan (AES-256-GCM) va faqat adminga
+ko'rinadi (har ochish jurnalga yoziladi), yuklangan fayllar imzosi bo'yicha tekshiriladi, CSP va boshqa xavfsizlik
+sarlavhalari, eskirgan seanslar avtomatik tozalanadi, kunlik shifrlangan tashqi zaxira.
 
 ## Kompyuterda ishga tushirish (Windows)
 
@@ -154,7 +163,8 @@ o'z kalitlari bilan ishlaydi, mijoz balansidan yagona paket narxi yechiladi.
 ## Parolni tiklash
 
 - Kirish sahifasida **«Parolni unutdingizmi?»** → email → 1 soat amal qiladigan bir martalik havola.
-- Email xizmati (`RESEND_API_KEY`, `MAIL_FROM`) ulanmagan bo'lsa, so'rov **adminga Telegram orqali** keladi — admin havolani mijozga yuboradi.
+- **Production'da `RESEND_API_KEY` va `MAIL_FROM` majburiy** — havola to'g'ridan-to'g'ri mijozning emailiga boradi.
+  Email xizmati ishlamay qolsa (zaxira yo'l), so'rov **faqat adminga Telegram orqali** keladi — admin havolani mijozga o'zi yuboradi.
 - Admin → Foydalanuvchilar → 🔑 — istalgan foydalanuvchi uchun havola yaratish.
 - Shoshilinch (masalan, admin o'z parolini unutsa): Render → Shell →
   `npm run reset-password -- email@example.com YangiParol123`
@@ -270,6 +280,17 @@ Xato javobi: `{ "error": "KOD", "message": "tushunarli matn" }`.
 | `TELEGRAM_ADMIN_CHAT_ID` | | Admin chat ID (botga /myid yozib bilinadi) |
 | `TELEGRAM_BOT_USERNAME` | `golos_uz_admin_bot` | Saytdagi Telegram tugmalari uchun |
 | `NODE_ENV` | | `production` bo'lsa cookie'lar faqat HTTPS orqali |
+| `ADMIN_EMAIL` | | Faqat birinchi sozlash: saytda hali admin bo'lmasa, shu email egasi admin bo'ladi. Keyingilar — `admin.bat` / `scripts/make-admin.js` |
+| `RESEND_API_KEY`, `MAIL_FROM` | | Email xizmati (parol tiklash, xabarnomalar) |
+| `PAYME_MERCHANT_ID`, `PAYME_KEY`, `PAYME_TEST`, `PAYME_IKPU`, `PAYME_PACKAGE_CODE`, `PAYME_VAT` | | Payme kassasi |
+| `CLICK_SERVICE_ID`, `CLICK_MERCHANT_ID`, `CLICK_SECRET_KEY` | | Click kassasi |
+| `USD_UZS_RATE` | | Qat'iy kurs (bo'lmasa — Markaziy bank kursi, har 6 soatda) |
+| `BACKUP_PASSWORD` | | Kunlik Telegram zaxirasini shifrlash paroli. **Bo'lmasa tashqi zaxira yuborilmaydi** |
+| `DOCS_KEY` | | Maxfiy hujjatlar kaliti (64 hex). Bo'lmasa `data/docs.key` avtomatik yaratiladi |
+| `DOCS_RETENTION_DAYS` | `30` | Rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi |
+| `GOOGLE_SITE_VERIFICATION`, `YANDEX_VERIFICATION` | | Search Console / Webmaster «HTML-teg» tasdiqlash kodi |
+| `YANDEX_METRIKA_ID`, `GA_MEASUREMENT_ID` | | Statistika |
+| `AUTO_APPROVE_REGULAR` | `true` | Oddiy ovozlar darhol katalogga chiqadi (AI baribir admin tasdig'ini kutadi) |
 
 `data/` va `uploads/` papkalarini muntazam zaxiralang: ular foydalanuvchilar, pullar va ovozlarni saqlaydi.
 

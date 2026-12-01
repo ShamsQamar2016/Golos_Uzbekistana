@@ -19,6 +19,11 @@ app.use((req, res, next) => {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
     'Permissions-Policy': 'microphone=(self), camera=()',
+    // Yumshoq CSP: saytni boshqa sahifaga joylashtirish, plaginlar, <base> almashtirish va formalarni begona
+    // manzilga yuborish taqiqlanadi. Skriptlar uchun qat'iy CSP keyinroq (hozir ichki skriptlar bor).
+    'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; "
+      + "form-action 'self' https://checkout.paycom.uz https://checkout.test.paycom.uz https://my.click.uz"
+      + (process.env.NODE_ENV === 'production' ? '; upgrade-insecure-requests' : ''),
   });
   next();
 });
