@@ -6,7 +6,7 @@
   </div>
   <div class="wrap footer-inner">
     <span>© <%= new Date().getFullYear() %> Golos Uzbekistana · <%= t('footer.text') %><br><span class="small muted"><%= t('footer.company') %></span></span>
-    <span class="footer-links"><a href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ Telegram</a> · <a href="/api-docs">🤖 API</a> · <a href="/rules"><%= t('nav.rules') %></a> · <a href="/oferta"><%= t('nav.oferta') %></a> · <a href="/maxfiylik"><%= t('nav.privacy') %></a> · <a href="/aloqa"><%= t('contacts.title') %></a> · <a href="/taklif">💡 <%= t('fb.short') %></a></span>
+    <span class="footer-links"><% if (appUrl) { %><a href="<%= appUrl %>" target="_blank" rel="noopener" class="app-link">📱 <%= t('app.android') %></a> · <% } %><a href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">✈️ Telegram</a> · <a href="/api-docs">🤖 API</a> · <a href="/rules"><%= t('nav.rules') %></a> · <a href="/oferta"><%= t('nav.oferta') %></a> · <a href="/maxfiylik"><%= t('nav.privacy') %></a> · <a href="/aloqa"><%= t('contacts.title') %></a> · <a href="/taklif">💡 <%= t('fb.short') %></a></span>
   </div>
 </footer>
 </div>

@@ -115,6 +115,15 @@ function aiDecision(id, ok) {
   }
   return true;
 }
+// Android ilova havolasi (Expo yoki Google Play). Bo'sh — saytda tugma ko'rinmaydi
+router.post('/app-url', verifyCsrf, (req, res) => {
+  const url = String(req.body.url || '').trim().slice(0, 500);
+  if (url && !/^https:\/\/[^\s"'<>]+$/i.test(url)) { res.flash('app.err_url', 'err'); return res.redirect('/admin'); }
+  run("INSERT INTO settings (key, value) VALUES ('android_app_url', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", url);
+  res.flash('flash.saved');
+  res.redirect('/admin');
+});
+
 // Admin 2FA (Telegram kodi) ni yoqish/o'chirish
 router.post('/2fa', verifyCsrf, (req, res) => {
   const tg = require('../telegram');

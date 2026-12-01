@@ -90,6 +90,18 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') catSet(false); });
   }
 
+  /* ---------- Android ilova chizig'i: faqat Android'da, yopilsa 30 kun ko'rinmaydi ---------- */
+  var appBanner = document.getElementById('app-banner');
+  if (appBanner && /Android/i.test(navigator.userAgent)) {
+    var hiddenUntil = 0;
+    try { hiddenUntil = Number(localStorage.getItem('gu_app_banner') || 0); } catch (e) {}
+    if (Date.now() > hiddenUntil) appBanner.hidden = false;
+    appBanner.querySelector('.app-banner-x').addEventListener('click', function () {
+      appBanner.hidden = true;
+      try { localStorage.setItem('gu_app_banner', String(Date.now() + 30 * 864e5)); } catch (e) {}
+    });
+  }
+
   /* ---------- Profil rasmi paneli: tashqariga bosilsa yopiladi ---------- */
   var avPick = document.querySelector('.av-pick');
   if (avPick) document.addEventListener('click', function (e) { if (avPick.open && !avPick.contains(e.target)) avPick.open = false; });

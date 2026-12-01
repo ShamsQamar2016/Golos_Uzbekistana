@@ -96,6 +96,7 @@
   </div>
   <nav class="tnav-mobile">
     <a href="/"<%= path === '/' ? ' class="active"' : '' %>>🏠 <%= t('nav.home') %></a>
+    <% if (appUrl) { %><a href="<%= appUrl %>" target="_blank" rel="noopener" class="app-link">📱 <%= t('app.android') %></a><% } %>
     <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
     <a href="/famous">★ <%= t('nav.famous') %></a>
     <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
@@ -117,5 +118,13 @@
     <% } %>
   </nav>
 </header>
+<% if (appUrl && !path.startsWith('/admin')) { %>
+<div class="app-banner" id="app-banner" hidden>
+  <span class="app-banner-ic"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+  <span class="app-banner-t"><b>Golos Uzbekistana</b><small><%= t('app.banner') %></small></span>
+  <a class="btn btn-accent btn-sm" href="<%= appUrl %>" target="_blank" rel="noopener"><%= t('app.get') %></a>
+  <button type="button" class="app-banner-x" aria-label="×">×</button>
+</div>
+<% } %>
 <main class="wrap main">
 <% if (flash) { %><div class="flash flash-<%= flash.type %>" role="status"><%= flash.text %></div><% } %>
