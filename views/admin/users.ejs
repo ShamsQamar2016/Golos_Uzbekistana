@@ -9,7 +9,12 @@
     <tr class="<%= u.is_blocked ? 'blocked' : '' %>">
       <td><%= u.id %></td>
       <td><b><%= u.name %></b> <% if (u.role === 'admin') { %><span class="tag">admin</span><% } %><% if (u.is_blocked) { %><span class="status status-rejected"><%= t('admin.blocked') %></span><% } %>
-        <div class="muted small"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %></div></td>
+        <div class="muted small"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %></div>
+        <form method="post" action="/admin/users/<%= u.id %>/voice-limit" class="form-inline tight voice-limit" title="<%= t('admin.voice_limit_hint') %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="q" value="<%= q %>">
+          <span class="small muted">🎙 <%= u.voice_count %> / </span><input type="number" name="limit" min="1" max="50" value="<%= u.voice_limit || '' %>" placeholder="<%= maxVoices %>" aria-label="<%= t('admin.voice_limit_hint') %>">
+          <button class="btn btn-sm btn-ghost">✓</button>
+        </form></td>
       <td class="num"><%= money(u.balance_cents) %></td>
       <td>
         <form method="post" action="/admin/users/<%= u.id %>/topup" class="form-inline tight">

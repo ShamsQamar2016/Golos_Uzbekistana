@@ -177,13 +177,22 @@ router.post('/telegram/unlink', requireUser, verifyCsrf, (req, res) => {
 
 /* ---------- Ovoz qo'shish ---------- */
 
+/** Ovozlar chegarasi: ishlatilgan (rad etilganlar hisoblanmaydi) va ruxsat etilgan soni */
+function voiceQuota(userId) {
+  const u = get('SELECT voice_limit FROM users WHERE id = ?', userId) || {};
+  const limit = u.voice_limit > 0 ? u.voice_limit : config.MAX_VOICES_PER_USER;
+  const mine = all("SELECT id, title, status FROM voices WHERE owner_id = ? AND status != 'rejected' ORDER BY id", userId);
+  return { used: mine.length, limit, left: Math.max(0, limit - mine.length), mine };
+}
+
 function renderNew(req, res, form, error, status = 200) {
   const t = res.locals.t;
   const vars = { name: req.user.name, date: today() };
   res.status(status).render('voice-new', {
     title: t('new.title'),
+    quota: voiceQuota(req.user.id),
     form,
-    error: error ? t(error, { n: config.MIN_SAMPLE_SEC, c: config.MIN_CONSENT_SEC }) : null,
+    error: error ? t(error, { n: config.MIN_SAMPLE_SEC, c: config.MIN_CONSENT_SEC, max: voiceQuota(req.user.id).limit }) : null,
     minSample: config.MIN_SAMPLE_SEC,
     consentText: t('consent.text', vars),
     consentTextAi: t('consent.text_ai', vars),
@@ -240,6 +249,7 @@ router.post(
     const ddoc = f('ddoc'); const idoc = f('idoc'); const ndoc = f('ndoc'); const rdoc = f('rdoc');
 
     let error = req.uploadError || null;
+    if (!error && voiceQuota(req.user.id).left <= 0) error = 'new.err_limit';
     if (!error && req.badFileType) error = 'new.err_audio_type';
     if (!error && !form.title) error = 'new.err_title';
     if (!error && (!GENDERS.includes(form.gender) || !(minor ? MINOR_AGES : AGES).includes(form.age_group) || !LANGS.includes(form.language))) {

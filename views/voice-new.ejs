@@ -6,6 +6,15 @@
     <% if (siteImg.add) { %><div class="ph-img" style="background-image:url('<%= siteImg.add %>')" aria-hidden="true"></div><% } %>
   </div>
   <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
+  <% if (quota.left <= 0) { %>
+  <div class="card quota-card">
+    <h2 class="h3">🎙 <%= t('new.limit_title', { max: quota.limit }) %></h2>
+    <p><%= t('new.limit_text', { max: quota.limit }) %></p>
+    <ul class="quota-list"><% quota.mine.forEach(function (v) { %><li><a href="/voices/<%= v.id %>#demos"><%= v.title %></a> <span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span> — <a href="/voices/<%= v.id %>#demos">➕ <%= t('new.add_demo') %></a></li><% }) %></ul>
+    <p class="muted small"><%= t('new.limit_more') %> <a href="/aloqa"><%= t('contacts.title') %></a></p>
+  </div>
+  <% } else { %>
+  <p class="note small">💡 <%= t('new.quota_hint', { left: quota.left, max: quota.limit }) %></p>
   <form data-legend-on="<%= legendEnabled ? 1 : 0 %>" method="post" action="/voices/new" enctype="multipart/form-data" class="form" id="voice-form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
 
@@ -147,5 +156,6 @@
 
     <button class="btn btn-lg btn-block hide-soon"><%= t('new.submit') %></button>
   </form>
+  <% } %>
 </section>
 <%- include('partials/footer') %>

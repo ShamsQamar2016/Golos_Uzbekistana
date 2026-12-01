@@ -111,6 +111,8 @@ module.exports = {
   YANDEX_METRIKA_ID: (process.env.YANDEX_METRIKA_ID || '').replace(/\D/g, ''),
   GA_MEASUREMENT_ID: /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '',
   // Oddiy (kattalar, o'z ovozi) ovozlar moderatorsiz darhol katalogga chiqadi; taniqli, retro, bola va afsonaviy — tekshiruvdan keyin
+  // Bitta hisobga nechta ovoz (rad etilganlari hisoblanmaydi). Admin alohida foydalanuvchiga oshira oladi
+  MAX_VOICES_PER_USER: Number(process.env.MAX_VOICES_PER_USER) || 3,
   AUTO_APPROVE_REGULAR: process.env.AUTO_APPROVE_REGULAR !== 'false',
   // Telegram bot: adminga xabarnomalar va yozishma
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',

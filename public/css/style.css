@@ -1472,3 +1472,6 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .perf-stats b { font-size: 1.2rem; }
 .perf-stats span { color: var(--muted); font-size: .8rem; }
 @media (max-width: 620px) { .perf-head { padding: 20px; } .perf-av { width: 88px; height: 88px; flex-basis: 88px; } .perf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.quota-list { padding-left: 18px; display: grid; gap: 6px; }
+.voice-limit { margin-top: 6px; align-items: center; }
+.voice-limit input { width: 64px !important; }

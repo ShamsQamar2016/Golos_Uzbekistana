@@ -343,9 +343,11 @@ router.get('/users', (req, res) => {
   const like = '%' + q + '%';
   res.render('admin/users', {
     title: res.locals.t('admin.users'),
+    maxVoices: require('../config').MAX_VOICES_PER_USER,
     q,
     users: all(
-      `SELECT id, name, email, phone, role, balance_cents, is_blocked, created_at FROM users
+      `SELECT id, name, email, phone, role, balance_cents, is_blocked, created_at, voice_limit,
+       (SELECT COUNT(*) FROM voices v WHERE v.owner_id = users.id AND v.status != 'rejected') AS voice_count FROM users
        WHERE name LIKE ? OR email LIKE ? OR COALESCE(phone, '') LIKE ? ORDER BY id DESC LIMIT 100`,
       like, like, like,
     ),
@@ -375,6 +377,14 @@ router.post('/users/:id/reset-link', verifyCsrf, (req, res, next) => {
   if (!u) return next();
   const pr = require('../password-reset');
   res.render('admin/reset-link', { title: res.locals.t('admin.reset_link'), u, link: pr.createLink(u.id, pr.baseUrl(req)) });
+});
+
+// Foydalanuvchining ovozlar chegarasi (bo'sh yoki 0 — standart)
+router.post('/users/:id/voice-limit', verifyCsrf, (req, res) => {
+  const n = Math.round(Number(req.body.limit));
+  run('UPDATE users SET voice_limit = ? WHERE id = ?', n > 0 && n <= 50 ? n : null, Number(req.params.id));
+  res.flash('flash.saved');
+  res.redirect('/admin/users' + (req.body.q ? '?q=' + encodeURIComponent(req.body.q) : ''));
 });
 
 router.post('/users/:id/block', verifyCsrf, (req, res) => {

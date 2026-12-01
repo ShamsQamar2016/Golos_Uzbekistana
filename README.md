@@ -297,6 +297,7 @@ Xato javobi: `{ "error": "KOD", "message": "tushunarli matn" }`.
 | `DOCS_RETENTION_DAYS` | `30` | Rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi |
 | `GOOGLE_SITE_VERIFICATION`, `YANDEX_VERIFICATION` | | Search Console / Webmaster «HTML-teg» tasdiqlash kodi |
 | `YANDEX_METRIKA_ID`, `GA_MEASUREMENT_ID` | | Statistika |
+| `MAX_VOICES_PER_USER` | `3` | Bitta hisobga nechta ovoz (rad etilganlar hisoblanmaydi). Admin → Foydalanuvchilar'da alohida oshiriladi |
 | `AUTO_APPROVE_REGULAR` | `true` | Oddiy ovozlar darhol katalogga chiqadi (AI baribir admin tasdig'ini kutadi) |
 
 `data/` va `uploads/` papkalarini muntazam zaxiralang: ular foydalanuvchilar, pullar va ovozlarni saqlaydi.
