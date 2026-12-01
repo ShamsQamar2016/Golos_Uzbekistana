@@ -233,11 +233,22 @@ function markFailed(id, error) {
   run("UPDATE video_projects SET status = 'failed', error = ?, finished_at = datetime('now') WHERE id = ?", String(error).slice(0, 500), id);
 }
 
+/**
+ * Videoni «xato» deb belgilab, pulni qaytaradi. Idempotent: video allaqachon yakunlangan (done/failed) bo'lsa
+ * yoki shu video uchun qaytarish avval yozilgan bo'lsa — hech narsa qilmaydi (pul ikki marta qaytmaydi).
+ * Qaytaradi: true — hozir qaytarildi.
+ */
 function failAndRefund(id, error, cents) {
-  tx(() => {
-    markFailed(id, error);
+  return tx(() => {
+    const r = run(
+      "UPDATE video_projects SET status = 'failed', error = ?, finished_at = datetime('now') WHERE id = ? AND status NOT IN ('failed', 'done')",
+      String(error).slice(0, 500), id,
+    );
+    if (r.changes !== 1) return false;
     const p = get('SELECT user_id FROM video_projects WHERE id = ?', id);
-    if (cents > 0) changeBalance(p.user_id, cents, 'video_refund', `Video #${id}`);
+    const already = get("SELECT 1 AS x FROM transactions WHERE user_id = ? AND type = 'video_refund' AND note = ?", p.user_id, `Video #${id}`);
+    if (cents > 0 && !already) changeBalance(p.user_id, cents, 'video_refund', `Video #${id}`);
+    return true;
   });
 }
 
