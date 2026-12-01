@@ -43,7 +43,11 @@
     ],
     "scheme": "golosuz",
     "extra": {
-      "apiUrl": "https://sonomedia.uz"
-    }
+      "apiUrl": "https://sonomedia.uz",
+      "eas": {
+        "projectId": "f1d7572e-8baf-44d4-84a6-4ec826e82459"
+      }
+    },
+    "owner": "golos-uzbekistana"
   }
 }

@@ -19,18 +19,29 @@ if not exist node_modules (
 echo.
 echo  [1/3] Expo hisobiga kirish
 call npx --yes eas-cli@latest whoami >nul 2>nul
-if errorlevel 1 (
-  echo  Expo hisobingiz email/login va parolini kiriting:
-  call npx --yes eas-cli@latest login
-  if errorlevel 1 (
-    echo  XATO: Expo hisobiga kirib bo'lmadi.
-    pause
-    exit /b 1
-  )
-)
+if not errorlevel 1 goto loggedin
+echo  Expo'ga Google orqali kirgan bo'lsangiz, parol o'rniga TOKEN kerak:
+echo    expo.dev - o'ng yuqorida avatar - Account settings - Access tokens - Create token
+echo  Tokenni nusxalab, shu yerga qo'ying (sichqonchaning o'ng tugmasi) va Enter bosing.
+echo  Email va parol bilan kirmoqchi bo'lsangiz - shunchaki Enter bosing.
+set "EXPO_TOKEN="
+set /p "EXPO_TOKEN=Token: "
+if defined EXPO_TOKEN goto checktoken
+call npx --yes eas-cli@latest login
+if errorlevel 1 goto loginfail
+goto loggedin
+:checktoken
+call npx --yes eas-cli@latest whoami
+if errorlevel 1 goto loginfail
+goto loggedin
+:loginfail
+echo  XATO: Expo hisobiga kirib bo'lmadi (token yoki parol noto'g'ri, yoki internet yo'q).
+pause
+exit /b 1
+:loggedin
 echo.
-echo  [2/3] Loyihani Expo'ga ulash (birinchi marta "Y" deb javob bering)
-call npx --yes eas-cli@latest init
+echo  [2/3] Loyihani Expo'ga ulash (expo.dev dagi "Golos Uzbekistana" loyihasi)
+call npx --yes eas-cli@latest init --id f1d7572e-8baf-44d4-84a6-4ec826e82459 --force
 echo.
 echo  [3/3] APK yig'ish. "Generate a new Android Keystore?" deb so'rasa - Y bosing.
 echo  Navbat va yig'ish 15-40 daqiqa davom etishi mumkin. Oynani yopmang.
