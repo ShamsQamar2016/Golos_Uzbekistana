@@ -220,9 +220,9 @@ npm run make-admin -- sizning@email.uz
 
 ## Avtomatik testlar
 
-`npm test` — 16 ta test (har biri vaqtinchalik bazada, haqiqiy ma'lumotlarga tegmaydi): buyurtma va escrow
+`npm test` — 19 ta test (har biri vaqtinchalik bazada, haqiqiy ma'lumotlarga tegmaydi): buyurtma va escrow
 (ulush, bekor qilish, nizo formulasi, ikki marta to'lanmasligi), kirish chegarasi va parolni o'zgartirish, Payme
-(avtorizatsiya, summa, balansga bir marta tushishi), fayl imzosi, hujjat va zaxira shifri, video pulini qaytarish.
+(avtorizatsiya, summa, balansga bir marta tushishi), fayl imzosi, hujjat va zaxira shifri, video pulini qaytarish, diktor nomi (familiya va bola ismi ko'rinmasligi).
 Kodga o'zgarish kiritgandan keyin va saytga yuborishdan oldin ishga tushiring.
 
 ## Render'ga joylash (internetga chiqarish)

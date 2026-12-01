@@ -1,9 +1,9 @@
 <article class="card voice-card <%= v.category === 'famous' ? 'is-famous' : '' %> <%= v.category === 'legend' ? 'is-legend' : '' %> <%= v.category === 'retro' ? 'is-retro' : '' %>">
   <div class="vc-head">
-    <% if (voicePhoto(v)) { %><img class="avatar avatar-img" src="<%= voicePhoto(v) %>" alt="" loading="lazy"><% } else { %><span class="avatar <%= v.gender %>" aria-hidden="true"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (v.owner_name || '?').trim().charAt(0).toUpperCase() %></span><% } %>
+    <% if (voicePhoto(v)) { %><img class="avatar avatar-img" src="<%= voicePhoto(v) %>" alt="" loading="lazy"><% } else { %><span class="avatar <%= v.gender %>" aria-hidden="true"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (performer(v) || v.title || '?').trim().charAt(0).toUpperCase() %></span><% } %>
     <div class="vc-title">
       <a href="/voices/<%= v.id %>" class="vc-name"><%= v.title %></a>
-      <div class="muted small"><% if (v.category === 'legend') { %><b><%= v.legend_name %></b><%= v.legend_years ? ' (' + v.legend_years + ')' : '' %> · <span class="badge-legend">🏛️ <%= t('legend.badge') %></span><% } else { %><%= v.is_minor ? t('age.' + v.age_group) : v.owner_name %><% } %><% if (v.category === 'retro') { %> · <span class="badge-retro">📻 <%= t('retro.badge') %></span><% } %><% if (v.category === 'famous') { %> · <span class="badge-famous">★ <%= v.profession ? t('profession.' + v.profession) : t('category.famous') %></span><% } %></div>
+      <div class="muted small"><% if (v.category === 'legend') { %><b><%= v.legend_name %></b><%= v.legend_years ? ' (' + v.legend_years + ')' : '' %> · <span class="badge-legend">🏛️ <%= t('legend.badge') %></span><% } else { %><%= v.is_minor ? t('age.' + v.age_group) : performer(v) %><% } %><% if (v.category === 'retro') { %> · <span class="badge-retro">📻 <%= t('retro.badge') %></span><% } %><% if (v.category === 'famous') { %> · <span class="badge-famous">★ <%= v.profession ? t('profession.' + v.profession) : t('category.famous') %></span><% } %></div>
     </div>
   </div>
   <div class="player" data-src="/audio/<%= v.id %>" data-id="<%= v.id %>">

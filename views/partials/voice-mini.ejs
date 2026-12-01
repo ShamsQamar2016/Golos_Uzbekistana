@@ -1,10 +1,11 @@
 <article class="vm">
   <div class="vm-head">
-    <% if (voicePhoto(v)) { %><img class="vm-av vm-photo" src="<%= voicePhoto(v) %>" alt="" loading="lazy"><% } else { %><span class="vm-av <%= v.gender %>"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (v.title || '?').trim().charAt(0).toUpperCase() %></span><% } %>
-    <a href="/voices/<%= v.id %>" class="vm-name"><%= v.title %></a>
+    <% var pn = (typeof hideOwner !== 'undefined' && hideOwner) ? '' : performer(v); %>
+    <% if (voicePhoto(v)) { %><img class="vm-av vm-photo" src="<%= voicePhoto(v) %>" alt="" loading="lazy"><% } else { %><span class="vm-av <%= v.gender %>"><%= v.category === 'legend' ? '🏛️' : v.is_minor ? '👶' : (pn || v.title || '?').trim().charAt(0).toUpperCase() %></span><% } %>
+    <a href="/voices/<%= v.id %>" class="vm-name"><%= pn || v.title %><% if (v.category === 'famous') { %> <span class="vm-verified" title="<%= t('perf.verified') %>">✓</span><% } %></a>
     <span class="vm-tag"><%= v.category === 'famous' ? '★' : t('gender.' + v.gender) %></span>
   </div>
-  <div class="vm-meta">🌐 <%= t('lang.' + v.language) %><% if (v.ai_on) { %> · <span class="vm-ai">✨ AI</span><% } %><% if (v.rating_count) { %> · ⭐ <%= (v.rating_sum / v.rating_count).toFixed(1) %><% } %></div>
+  <div class="vm-meta"><% if (pn) { %><span class="vm-voice"><%= v.title %></span> · <% } %>🌐 <%= t('lang.' + v.language) %><% if (v.ai_on) { %> · <span class="vm-ai">✨ AI</span><% } %><% if (v.rating_count) { %> · ⭐ <%= (v.rating_sum / v.rating_count).toFixed(1) %><% } %></div>
   <div class="player vm-player" data-src="/audio/<%= v.id %>" data-id="<%= v.id %>">
     <div class="wave" aria-hidden="true"><% for (var i = 0; i < 26; i++) { %><i style="height:<%= 20 + ((v.id * 7 + i * 13) % 70) %>%"></i><% } %></div>
     <button type="button" class="play-btn" aria-label="Play"><span class="ico-play"></span></button>

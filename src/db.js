@@ -373,6 +373,7 @@ addColumn('users', 'ref_code', 'TEXT');               // taklif havolasi kodi
 addColumn('users', 'referred_by', 'INTEGER');          // kim taklif qilgan
 addColumn('users', 'ref_rewarded', 'INTEGER NOT NULL DEFAULT 0'); // taklif bonusi to'langanmi
 addColumn('users', 'avatar', 'TEXT');
+addColumn('users', 'display_name', 'TEXT');             // saytda ko'rinadigan ism / taxallus (bo'sh bo'lsa — faqat ism)
 addColumn('voices', 'rejected_at', 'TEXT');
 // Rozilik dalillari (nizo bo'lganda): qaysi matn versiyasi, qaysi qurilmadan, audio faylning SHA-256 izi
 addColumn('voices', 'consent_version', 'TEXT');

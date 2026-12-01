@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<section class="perf-head">
+  <% if (perf.avatar) { %><img class="perf-av" src="<%= perf.avatar %>" alt=""><% } else if (voices[0] && voicePhoto(voices[0])) { %><img class="perf-av" src="<%= voicePhoto(voices[0]) %>" alt=""><% } else { %><span class="perf-av vm-av <%= voices[0].gender %>"><%= perf.name.charAt(0).toUpperCase() %></span><% } %>
+  <div class="perf-info">
+    <span class="nh-eyebrow">🎙 <%= t('perf.eyebrow') %></span>
+    <h1><%= perf.name %><% if (perf.verified) { %> <span class="vm-verified big" title="<%= t('perf.verified') %>">✓</span><% } %></h1>
+    <ul class="perf-stats">
+      <li><b><%= voices.length %></b><span><%= t('perf.voices') %></span></li>
+      <li><b><%= rating.n ? '⭐ ' + (rating.sum / rating.n).toFixed(1) : '—' %></b><span><%= rating.n ? t('perf.reviews', { n: rating.n }) : t('perf.no_reviews') %></span></li>
+      <li><b><%= done %></b><span><%= t('perf.done') %></span></li>
+      <li><b><%= dt(perf.since).slice(0, 7) %></b><span><%= t('perf.since') %></span></li>
+    </ul>
+    <% if (perf.verified) { %><p class="muted small">✓ <%= t('perf.verified_hint') %></p><% } %>
+  </div>
+</section>
+<section>
+  <div class="section-head"><h2><%= t('perf.all_voices') %></h2></div>
+  <div class="vm-grid"><% voices.forEach(function (v) { %><%- include('partials/voice-mini', { v: v, hideOwner: true }) %><% }) %></div>
+</section>
+<%- include('partials/footer') %>

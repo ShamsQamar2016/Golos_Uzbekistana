@@ -73,6 +73,7 @@ function middleware(req, res, next) {
     const n = v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
     return '≈ ' + n.toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' ' + res.locals.somWord;
   };
+  res.locals.performer = (v) => require('../performer').label(v);
   res.locals.userAvatar = (u) => require('../avatar').url(u);
   res.locals.voicePhoto = (v) => (v && v.photo_path && !v.is_minor && v.category !== 'legend' ? '/voice-photo/' + v.photo_path : null);
   next();

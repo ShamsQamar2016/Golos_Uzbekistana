@@ -50,6 +50,24 @@ router.get('/user-photo/:name', (req, res, next) => {
   res.sendFile(require('node:path').join(avatar.DIR, name), (e) => { if (e) next(); });
 });
 
+/* ---------- Saytda ko'rinadigan ism (sahna nomi) ---------- */
+function setDisplayName(user, input) {
+  const perf = require('../performer');
+  const r = perf.clean(input);
+  if (r.error) return r.error;
+  const prev = get('SELECT display_name FROM users WHERE id = ?', user.id).display_name || null;
+  if (prev === r.value) return null;
+  run('UPDATE users SET display_name = ? WHERE id = ?', r.value, user.id);
+  // Begona (masalan, taniqli) ism ishlatilmasligi uchun admin har o'zgarishni ko'radi
+  require('../telegram').notifyAdmin(`🪪 Sahna nomi o'zgardi: «${prev || '—'}» → «${r.value || '(faqat ism)'}»\n${user.name} · ${user.email}\n${config.PUBLIC_URL || ''}/diktor/${user.id}`);
+  return null;
+}
+router.post('/me/display-name', requireUser, verifyCsrf, (req, res) => {
+  const err = setDisplayName(req.user, req.body.display_name);
+  res.flash(err || 'perf.saved', err ? 'err' : 'ok');
+  res.redirect('/dashboard');
+});
+
 /* ---------- Parolni o'zgartirish ---------- */
 router.post('/me/password', requireUser, verifyCsrf, async (req, res) => {
   const auth = require('../auth');
@@ -520,3 +538,4 @@ router.post('/payouts', requireUser, verifyCsrf, (req, res) => {
 });
 
 module.exports = router;
+module.exports.setDisplayName = setDisplayName;

@@ -19,6 +19,12 @@ export default function Account() {
   // Hisobni o'chirish (Google Play talabi)
   const [del, setDel] = useState({ open: false, password: '', forfeit: false, busy: false, error: null });
   const [av, setAv] = useState({ open: false, busy: false, error: null });
+  // Saytda ko'rinadigan ism
+  const [dn, setDn] = useState({ value: null, busy: false, error: null, ok: false });
+  const saveDn = async () => {
+    setDn((x) => ({ ...x, busy: true, error: null, ok: false }));
+    try { await post('/me/display-name', { display_name: dn.value }); await refreshUser(); setDn({ value: null, busy: false, error: null, ok: true }); } catch (e) { setDn((x) => ({ ...x, busy: false, error: e })); }
+  };
   // Parolni o'zgartirish
   const [pw, setPw] = useState({ open: false, current: '', next: '', busy: false, error: null, ok: false });
   const changePw = async () => {
@@ -68,8 +74,18 @@ export default function Account() {
           <View style={{ flex: 1 }}>
             <H size={18}>{user.name}</H>
             <T muted small>{user.email}</T>
+            {user.public_name ? <T small style={{ color: c.primary }}>🪪 {user.public_name}</T> : null}
           </View>
         </View>
+        {av.open ? (
+          <View style={{ gap: 6 }}>
+            <Field label={'🪪 ' + t('perf.title')} value={dn.value === null ? (user.display_name || '') : dn.value} onChangeText={(x) => setDn((s) => ({ ...s, value: x, ok: false }))} placeholder={t('perf.ph')} maxLength={40} />
+            <T muted small>{t('perf.hint')}</T>
+            <ErrorBox error={dn.error} />
+            {dn.ok ? <Notice tone="green">{t('perf.saved')}</Notice> : null}
+            <Button small title={t('save')} busy={dn.busy} disabled={dn.value === null} onPress={saveDn} />
+          </View>
+        ) : null}
         {av.open ? (
           <View style={{ gap: 10, paddingTop: 6 }}>
             <Button kind="accent" small title={'📷 ' + t('avatar.upload')} busy={av.busy} onPress={pickPhoto} />

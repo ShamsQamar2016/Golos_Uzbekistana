@@ -20,7 +20,14 @@
       <% if (user.avatar) { %><form method="post" action="/me/avatar"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-btn small" name="remove" value="1">✕ <%= t('avatar.remove') %></button></form><% } %>
     </div>
   </details>
-  <div class="dash-who"><h1><%= t('dash.hello', { name: user.name }) %></h1><p class="muted"><%= user.email %></p></div>
+  <div class="dash-who"><h1><%= t('dash.hello', { name: user.name }) %></h1><p class="muted"><%= user.email %></p>
+    <form method="post" action="/me/display-name" class="dn-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="small">🪪 <%= t('perf.title') %>
+        <span class="dn-row"><input type="text" name="display_name" maxlength="40" value="<%= user.display_name || '' %>" placeholder="<%= t('perf.ph') %>"><button class="btn btn-sm"><%= t('common.save') %></button></span></label>
+      <span class="muted small"><%= t('perf.hint') %><% if (voices.some(function (v) { return v.status === 'approved' && !v.is_minor; })) { %> · <a href="/diktor/<%= user.id %>"><%= t('perf.eyebrow') %>: <%= performer({ owner_name: user.name, owner_display: user.display_name }) %> →</a><% } %></span>
+    </form>
+  </div>
   <div class="dash-quick">
     <a href="/voices" class="dq"><span>🎙</span><%= t('dash.q_voices') %></a>
     <a href="/reklama" class="dq"><span>📢</span><%= t('dash.q_ad') %></a>

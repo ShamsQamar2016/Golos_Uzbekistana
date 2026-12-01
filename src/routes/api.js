@@ -48,7 +48,7 @@ router.get('/voices', (req, res) => {
   if (['uz', 'ru'].includes(req.query.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(req.query.language); }
   const rows = all(
     `SELECT v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category, v.profession,
-       v.ai_price_cents, u.name AS owner_name
+       v.ai_price_cents, v.is_minor, v.legend_name, u.name AS owner_name, u.display_name AS owner_display
      FROM voices v JOIN users u ON u.id = v.owner_id WHERE ${where.join(' AND ')} ORDER BY v.id LIMIT 500`,
     ...params,
   );
@@ -57,7 +57,7 @@ router.get('/voices', (req, res) => {
       id: v.id,
       name: v.title,
       description: v.description,
-      owner: v.owner_name,
+      owner: require('../performer').label(v) || null,
       gender: v.gender,
       age_group: v.age_group,
       language: v.language,

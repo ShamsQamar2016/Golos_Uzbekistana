@@ -84,6 +84,7 @@ function userJson(u) {
   return {
     id: u.id, name: u.name, email: u.email, phone: u.phone || null,
     role: u.role, balance_cents: u.balance_cents, balance_usd: usd(u.balance_cents),
+    display_name: u.display_name || null, public_name: require('../performer').label({ owner_name: u.name, owner_display: u.display_name }),
     avatar: u.avatar || null, avatar_url: require('../avatar').url(u, { png: true }),
   };
 }
@@ -132,6 +133,13 @@ router.post('/auth/logout', (req, res) => {
 });
 
 router.get('/me', needUser, (req, res) => res.json({ user: userJson(req.user) }));
+
+// Saytda ko'rinadigan ism: { display_name } (bo'sh — faqat ism)
+router.post('/me/display-name', needUser, (req, res) => {
+  const err = require('./account').setDisplayName(req.user, (req.body || {}).display_name);
+  if (err) return fail(res, 400, 'BAD_INPUT', err);
+  res.json({ user: userJson(get('SELECT * FROM users WHERE id = ?', req.user.id)) });
+});
 
 // Parolni o'zgartirish: { current, password } — boshqa qurilmalardagi seanslar yopiladi, shu seans qoladi
 router.post('/me/password', needUser, async (req, res) => {
@@ -206,7 +214,8 @@ function voiceJson(req, v) {
     category: v.category,
     profession: v.profession,
     // Bola va afsonaviy ovozlarda egasining ismi ko'rsatilmaydi
-    owner_name: v.is_minor || v.category === 'legend' ? null : v.owner_name,
+    owner_name: v.is_minor || v.category === 'legend' ? null : require('../performer').label(v),
+    owner_id: v.is_minor || v.category === 'legend' ? null : v.owner_id,
     legend_name: v.legend_name || null,
     legend_years: v.legend_years || null,
     is_minor: Boolean(v.is_minor),

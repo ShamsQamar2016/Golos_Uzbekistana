@@ -11,7 +11,7 @@ const AGES = ['young', 'adult', 'senior', 'child', 'teen'];
 const LANGS = ['uz', 'ru', 'uz_ru'];
 
 const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category,
-  v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name,
+  v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name, u.display_name AS owner_display, v.owner_id,
   (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
   v.legend_name, v.legend_years, v.rating_sum, v.rating_count,
   (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count, v.photo_path`;
@@ -39,9 +39,10 @@ function listVoices({ category, gender, age, language, q, ai, sort, limit = 60 }
   if (q) {
     // Bola ovozlarida ota-onaning ismi bo'yicha qidirib bo'lmaydi
     // Bola va afsonaviy ovozlarda egasining (ota-ona / merosxo'r) ismi bo'yicha qidirib bo'lmaydi
-    where.push("(v.title LIKE ? OR v.description LIKE ? OR v.legend_name LIKE ? OR (v.is_minor = 0 AND v.category != 'legend' AND u.name LIKE ?))");
+    // Diktor bo'yicha: sahna nomi yoki ismi (familiya bo'yicha qidirilmaydi — u saytda ko'rsatilmaydi)
+    where.push("(v.title LIKE ? OR v.description LIKE ? OR v.legend_name LIKE ? OR (v.is_minor = 0 AND v.category != 'legend' AND (u.display_name LIKE ? OR u.name LIKE ?)))");
     const like = '%' + String(q).slice(0, 80) + '%';
-    params.push(like, like, like, like);
+    params.push(like, like, like, like, String(q).slice(0, 80) + '%');
   }
   params.push(limit);
   return all(
@@ -158,7 +159,7 @@ function loadVisibleVoice(req) {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return null;
   const v = get(
-    `SELECT v.*, u.name AS owner_name, u.is_blocked AS owner_blocked
+    `SELECT v.*, u.name AS owner_name, u.display_name AS owner_display, u.avatar AS owner_avatar, u.is_blocked AS owner_blocked
      FROM voices v JOIN users u ON u.id = v.owner_id WHERE v.id = ?`,
     id,
   );
@@ -188,6 +189,28 @@ router.get('/voices/:id', (req, res, next) => {
     reviews: require('../reviews').forVoice(r.v.id),
     aiMaxChars: config.AI_MAX_CHARS,
     aiMinCents: config.AI_MIN_CHARGE_CENTS,
+  });
+});
+
+// Diktor sahifasi: uning barcha ochiq ovozlari, umumiy baho va bajargan buyurtmalari (bola va afsonaviy ovozlar kirmaydi)
+router.get('/diktor/:id', (req, res, next) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return next();
+  const u = get('SELECT id, name, display_name, avatar, created_at FROM users WHERE id = ? AND is_blocked = 0', id);
+  if (!u) return next();
+  const voices = all(
+    `SELECT ${VOICE_COLS} FROM voices v JOIN users u ON u.id = v.owner_id
+     WHERE v.owner_id = ? AND v.status = 'approved' AND v.is_minor = 0 AND v.category != 'legend'
+     ORDER BY v.category = 'famous' DESC, v.plays DESC`, id,
+  );
+  if (!voices.length) return next();
+  const name = require('../performer').label({ owner_name: u.name, owner_display: u.display_name });
+  const rating = voices.reduce((a, v) => ({ sum: a.sum + (v.rating_sum || 0), n: a.n + (v.rating_count || 0) }), { sum: 0, n: 0 });
+  const done = get("SELECT COUNT(*) AS n FROM orders WHERE owner_id = ? AND status = 'completed'", id).n;
+  res.render('performer', {
+    title: name, description: res.locals.t('perf.meta', { name, n: voices.length }),
+    perf: { id, name, avatar: require('../avatar').url(u), since: u.created_at, verified: voices.some((v) => v.category === 'famous') },
+    voices, rating, done,
   });
 });
 
@@ -303,7 +326,8 @@ router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
   const pages = ['/', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
-    .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id));
+    .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id))
+    .concat([...new Set(listVoices({ limit: 1000 }).filter((v) => !v.is_minor && v.category !== 'legend').map((v) => v.owner_id))].map((id) => '/diktor/' + id));
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   res.type('application/xml').send(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
