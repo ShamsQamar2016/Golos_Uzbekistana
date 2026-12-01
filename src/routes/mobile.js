@@ -142,7 +142,7 @@ router.post('/me/avatar', needUser, (req, res) => {
       if (body.remove === true || body.remove === '1' || body.remove === 'true') av.clear(req.user);
       else if (body.preset !== undefined && !req.file) {
         if (!av.setPreset(req.user, body.preset)) return fail(res, 400, 'BAD_INPUT', 'photo.err');
-      } else if (!err && req.file) await av.setPhoto(req.user, req.file.buffer);
+      } else if (!err && req.file && require('../file-sniff').bufferIs(req.file.buffer, 'image')) await av.setPhoto(req.user, req.file.buffer);
       else return fail(res, 400, 'BAD_IMAGE', 'photo.err');
     } catch (e) {
       console.error('Avatar (mobil):', e.message);
@@ -629,6 +629,7 @@ router.post('/videos/:id/scenes/:n/image', needUser, (req, res, next) => {
   const p = ownProject(req, res); if (!p) return;
   req.project = p;
   imgUpload.single('image')(req, res, (err) => {
+    if (req.file) up.sniffFiles(req, () => 'image'); // imzosi rasm bo'lmasa — req.file olib tashlanadi, pastda BAD_IMAGE
     if (err && err.code !== 'LIMIT_FILE_SIZE') return next(err);
     const n = Number(req.params.n);
     const scenes = video.scenesOf(p);

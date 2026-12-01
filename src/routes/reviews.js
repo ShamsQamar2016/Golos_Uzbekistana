@@ -104,7 +104,7 @@ router.post('/voices/:id/photo', requireUser, (req, res, next) => {
         run('UPDATE voices SET photo_path = NULL WHERE id = ?', v.id);
         return res.redirect(back);
       }
-      if (err || !req.file) { res.flash('photo.err', 'err'); return res.redirect(back); }
+      if (err || !req.file || !require('../file-sniff').bufferIs(req.file.buffer, 'image')) { res.flash('photo.err', 'err'); return res.redirect(back); }
       const name = `${v.id}_${crypto.randomBytes(5).toString('hex')}.webp`;
       const tmp = path.join(PHOTO_DIR, name + '.src');
       fs.writeFileSync(tmp, req.file.buffer);

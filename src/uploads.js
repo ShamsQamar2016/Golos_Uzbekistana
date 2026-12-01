@@ -60,6 +60,24 @@ const upload = multer({
   },
 });
 
+/**
+ * Yuklangan fayllarni imzosi (birinchi baytlari) bo'yicha tekshiradi: turi mos kelmasa fayl o'chiriladi,
+ * so'rovdan olib tashlanadi va req.badFileType belgilanadi. kindOf(fieldname) -> 'audio' | 'doc' | 'image' | 'video'
+ */
+function sniffFiles(req, kindOf) {
+  const { fileIs } = require('./file-sniff');
+  const bad = (f) => { fs.rm(f.path, { force: true }, () => {}); req.badFileType = true; };
+  if (req.file && !fileIs(req.file.path, kindOf(req.file.fieldname))) { bad(req.file); req.file = undefined; }
+  if (req.files && !Array.isArray(req.files)) {
+    for (const k of Object.keys(req.files)) {
+      req.files[k] = req.files[k].filter((f) => (fileIs(f.path, kindOf(f.fieldname)) ? true : (bad(f), false)));
+      if (!req.files[k].length) delete req.files[k];
+    }
+  } else if (Array.isArray(req.files)) {
+    req.files = req.files.filter((f) => (fileIs(f.path, kindOf(f.fieldname)) ? true : (bad(f), false)));
+  }
+}
+
 /** multer xatolarini (masalan, fayl juda katta) so'rovga yozib qo'yadi, sahifani buzmaydi. */
 function handle(fields) {
   const mw = upload.fields(fields);
@@ -70,6 +88,7 @@ function handle(fields) {
         else return next(err);
       }
       req.body = req.body || {};
+      sniffFiles(req, (field) => (DOC_FIELDS.includes(field) ? 'doc' : 'audio'));
       next();
     });
   };
@@ -97,6 +116,7 @@ function handleVideo(field) {
         else return next(err);
       }
       req.body = req.body || {};
+      sniffFiles(req, () => 'video');
       next();
     });
   };
@@ -124,4 +144,4 @@ function absPath(rel) {
   return p;
 }
 
-module.exports = { handleVideo, handle, removeFiles, fileOf, relPath, absPath, MAX_DOC_BYTES: config.MAX_DOC_MB * 1024 * 1024 };
+module.exports = { sniffFiles, handleVideo, handle, removeFiles, fileOf, relPath, absPath, MAX_DOC_BYTES: config.MAX_DOC_MB * 1024 * 1024 };

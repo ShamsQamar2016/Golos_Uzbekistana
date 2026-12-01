@@ -36,6 +36,7 @@ router.get('/taklif', (req, res) => {
 
 router.post('/taklif', (req, res, next) => {
   upload.single('image')(req, res, (err) => {
+    if (req.file) require('../uploads').sniffFiles(req, () => 'image');
     if (err && err.code !== 'LIMIT_FILE_SIZE') return next(err);
     req.body = req.body || {};
     verifyCsrf(req, res, () => {

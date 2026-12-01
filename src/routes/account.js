@@ -34,7 +34,7 @@ router.post('/me/avatar', requireUser, (req, res) => {
         else res.flash('avatar.ok');
         return res.redirect(back);
       }
-      if (err || !req.file) { res.flash('photo.err', 'err'); return res.redirect(back); }
+      if (err || !req.file || !require('../file-sniff').bufferIs(req.file.buffer, 'image')) { res.flash('photo.err', 'err'); return res.redirect(back); }
       try { await avatar.setPhoto(req.user, req.file.buffer); res.flash('avatar.ok'); } catch (e) {
         console.error('Avatar:', e.message);
         res.flash('photo.err', 'err');

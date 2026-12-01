@@ -154,6 +154,7 @@ const imgUpload = multer({
 function handleImages(req, res, next) {
   fs.mkdirSync(video.dirOf(req.project.id), { recursive: true });
   imgUpload.any()(req, res, (err) => {
+    if (req.files && req.files.length) { require('../uploads').sniffFiles(req, () => 'image'); if (req.badFileType) req.badImage = true; }
     if (err && err.code === 'LIMIT_FILE_SIZE') req.badImage = true;
     else if (err) return next(err);
     req.body = req.body || {};
