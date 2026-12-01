@@ -147,7 +147,7 @@ router.post('/api-keys/:id/revoke', requireUser, verifyCsrf, (req, res) => {
 router.get('/api-docs', (req, res) => {
   res.render('api-docs', {
     title: res.locals.t('docs.title'),
-    base: config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`,
+    base: config.siteUrl(req),
     maxChars: config.AI_MAX_CHARS,
     rate: config.API_RATE_PER_MIN,
   });

@@ -286,7 +286,7 @@ router.get('/ovoz/:slug', (req, res, next) => {
 });
 
 function baseUrl(req) {
-  return config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+  return config.siteUrl(req);
 }
 
 router.get('/robots.txt', (req, res) => {

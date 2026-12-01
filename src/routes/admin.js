@@ -39,6 +39,7 @@ router.get('/', (req, res) => {
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
       mailOn: require('../mail').enabled(),
+      tfaOn: require('../admin-2fa').enabled(),
       offsitePw: Boolean(process.env.BACKUP_PASSWORD),
       offsiteAt: (get("SELECT value FROM settings WHERE key = 'offsite_backup_at'") || {}).value || null,
       aiPending: get("SELECT COUNT(*) AS n FROM voices WHERE ai_consent = 1 AND ai_approved = 0 AND is_minor = 0 AND status IN ('approved', 'hidden')").n,
@@ -112,6 +113,16 @@ function aiDecision(id, ok) {
   }
   return true;
 }
+// Admin 2FA (Telegram kodi) ni yoqish/o'chirish
+router.post('/2fa', verifyCsrf, (req, res) => {
+  const tg = require('../telegram');
+  const on = req.body.on === '1';
+  if (on && !(tg.isEnabled() && tg.adminChat())) { res.flash('2fa.err_need_tg', 'err'); return res.redirect('/admin'); }
+  require('../admin-2fa').setEnabled(on);
+  res.flash('flash.saved');
+  res.redirect('/admin');
+});
+
 router.post('/voices/:id/ai', verifyCsrf, (req, res) => {
   aiDecision(Number(req.params.id), req.body.ok === '1');
   res.flash('flash.saved');

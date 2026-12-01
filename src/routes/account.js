@@ -50,6 +50,14 @@ router.get('/user-photo/:name', (req, res, next) => {
   res.sendFile(require('node:path').join(avatar.DIR, name), (e) => { if (e) next(); });
 });
 
+/* ---------- Parolni o'zgartirish ---------- */
+router.post('/me/password', requireUser, verifyCsrf, async (req, res) => {
+  const auth = require('../auth');
+  const err = await auth.changePassword(req.user, req.body.current, req.body.password, req.body.password2, req.cookies[auth.COOKIE]);
+  if (err) res.flash(err, 'err'); else res.flash('pw.ok');
+  res.redirect('/dashboard#security');
+});
+
 /* ---------- Kabinet ---------- */
 
 router.get('/dashboard', requireUser, (req, res) => {

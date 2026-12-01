@@ -8,11 +8,12 @@ const { get, run, tx } = require('./db');
 const auth = require('./auth');
 const config = require('./config');
 const mail = require('./mail');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const hash = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 
 function baseUrl(req) {
-  return config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+  return config.siteUrl(req);
 }
 
 /** Yangi havola yaratadi (oldingi ishlatilmagan havolalar bekor bo'ladi). */
@@ -41,7 +42,9 @@ async function request(email, req, t) {
       to: user.email,
       subject: t('mail.reset_subject'),
       text: t('mail.reset_body', { name: user.name, link }),
-      html: `<p>${t('mail.reset_body', { name: user.name, link: `<a href="${link}">${link}</a>` }).replace(/\n/g, '<br>')}</p>`,
+      // Ism va matn HTML sifatida ekranlanadi (ismga yozilgan teg xatga havola bo'lib tushmasin)
+      html: `<p>${esc(t('mail.reset_body', { name: user.name, link: '@@LINK@@' })).replace(/\n/g, '<br>')
+        .replace('@@LINK@@', `<a href="${esc(link)}">${esc(link)}</a>`)}</p>`,
     });
   } catch (err) {
     console.error('Parol tiklash emaili:', err.message);

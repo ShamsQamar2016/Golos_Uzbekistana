@@ -54,7 +54,7 @@ app.use((req, res, next) => {
     res.locals.flash = { type, text: res.locals.t(key) };
     res.clearCookie('gu_flash');
   }
-  res.flash = (key, type = 'ok') => res.cookie('gu_flash', `${type}:${key}`, { httpOnly: true, sameSite: 'lax' });
+  res.flash = (key, type = 'ok') => res.cookie('gu_flash', `${type}:${key}`, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
   res.locals.path = req.path;
   res.locals.v = ASSET_VERSION;
   res.locals.legendEnabled = config.LEGEND_ENABLED;
@@ -126,6 +126,9 @@ if (require.main === module) {
       const r = run("UPDATE users SET role = 'admin' WHERE lower(email) = lower(?) AND is_blocked = 0", process.env.ADMIN_EMAIL.trim());
       if (r.changes) console.log('ADMIN_EMAIL: birinchi admin tayinlandi');
     }
+  }
+  if (process.env.NODE_ENV === 'production' && !config.PUBLIC_URL) {
+    console.warn('⚠️ PUBLIC_URL qo\'yilmagan — havolalarda https://sonomedia.uz ishlatiladi. Render → Environment → PUBLIC_URL=https://sonomedia.uz');
   }
   require('./telegram').start();
   // Yarim qolgan videolarni davom ettirish

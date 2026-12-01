@@ -22,6 +22,11 @@
   <p class="note">💬 <%= t('chat.admin_status') %>: <b><%= stats.chatOn ? stats.chatModel : t('chat.admin_demo') %></b>
     — <%= t('chat.admin_today', { n: stats.chat.n, input: stats.chat.input, output: stats.chat.output, cache: stats.chat.cache }) %></p>
   <p class="note">💾 <%= t('backup.last') %>: <b><%= stats.lastBackup ? stats.lastBackup.name : t('backup.never') %></b> — <a href="/admin/backups"><%= t('backup.short') %> →</a></p>
+  <form method="post" action="/admin/2fa" class="note <%= stats.tfaOn ? '' : 'note-warn' %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    🔐 <%= t('2fa.admin_status') %>: <b><%= stats.tfaOn ? t('admin.on') : t('admin.off') %></b> — <span class="small"><%= t('2fa.admin_hint') %></span>
+    <button class="btn btn-sm <%= stats.tfaOn ? 'btn-ghost' : '' %>" name="on" value="<%= stats.tfaOn ? '0' : '1' %>"><%= stats.tfaOn ? t('2fa.turn_off') : t('2fa.turn_on') %></button>
+  </form>
   <p class="note <%= stats.mailOn ? '' : 'note-warn' %>">✉️ <%= t('admin.mail_status') %>: <b><%= stats.mailOn ? t('admin.on') : t('admin.mail_off') %></b></p>
   <p class="note <%= stats.offsitePw ? '' : 'note-warn' %>">🛰 <%= t('admin.offsite_status') %>: <b><%= stats.offsitePw ? (stats.offsiteAt ? dt(new Date(Number(stats.offsiteAt)).toISOString().slice(0, 19).replace('T', ' ')) : t('admin.offsite_wait')) : t('admin.offsite_nopw') %></b></p>
   <p class="note"><%= t('admin.legend_switch') %>: <b><%= stats.legendEnabled ? t('admin.on') : t('admin.off') %></b> — <span class="small"><%= t('admin.legend_switch_hint') %></span></p>

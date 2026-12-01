@@ -90,7 +90,7 @@ function userJson(u) {
 
 /* ---------- Kirish / ro'yxatdan o'tish ---------- */
 
-router.post('/auth/register', (req, res) => {
+router.post('/auth/register', async (req, res) => {
   const b = req.body || {};
   const name = String(b.name || '').trim().slice(0, 100);
   const email = String(b.email || '').trim().toLowerCase().slice(0, 200);
@@ -103,21 +103,25 @@ router.post('/auth/register', (req, res) => {
   else if (b.password2 !== undefined && password !== String(b.password2)) err = 'auth.err_password_match';
   else if (!b.agree) err = 'auth.err_agree';
   else if (get('SELECT id FROM users WHERE email = ?', email)) err = 'auth.err_exists';
+  else if (require('../rate-limit').tooMany('register_ip', req.ip)) return fail(res, 429, 'TOO_MANY', 'auth.err_too_many');
   if (err) return fail(res, 400, 'BAD_INPUT', err);
+  const hash = await auth.hashPasswordAsync(password);
+  if (get('SELECT id FROM users WHERE email = ?', email)) return fail(res, 400, 'BAD_INPUT', 'auth.err_exists');
+  require('../rate-limit').hit('register_ip', req.ip);
   const r = run('INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)',
-    name, email, phone || null, auth.hashPassword(password));
+    name, email, phone || null, hash);
   if (b.ref) require('../referral').attach(Number(r.lastInsertRowid), String(b.ref).trim().toLowerCase());
   const user = get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid));
   res.status(201).json({ token: newSession(user.id), user: userJson(user) });
 });
 
-router.post('/auth/login', (req, res) => {
-  const email = String((req.body || {}).email || '').trim().toLowerCase();
-  const password = String((req.body || {}).password || '');
-  const user = get('SELECT * FROM users WHERE email = ?', email);
-  if (!user || user.is_blocked || !auth.checkPassword(password, user.password_hash)) {
-    return fail(res, 401, 'INVALID_LOGIN', 'auth.err_invalid');
-  }
+router.post('/auth/login', async (req, res) => {
+  const email = String((req.body || {}).email || '').trim().toLowerCase().slice(0, 200);
+  const password = String((req.body || {}).password || '').slice(0, 200);
+  const { user, error } = await auth.verifyLogin(email, password, req.ip);
+  if (error === 'auth.err_too_many') return fail(res, 429, 'TOO_MANY', error);
+  if (error) return fail(res, 401, 'INVALID_LOGIN', 'auth.err_invalid');
+  if (require('../admin-2fa').required(user)) return fail(res, 403, 'ADMIN_2FA', '2fa.err_app');
   res.json({ token: newSession(user.id), user: userJson(user) });
 });
 
@@ -128,6 +132,14 @@ router.post('/auth/logout', (req, res) => {
 });
 
 router.get('/me', needUser, (req, res) => res.json({ user: userJson(req.user) }));
+
+// Parolni o'zgartirish: { current, password } — boshqa qurilmalardagi seanslar yopiladi, shu seans qoladi
+router.post('/me/password', needUser, async (req, res) => {
+  const b = req.body || {};
+  const err = await auth.changePassword(req.user, b.current, b.password, b.password2, tokenOf(req));
+  if (err) return fail(res, err === 'auth.err_too_many' ? 429 : 400, 'BAD_INPUT', err);
+  res.json({ ok: true });
+});
 
 // Profil rasmi: multipart "photo" (o'z surati) yoki JSON { preset: 1..8 } / { remove: true }
 const avatarUpload = multer({
@@ -156,7 +168,7 @@ router.post('/me/avatar', needUser, (req, res) => {
 
 router.get('/config', (req, res) => {
   res.json({
-    site: config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`,
+    site: config.siteUrl(req),
     telegram_bot: config.TELEGRAM_BOT_USERNAME,
     owner_share_percent: config.OWNER_SHARE_PERCENT,
     delivery_days: config.DELIVERY_DAYS,

@@ -17,9 +17,35 @@ function checkPassword(password, hash) {
   return bcrypt.compareSync(password, hash);
 }
 
+/** Asinxron variantlar: hisoblash bo'laklarga bo'linadi, server boshqa so'rovlarga javob berishda davom etadi */
+const hashPasswordAsync = (password) => bcrypt.hash(password, 10);
+const checkPasswordAsync = (password, hash) => bcrypt.compare(password, hash);
+// Mavjud bo'lmagan email uchun ham parol tekshirgandek vaqt sarflaymiz (javob vaqtidan email borligini bilib bo'lmasin)
+const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 10);
+
+/**
+ * Kirish: urinishlar chegarasi + asinxron parol tekshiruvi (web va mobil uchun bitta qoida).
+ * Qaytaradi: { user } yoki { error: 'auth.err_invalid' | 'auth.err_too_many' }
+ */
+async function verifyLogin(email, password, ip) {
+  const rl = require('./rate-limit');
+  if (rl.tooMany('login_ip', ip) || rl.tooMany('login_email', email)) return { error: 'auth.err_too_many' };
+  const user = email ? get('SELECT * FROM users WHERE email = ?', email) : null;
+  const ok = await checkPasswordAsync(password, user ? user.password_hash : DUMMY_HASH);
+  if (!user || user.is_blocked || !ok) {
+    rl.hit('login_ip', ip);
+    rl.hit('login_email', email);
+    return { error: 'auth.err_invalid' };
+  }
+  rl.clear('login_email', email);
+  return { user };
+}
+
 function createSession(res, userId) {
   const t = token();
-  const expires = new Date(Date.now() + config.SESSION_DAYS * 864e5);
+  // Admin seansi qisqa (1 kun), oddiy foydalanuvchi — SESSION_DAYS
+  const isAdmin = (get('SELECT role FROM users WHERE id = ?', userId) || {}).role === 'admin';
+  const expires = new Date(Date.now() + (isAdmin ? 1 : config.SESSION_DAYS) * 864e5);
   run(
     'INSERT INTO sessions (token, user_id, csrf, expires_at) VALUES (?, ?, ?, ?)',
     t, userId, token(), expires.toISOString(),
@@ -104,11 +130,31 @@ function cleanup() {
   const a = run('DELETE FROM sessions WHERE expires_at < ?', new Date().toISOString()).changes;
   run("DELETE FROM password_resets WHERE expires_at < datetime('now', '-7 days')");
   try { run("DELETE FROM free_tries WHERE created_at < datetime('now', '-30 days')"); } catch { /* jadval bo'lmasa */ }
+  try { require('./rate-limit').prune(); } catch { /* jadval hali yo'q */ }
   if (a) console.log(`Tozalash: ${a} ta eskirgan seans o'chirildi`);
 }
 
+/**
+ * Parolni o'zgartirish (kabinet va ilova uchun bitta qoida). keepToken — joriy seans saqlanadi, boshqalari o'chiriladi.
+ * Qaytaradi: null (muvaffaqiyat) yoki xato kaliti.
+ */
+async function changePassword(user, current, next, next2, keepToken) {
+  const rl = require('./rate-limit');
+  if (rl.tooMany('password_user', user.id)) return 'auth.err_too_many';
+  const u = get('SELECT password_hash FROM users WHERE id = ?', user.id);
+  if (!u || !(await checkPasswordAsync(String(current || ''), u.password_hash))) { rl.hit('password_user', user.id); return 'pw.err_current'; }
+  next = String(next || '');
+  if (next.length < 8) return 'auth.err_password_short';
+  if (next.length > 200) return 'auth.err_required';
+  if (next2 !== undefined && next !== String(next2)) return 'auth.err_password_match';
+  run('UPDATE users SET password_hash = ? WHERE id = ?', await hashPasswordAsync(next), user.id);
+  run('DELETE FROM sessions WHERE user_id = ? AND token != ?', user.id, String(keepToken || ''));
+  rl.clear('password_user', user.id);
+  return null;
+}
+
 module.exports = {
-  cleanup,
+  cleanup, changePassword, COOKIE, verifyLogin, hashPasswordAsync, checkPasswordAsync,
   hashPassword, checkPassword, createSession, destroySession,
   loadUser, verifyCsrf, requireUser, requireAdmin,
 };

@@ -228,6 +228,7 @@ function sendTo(chatId, text) {
 }
 
 module.exports = {
+  sendCode: (chatId, text) => send(chatId, text),
   start, notifyAdmin, sendTo, createLinkCode, unlink, adminChat,
   isEnabled: enabled,
   botUsername: () => config.TELEGRAM_BOT_USERNAME,

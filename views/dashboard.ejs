@@ -75,6 +75,17 @@
   <p class="muted small"><%= t('ref.stats', { invited: refStats.invited, rewarded: refStats.rewarded, earned: money(refStats.earned) }) %></p>
 </section>
 <% } %>
+<details id="security" class="card tg-card pw-card">
+  <summary><h2 class="h3">🔒 <%= t('pw.title') %></h2></summary>
+  <form method="post" action="/me/password" class="form pw-form" data-pw-show="<%= t('auth.show_password') %>" data-pw-hide="<%= t('auth.hide_password') %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label><%= t('pw.current') %><input type="password" name="current" required autocomplete="current-password"></label>
+    <label><%= t('pw.new') %><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <label><%= t('auth.password2') %><input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+    <p class="muted small"><%= t('pw.hint') %></p>
+    <button class="btn"><%= t('pw.btn') %></button>
+  </form>
+</details>
 <section id="notify" class="card tg-card">
   <h2 class="h3">🔔 <%= t('notify.title') %></h2>
   <p class="muted small"><%= tgAccount ? t('notify.via_tg') : t('notify.via_email', { email: user.email }) %></p>

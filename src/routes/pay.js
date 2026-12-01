@@ -47,7 +47,7 @@ router.post('/topup', requireUser, verifyCsrf, (req, res) => {
   try {
     const id = pay.createTopup(req.user.id, req.body.provider, amount);
     const t = get('SELECT * FROM topups WHERE id = ?', id);
-    const base = config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+    const base = config.siteUrl(req);
     res.redirect(pay.checkoutUrl(t, `${base}/topup/${id}`, res.locals.locale));
   } catch (err) {
     if (!(err instanceof pay.PayError)) throw err;

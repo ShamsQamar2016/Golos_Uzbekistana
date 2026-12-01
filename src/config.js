@@ -132,3 +132,14 @@ module.exports = {
   MAX_VIDEO_MB: Number(process.env.MAX_VIDEO_MB) || 100,
   SECURE_COOKIES: process.env.NODE_ENV === 'production',
 };
+
+/**
+ * Saytning to'liq manzili (havolalar, parol tiklash, to'lovdan qaytish, sitemap uchun).
+ * Production'da so'rovdagi «Host» sarlavhasiga ishonilmaydi: PUBLIC_URL yoki https://sonomedia.uz.
+ */
+module.exports.siteUrl = (req) => {
+  const c = module.exports;
+  if (c.PUBLIC_URL) return c.PUBLIC_URL;
+  if (process.env.NODE_ENV === 'production') return 'https://sonomedia.uz';
+  return `${req.protocol}://${req.get('host')}`;
+};

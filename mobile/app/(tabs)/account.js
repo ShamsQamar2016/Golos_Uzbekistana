@@ -19,6 +19,12 @@ export default function Account() {
   // Hisobni o'chirish (Google Play talabi)
   const [del, setDel] = useState({ open: false, password: '', forfeit: false, busy: false, error: null });
   const [av, setAv] = useState({ open: false, busy: false, error: null });
+  // Parolni o'zgartirish
+  const [pw, setPw] = useState({ open: false, current: '', next: '', busy: false, error: null, ok: false });
+  const changePw = async () => {
+    setPw((x) => ({ ...x, busy: true, error: null, ok: false }));
+    try { await post('/me/password', { current: pw.current, password: pw.next }); setPw({ open: false, current: '', next: '', busy: false, error: null, ok: true }); } catch (e) { setPw((x) => ({ ...x, busy: false, error: e })); }
+  };
   useFocusEffect(useCallback(() => { if (user) { dash.reload(true); refreshUser(); } }, [user && user.id])); // eslint-disable-line react-hooks/exhaustive-deps
 
   const langPicker = (
@@ -116,6 +122,19 @@ export default function Account() {
         ))}
       </Card>
 
+      <Card>
+        <Pressable onPress={() => setPw((x) => ({ ...x, open: !x.open, ok: false }))}><H size={16}>🔒 {t('pw.title')}</H></Pressable>
+        {pw.ok ? <Notice tone="green">{t('pw.ok')}</Notice> : null}
+        {pw.open ? (
+          <>
+            <PasswordField label={t('pw.current')} value={pw.current} onChangeText={(x) => setPw((s) => ({ ...s, current: x }))} />
+            <PasswordField label={t('pw.new')} value={pw.next} onChangeText={(x) => setPw((s) => ({ ...s, next: x }))} />
+            <T muted small>{t('pw.hint')}</T>
+            <ErrorBox error={pw.error} />
+            <Button title={t('pw.btn')} busy={pw.busy} disabled={!pw.current || pw.next.length < 8} onPress={changePw} />
+          </>
+        ) : null}
+      </Card>
       {langPicker}
       <Button kind="ghost" title={t('acc.site')} onPress={() => Linking.openURL(API_URL)} />
       <Button kind="danger" title={t('auth.logout')} onPress={logout} />

@@ -18,7 +18,7 @@ function usd(cents) {
 }
 
 function baseUrl(req) {
-  return config.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+  return config.siteUrl(req);
 }
 
 function jobJson(req, j) {

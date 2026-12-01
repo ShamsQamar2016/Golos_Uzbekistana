@@ -1450,3 +1450,8 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .ad2-price .som { display: inline; margin-left: 8px; font-size: .9rem; }
 .price-big .som { display: block; }
 .vp-som { margin-top: -4px; font-size: .9rem; }
+.pw-card > summary { cursor: pointer; list-style: none; }
+.pw-card > summary::-webkit-details-marker { display: none; }
+.pw-card > summary h2 { margin: 0; display: inline; }
+.pw-card[open] > summary { margin-bottom: 12px; }
+.pw-form { max-width: 420px; }

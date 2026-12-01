@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<section class="card auth-card auth2">
+  <div class="auth-logo" aria-hidden="true"><span class="logo-mark"><i></i><i></i><i></i><i></i><i></i></span></div>
+  <h1 class="h2">🔐 <%= t('2fa.title') %></h1>
+  <p class="muted center auth-sub"><%= t('2fa.sub') %></p>
+  <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
+  <form method="post" action="/login/2fa" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label><%= t('2fa.code') %><span class="ifield" data-ic="🔢"><input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autocomplete="one-time-code" autofocus></span></label>
+    <button class="btn btn-accent btn-lg btn-block"><%= t('2fa.btn') %></button>
+  </form>
+  <p class="muted center small"><a href="/login">← <%= t('auth.login_btn') %></a></p>
+</section>
+<%- include('partials/footer') %>
