@@ -61,6 +61,11 @@ router.get('/voices', (req, res) => {
     ? "v.ai_consent = 1 AND v.ai_approved = 0 AND v.is_minor = 0 AND v.status IN ('approved', 'hidden')"
     : 'v.status = ?'} ORDER BY v.created_at ASC LIMIT 100`,
       ...(status === 'ai' ? [] : [status]),
+    ).map((v) => ({
+      ...v,
+      docViews: get(`SELECT COUNT(*) AS n, MAX(d.created_at) AS last, (SELECT name FROM users WHERE id = (SELECT admin_id FROM doc_views WHERE voice_id = ? ORDER BY id DESC LIMIT 1)) AS who
+        FROM doc_views d WHERE d.voice_id = ?`, v.id, v.id),
+    })
     ),
   });
 });
@@ -112,7 +117,7 @@ router.post('/voices/:id/ai', verifyCsrf, (req, res) => {
 
 router.post('/voices/:id/reject', verifyCsrf, (req, res) => {
   run(
-    "UPDATE voices SET status = 'rejected', reject_reason = ? WHERE id = ?",
+    "UPDATE voices SET status = 'rejected', reject_reason = ?, rejected_at = datetime('now') WHERE id = ?",
     String(req.body.reason || '').trim().slice(0, 500) || null, Number(req.params.id),
   );
   const rv = get('SELECT id, title, owner_id, reject_reason FROM voices WHERE id = ?', Number(req.params.id));
@@ -133,8 +138,12 @@ router.get('/voices/:id/doc', (req, res, next) => {
   const n = String(req.query.n || '1');
   const p = v && ({ 1: v.doc_path, 2: v.doc2_path, 3: v.doc3_path, 4: v.doc4_path })[n];
   if (!p) return next();
-  res.set('Content-Disposition', 'inline');
-  res.sendFile(absPath(p));
+  const sd = require('../secure-docs');
+  let buf;
+  try { buf = sd.readFile(absPath(p)); } catch (e) { console.error('Hujjat ochilmadi:', e.message); return next(); }
+  sd.logView(req.user.id, Number(req.params.id), n, req.ip);
+  res.set({ 'Content-Type': sd.typeOf(p), 'Content-Disposition': 'inline', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.send(buf);
 });
 
 /* ---------- Afsonaviy ovozlar: AI natijalarini tekshirish ---------- */

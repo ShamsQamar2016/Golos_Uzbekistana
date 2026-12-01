@@ -277,6 +277,10 @@ router.post(
     const kept = new Set(docs.filter(Boolean));
     if (combined && consent) fs.rm(consent.path, { force: true }, () => {});
     for (const x of [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc]) if (x && !kept.has(rel(x))) fs.rm(x.path, { force: true }, () => {});
+    // Saqlanadigan hujjatlar diskda shifrlanadi (faqat admin, kalit bilan ochiladi)
+    for (const x of [doc, pdoc, bdoc, ddoc, idoc, ndoc, rdoc]) {
+      if (x && kept.has(rel(x))) { try { require('../secure-docs').encryptFile(x.path); } catch (e) { console.error('Hujjat shifrlanmadi:', e.message); } }
+    }
     const tag = legend ? " (🏛️ afsonaviy, merosxo'r)" : minor ? ' (👶 bola)' : famous ? ' (★ taniqli)' : form.kind === 'retro' ? ' (📻 retro)' : '';
     const voiceId = Number(ins.lastInsertRowid);
     // Oddiy ovoz: darhol katalogga (admin keyin ko'rib, kerak bo'lsa yashiradi yoki rad etadi)

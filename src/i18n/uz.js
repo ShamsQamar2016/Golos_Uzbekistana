@@ -1265,6 +1265,7 @@ module.exports = {
   "dash.ai_review_hint": "Administrator rozilik yozuvingizni eshitib, AI ni yoqadi. Odatda 1 kun ichida.",
   "dash.ai_denied": "AI rad etildi",
   "dash.ai_denied_hint": "Rozilik yozuvi tasdiqlanmadi. Ovoz jonli buyurtmalar uchun ishlayveradi.",
+  "admin.doc_views": "Hujjatlar {n} marta ochilgan, oxirgisi: {date} ({who})",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

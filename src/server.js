@@ -124,6 +124,9 @@ if (require.main === module) {
   const { db } = require('./db');
   backup.autoBackup(db);
   setInterval(() => backup.autoBackup(db), 3600 * 1000).unref();
+  // Maxfiy hujjatlar: eski shifrlanmagan fayllarni shifrlash, muddati o'tganlarini o'chirish (kuniga bir marta)
+  try { const sd = require('./secure-docs'); sd.encryptExisting(); sd.purgeOld(); } catch (e) { console.error('Maxfiy hujjatlar:', e.message); }
+  setInterval(() => { try { require('./secure-docs').purgeOld(); } catch (e) { console.error('Maxfiy hujjatlar:', e.message); } }, 24 * 3600 * 1000).unref();
   app.listen(config.PORT, () => {
     console.log(`Golos Uzbekistana ishga tushdi: http://localhost:${config.PORT}`);
   });

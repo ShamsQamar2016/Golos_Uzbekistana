@@ -373,6 +373,15 @@ addColumn('users', 'ref_code', 'TEXT');               // taklif havolasi kodi
 addColumn('users', 'referred_by', 'INTEGER');          // kim taklif qilgan
 addColumn('users', 'ref_rewarded', 'INTEGER NOT NULL DEFAULT 0'); // taklif bonusi to'langanmi
 addColumn('users', 'avatar', 'TEXT');
+addColumn('voices', 'rejected_at', 'TEXT');           // rad etilgan vaqt (hujjatlarni muddatida o'chirish uchun)
+db.exec(`CREATE TABLE IF NOT EXISTS doc_views (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id INTEGER NOT NULL,
+  voice_id INTEGER NOT NULL,
+  doc_n TEXT NOT NULL,
+  ip TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
 // AI klonlash faqat admin rozilik yozuvini eshitib tasdiqlagandan keyin (deepfake'dan himoya).
 // 1 — tasdiqlangan, 0 — kutmoqda, -1 — rad etilgan. Ustun yangi qo'shilsa, mavjud AI ovozlar avvalgidek ishlaydi.
 if (!db.prepare('PRAGMA table_info(voices)').all().some((c) => c.name === 'ai_approved')) {

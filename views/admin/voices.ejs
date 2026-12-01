@@ -46,6 +46,7 @@
       <% if (v.doc2_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=2" target="_blank" class="btn btn-sm btn-ghost">📄 <%= L ? t('legend.f_idoc') : t('admin.doc_birth') %></a><% } %>
       <% if (v.doc3_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=3" target="_blank" class="btn btn-sm btn-ghost">📄 <%= t('legend.f_ndoc') %></a><% } %>
       <% if (v.doc4_path) { %><a href="/admin/voices/<%= v.id %>/doc?n=4" target="_blank" class="btn btn-sm btn-ghost">📄 <%= t('legend.f_rdoc') %></a><% } %>
+      <% if ((v.doc_path || v.doc2_path) && v.docViews && v.docViews.n) { %><span class="muted small">🔒 <%= t('admin.doc_views', { n: v.docViews.n, date: dt(v.docViews.last), who: v.docViews.who || '—' }) %></span><% } %>
       <% if (v.portfolio_url) { %><a href="<%= v.portfolio_url %>" target="_blank" rel="nofollow noopener" class="btn btn-sm btn-ghost"><%= t('voice.portfolio') %> ↗</a><% } %>
     </p>
     <% if (v.status === 'rejected' && v.reject_reason) { %><p class="muted"><%= t('dash.reason') %>: <%= v.reject_reason %></p><% } %>

@@ -32,6 +32,8 @@ services:
         value: golos_uz_admin_bot
       - key: LEGEND_ENABLED
         value: "false"
+      - key: DOCS_RETENTION_DAYS   # rad etilgan arizalar hujjatlari necha kundan keyin o'chiriladi
+        value: "30"
       # Quyidagilarni Render o'zi so'raydi (maxfiy, GitHub'ga tushmaydi)
       - key: PUBLIC_URL
         sync: false
