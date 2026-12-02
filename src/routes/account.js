@@ -55,6 +55,7 @@ function setDisplayName(user, input) {
   const perf = require('../performer');
   const r = perf.clean(input);
   if (r.error) return r.error;
+  if (r.value && perf.reservedWord(r.value) && !perf.isVerifiedPro(user.id)) return 'new.err_reserved';
   const prev = get('SELECT display_name FROM users WHERE id = ?', user.id).display_name || null;
   if (prev === r.value) return null;
   run('UPDATE users SET display_name = ? WHERE id = ?', r.value, user.id);
@@ -250,6 +251,9 @@ async function createVoice(req, t, source = '') {
     if (!error && form.display_name !== undefined && !minor && !legend && require('../performer').clean(form.display_name).error) error = 'perf.err_name';
     if (!error && req.badFileType) error = 'new.err_audio_type';
     if (!error && !form.title) error = 'new.err_title';
+    // «Diktor», «radio boshlovchi» va h.k. — faqat Taniqli (hujjat bilan) ovozlar uchun
+    if (!error && form.kind !== 'famous' && !legend && !require('../performer').isVerifiedPro(req.user.id)
+      && (require('../performer').reservedWord(form.title) || require('../performer').reservedWord(form.display_name))) error = 'new.err_reserved';
     if (!error && (!GENDERS.includes(form.gender) || !(minor ? MINOR_AGES : AGES).includes(form.age_group) || !LANGS.includes(form.language))) {
       error = 'new.err_fields';
     }

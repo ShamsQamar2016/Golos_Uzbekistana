@@ -82,4 +82,16 @@ function sendDigest({ force } = {}) {
   return list.length;
 }
 
-module.exports = { label, firstName, clean, logChange, sendDigest };
+/**
+ * «Diktor», «radio boshlovchi», «sharhlovchi» kabi kasb nomlari — faqat Taniqli (hujjat bilan tasdiqlangan) ovozlar uchun.
+ * Oddiy ovoz nomida va oddiy foydalanuvchining sahna nomida ishlatib bo'lmaydi.
+ */
+const RESERVED = /(diktor|диктор|boshlovchi|бошловчи|ведущ|sharhlovchi|шарҳловчи|шарховчи|комментатор|kommentator|announcer)/i;
+const reservedWord = (text) => RESERVED.test(String(text || ''));
+/** Foydalanuvchida tasdiqlangan Taniqli ovoz bormi (unga kasb nomi ruxsat) */
+function isVerifiedPro(userId) {
+  const { get } = require('./db');
+  return Boolean(get("SELECT 1 AS x FROM voices WHERE owner_id = ? AND category = 'famous' AND status IN ('approved', 'hidden')", Number(userId) || 0));
+}
+
+module.exports = { label, firstName, clean, logChange, sendDigest, reservedWord, isVerifiedPro };

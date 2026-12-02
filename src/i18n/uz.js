@@ -1500,6 +1500,7 @@ module.exports = {
   "ttsx.t_news": "Assalomu alaykum, hurmatli tinglovchilar! Bugungi yangiliklar: poytaxtda yangi bog' ochildi, ertaga esa havo iliq va quyoshli bo'lishi kutilmoqda.",
   "ttsx.l_ivr": "☎️ Telefon javobi",
   "ttsx.t_ivr": "Assalomu alaykum! «Golos» kompaniyasiga qo'ng'iroq qilganingiz uchun rahmat. Savdo bo'limi uchun birni, texnik yordam uchun ikkini bosing.",
+  "new.err_reserved": "«Diktor», «radio boshlovchi», «sharhlovchi» kabi so'zlar faqat Taniqli (hujjat bilan tasdiqlangan) ovozlar uchun. Nomni boshqacha yozing, masalan: «Taqdimot uchun ishonchli ovoz».",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

@@ -41,3 +41,12 @@ test('ism o\'zgarishlari kuniga bitta xulosaga yig\'iladi', () => {
   assert.strictEqual(perf.sendDigest({ force: true }), 0, 'yangi o\'zgarish bo\'lmasa xabar yo\'q');
   assert.strictEqual(perf.sendDigest(), 0, 'kuniga bir martadan ko\'p emas');
 });
+
+test('«diktor», «radio boshlovchi» — faqat Taniqli ovozlar uchun', () => {
+  assert.ok(perf.reservedWord('Ishonchli diktor ovozi'));
+  assert.ok(perf.reservedWord('Радио бошловчи овози'));
+  assert.ok(perf.reservedWord('Голос радиоведущего'));
+  assert.ok(perf.reservedWord('Уверенный дикторский голос'));
+  assert.ok(!perf.reservedWord('Taqdimot uchun ishonchli ovoz'));
+  assert.ok(!perf.reservedWord('Jarangdor reklama ovozi'));
+});
