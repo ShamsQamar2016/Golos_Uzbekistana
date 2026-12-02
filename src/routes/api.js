@@ -30,6 +30,7 @@ function jobJson(req, j) {
     cost_usd: usd(j.price_cents),
     speed: j.speed || 'normal',
     mood: j.mood || 'lively',
+    effect: j.effect || null,
     audio_url: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio` : null,
     audio_url_wav: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio?format=wav` : null,
     created_at: j.created_at,
@@ -99,15 +100,18 @@ router.post('/tts', async (req, res) => {
   if (body.speed !== undefined && !['slow', 'normal', 'fast'].includes(body.speed)) {
     return apiError(res, 400, 'BAD_REQUEST', '"speed" must be one of: slow, normal, fast');
   }
-  if (body.mood !== undefined && !['calm', 'normal', 'lively'].includes(body.mood)) {
-    return apiError(res, 400, 'BAD_REQUEST', '"mood" must be one of: calm, normal, lively');
+  if (body.mood !== undefined && !['calm', 'normal', 'lively', 'comic'].includes(body.mood)) {
+    return apiError(res, 400, 'BAD_REQUEST', '"mood" must be one of: calm, normal, lively, comic');
+  }
+  if (body.effect !== undefined && body.effect !== null && !['cartoon', 'giant', 'robot', 'radio'].includes(body.effect)) {
+    return apiError(res, 400, 'BAD_REQUEST', '"effect" must be one of: cartoon, giant, robot, radio');
   }
   const voiceId = auto ? pickAutoVoice(body) : numericId;
   if (!voiceId) return apiError(res, 404, 'NO_MATCHING_VOICE', 'No AI-enabled voice matches the given filters');
   try {
     const job = await tts.generate({
       userId: req.apiUser.id, voiceId, text: body.text, source: 'api', apiKeyId: req.apiKeyId,
-      speed: body.speed, mood: body.mood,
+      speed: body.speed, mood: body.mood, effect: body.effect || undefined,
     });
     const balance = get('SELECT balance_cents FROM users WHERE id = ?', req.apiUser.id).balance_cents;
     const voice = get('SELECT title FROM voices WHERE id = ?', job.voice_id);

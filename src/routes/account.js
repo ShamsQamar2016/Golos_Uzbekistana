@@ -399,6 +399,14 @@ router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
   res.redirect('/dashboard#my-voices');
 });
 
+// Egasi ruxsati: kulgili ohang va ovoz effektlari (multfilm, robot...). Standart — yoqilgan
+router.post('/voices/:id/fun', requireUser, verifyCsrf, (req, res) => {
+  const v = get('SELECT id FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
+  if (v) run('UPDATE voices SET ai_fun = 1 - ai_fun WHERE id = ?', v.id);
+  res.flash('flash.saved');
+  res.redirect('/dashboard#my-voices');
+});
+
 // Egasi video uchun tirik yozuv narxini belgilaydi (100 so'z uchun). Bo'sh — standart narx.
 router.post('/voices/:id/video-rate', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT id FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);

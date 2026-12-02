@@ -726,7 +726,7 @@
         body.append('text', ta.value);
       }
       // Tezlik va kayfiyat (forma ichida bo'lsa)
-      ['speed', 'mood'].forEach(function (n) {
+      ['speed', 'mood', 'effect'].forEach(function (n) {
         var f = btn.form || btn.closest('form');
         if (f && f[n] && f[n].value) body.append(n, f[n].value);
       });

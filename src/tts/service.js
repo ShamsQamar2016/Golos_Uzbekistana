@@ -30,10 +30,11 @@ function aiVoice(voiceId) {
 }
 
 /** Tezlik / ohang: faqat ma'lum qiymatlar. Ohang ko'rsatilmasa — «jonli» (ovoz egasining tabiiy ovoziga eng yaqin) */
-function voiceOpts(speed, mood) {
+function voiceOpts(speed, mood, effect) {
   return {
     speed: ['slow', 'fast'].includes(speed) ? speed : 'normal',
-    mood: ['calm', 'normal', 'lively'].includes(mood) ? mood : 'lively',
+    mood: ['calm', 'normal', 'lively', 'comic'].includes(mood) ? mood : 'lively',
+    effect: providers.EFFECTS[effect] ? effect : null,
   };
 }
 
@@ -47,8 +48,8 @@ function normalizeText(text) {
  *  2) AI xizmatini chaqiradi
  *  3) muvaffaqiyatli bo'lsa egasiga ulush o'tadi, xato bo'lsa pul to'liq qaytadi
  */
-async function generate({ userId, voiceId, text, source, apiKeyId = null, purpose = null, speed, mood }) {
-  const vo = voiceOpts(speed, mood);
+async function generate({ userId, voiceId, text, source, apiKeyId = null, purpose = null, speed, mood, effect }) {
+  const vo = voiceOpts(speed, mood, effect);
   const voice = aiVoice(voiceId);
   if (!voice) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
   // Afsonaviy ovozlar: faqat saytda, maqsad ko'rsatilgan holda, har bir natija tekshiruvdan o'tadi
@@ -67,10 +68,11 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
   const jobId = tx(() => {
     const r = run(
       `INSERT INTO tts_jobs (user_id, voice_id, owner_id, api_key_id, source, text, chars, price_cents,
-        owner_share_cents, platform_cents, provider, purpose, speed, mood)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        owner_share_cents, platform_cents, provider, purpose, speed, mood, effect)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       userId, voice.id, voice.owner_id, apiKeyId, source, clean, clean.length, price,
       ownerShare, price - ownerShare, provider.name, purpose ? String(purpose).trim().slice(0, 300) : null, vo.speed, vo.mood,
+      providers.funAllowed(voice) && !legend ? vo.effect : null,
     );
     const id = Number(r.lastInsertRowid);
     if (price > 0) {
@@ -85,7 +87,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
   });
 
   try {
-    const out = await providers.speak(voice, clean, vo);
+    const out = await providers.speak(voice, clean, legend ? { ...vo, mood: vo.mood === 'comic' ? 'lively' : vo.mood, effect: null } : vo);
     const file = crypto.randomBytes(16).toString('hex') + out.ext;
     fs.writeFileSync(path.join(TTS_DIR, file), out.buffer);
     tx(() => {
@@ -189,7 +191,7 @@ function getPreview(token) {
  * "Sinab eshitish": matnning boshini bepul o'qiydi (kuniga cheklangan). Natija saqlanmaydi.
  * Qaytaradi: { token, text } — audio getPreview(token) orqali olinadi.
  */
-async function preview({ voiceId, text, ip, speed, mood }) {
+async function preview({ voiceId, text, ip, speed, mood, effect }) {
   const voice = aiVoice(voiceId);
   if (!voice || voice.category === 'legend') throw new TtsError('VOICE_NOT_AVAILABLE', 404);
   const part = previewText(text);
@@ -201,7 +203,7 @@ async function preview({ voiceId, text, ip, speed, mood }) {
   if (total >= config.PREVIEW_DAILY_TOTAL) throw new TtsError('TRY_DAILY_LIMIT', 429);
   const r = run("INSERT INTO free_tries (ip_hash, voice_id, chars, kind) VALUES (?, ?, ?, 'preview')", ipHash, voice.id, part.length);
   try {
-    const out = await providers.speak(voice, part, voiceOpts(speed, mood));
+    const out = await providers.speak(voice, part, voiceOpts(speed, mood, effect));
     return { token: keepPreview(out), text: part, left: Math.max(0, config.PREVIEW_PER_DAY - mine - 1) };
   } catch (err) {
     console.error('Preview failed:', err.message);

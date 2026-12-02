@@ -93,7 +93,7 @@ router.post('/dub/:id', requireUser, load, verifyCsrf, (req, res, next) => {
   const b = req.body;
   const translations = {};
   for (const k of Object.keys(b)) { const m = k.match(/^tr_(\d+)$/); if (m) translations[Number(m[1])] = b[k]; }
-  const speakers = dub.speakersOf(p).map((s, i) => ({ name: b['spk_name_' + i], voice_id: b['spk_voice_' + i] }));
+  const speakers = dub.speakersOf(p).map((s, i) => ({ name: b['spk_name_' + i], voice_id: b['spk_voice_' + i], effect: b['spk_fx_' + i] }));
   try {
     dub.saveReview(p, { translations, speakers, lipsync: b.lipsync === '1', title: b.title });
     if (b.action === 'render') {

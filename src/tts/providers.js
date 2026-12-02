@@ -11,7 +11,40 @@ const config = require('../config');
 
 // Tezlik va kayfiyat (buyurtmachi tanlaydi)
 const SPEEDS = { slow: 0.85, normal: 1, fast: 1.15 };
-const MOODS = { calm: { stability: 0.7, style: 0 }, lively: { stability: 0.3, style: 0.35 } };
+const MOODS = {
+  calm: { stability: 0.7, style: 0 },
+  lively: { stability: 0.3, style: 0.35 },
+  comic: { stability: 0.18, style: 0.9 }, // kulgili: ohang erkin, ifoda kuchli (o'ynoqi, hazilomuz)
+};
+
+/**
+ * Ovoz effektlari (tayyor audioga ffmpeg bilan qo'shiladi):
+ *   cartoon — ingichka va tezroq (multfilm qahramoni), giant — yo'g'on va sekin, robot — metall, radio — eski raciya/telefon
+ */
+const EFFECTS = {
+  cartoon: 'aresample=44100,asetrate=44100*1.38,aresample=44100,atempo=0.86',
+  giant: 'aresample=44100,asetrate=44100*0.74,aresample=44100,atempo=1.12',
+  robot: "aresample=44100,afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75,aecho=0.8:0.6:12:0.3,volume=1.6",
+  radio: 'aresample=44100,highpass=f=450,lowpass=f=2800,acrusher=bits=9:mix=0.35,acompressor=threshold=0.08:ratio=6,volume=1.4',
+};
+async function applyEffect(out, effect) {
+  const af = EFFECTS[effect];
+  if (!af) return out;
+  const os = require('node:os');
+  const crypto = require('node:crypto');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fx-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'in' + (out.ext || '.mp3')), out.buffer);
+    await require('../video/ffmpeg').run(['-i', 'in' + (out.ext || '.mp3'), '-af', af, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '128k', 'out.mp3'], dir);
+    return { buffer: fs.readFileSync(path.join(dir, 'out.mp3')), mime: 'audio/mpeg', ext: '.mp3', effect, id: crypto.randomBytes(2).toString('hex') };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+/** Egasi kulgili/effektli variantlarga ruxsat bermagan bo'lsa — oddiy «jonli» ohang, effektsiz */
+function funAllowed(voice) {
+  return !(voice && voice.ai_fun === 0);
+}
 const { absPath } = require('../uploads');
 
 const MIME_BY_EXT = {
@@ -205,17 +238,20 @@ async function speak(voice, text, opts = {}) {
   const { run } = require('../db');
   // Ohang ko'rsatilmagan joylar (bepul sinov, video diktori): «jonli» — ovoz egasiga eng o'xshash
   if (!opts.mood) opts = { ...opts, mood: 'lively' };
+  if (!funAllowed(voice)) opts = { ...opts, mood: opts.mood === 'comic' ? 'lively' : opts.mood, effect: null };
   // O'zbekcha raqam, sana, qisqartmalarni so'zga aylantiramiz (narx asl matn bo'yicha hisoblangan)
   text = require('./normalize-uz').normalize(text);
   const provider = current();
   const id = await voiceIdFor(voice);
+  let out;
   try {
-    return await provider.synthesize(voice, id, text, opts);
+    out = await provider.synthesize(voice, id, text, opts);
   } catch (err) {
     if (!err.voiceMissing || provider.name === 'demo') throw err;
     run('UPDATE voices SET provider_voice_id = NULL WHERE id = ?', voice.id);
-    return provider.synthesize(voice, await voiceIdFor(voice), text, opts);
+    out = await provider.synthesize(voice, await voiceIdFor(voice), text, opts);
   }
+  return opts.effect ? applyEffect(out, opts.effect) : out;
 }
 
-module.exports = { current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS };
+module.exports = { current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };

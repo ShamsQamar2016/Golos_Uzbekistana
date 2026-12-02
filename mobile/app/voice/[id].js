@@ -13,6 +13,7 @@ export default function Voice() {
   const [text, setText] = useState('');
   const [speed, setSpeed] = useState('normal');
   const [mood, setMood] = useState('lively');
+  const [effect, setEffect] = useState('');
   const [tts, setTts] = useState({ busy: false, error: null, job: null });
   const [ord, setOrd] = useState({ lic: 'standard', pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
 
@@ -30,7 +31,7 @@ export default function Voice() {
 
   const runTts = async () => {
     setTts({ busy: true, error: null, job: null });
-    try { const r = await post(`/voices/${v.id}/tts`, { text, speed, mood }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
+    try { const r = await post(`/voices/${v.id}/tts`, { text, speed, mood, effect }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
   };
   const order = async () => {
     setOrd((o) => ({ ...o, busy: true, error: null }));
@@ -87,9 +88,17 @@ export default function Voice() {
               </View>
               <T small>{t('voice.mood')}</T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                {['calm', 'normal', 'lively'].map((o) => <Chip key={o} title={t('voice.mood_' + o)} active={mood === o} onPress={() => setMood(o)} />)}
+                {['calm', 'normal', 'lively'].concat(v.ai_fun ? ['comic'] : []).map((o) => <Chip key={o} title={t('voice.mood_' + o)} active={mood === o} onPress={() => setMood(o)} />)}
               </View>
-              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text, speed, mood })} disabled={!text.trim()} />
+              {v.ai_fun ? (
+                <>
+                  <T small>{t('fx.title')}</T>
+                  <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                    {['', 'cartoon', 'giant', 'robot', 'radio'].map((o) => <Chip key={o || 'none'} title={t('fx.' + (o || 'none'))} active={effect === o} onPress={() => setEffect(o)} />)}
+                  </View>
+                </>
+              ) : null}
+              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text, speed, mood, effect })} disabled={!text.trim()} />
               <ErrorBox error={tts.error} />
               <Button kind="accent" title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
               {tts.job ? (

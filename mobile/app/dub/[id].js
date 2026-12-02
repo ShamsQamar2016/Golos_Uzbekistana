@@ -41,6 +41,7 @@ export default function DubProject() {
   };
   const saveTr = () => act('save', async () => { const r = await patch(`/dubs/${p.id}`, { translations: tr }); setTr({}); return r; });
   const setVoice = (k, v) => act('voice', () => patch(`/dubs/${p.id}`, { speakers: p.speakers.map((s, j) => ({ voice_id: j === k ? v : s.voice_id })) }));
+  const setFx = (k, fx) => act('fx', () => patch(`/dubs/${p.id}`, { speakers: p.speakers.map((s, j) => ({ effect: j === k ? fx : s.effect || '' })) }));
   const segs = showAll ? p.segments : p.segments.slice(0, 30);
   const dirty = Object.keys(tr).length > 0;
 
@@ -104,6 +105,9 @@ export default function DubProject() {
                 <T style={{ fontWeight: '700' }}>🗣 {s.name}</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {(voices.data ? voices.data.ai : []).map((v) => <Chip key={v.id} title={'✨ ' + v.title} active={s.voice_id === v.id} onPress={() => setVoice(k, v.id)} />)}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {['', 'cartoon', 'giant', 'robot', 'radio'].map((o) => <Chip key={o || 'none'} title={t('fx.' + (o || 'none'))} active={(s.effect || '') === o} onPress={() => setFx(k, o)} />)}
                 </View>
                 {s.voice_id ? <PreviewButton small path={`/dubs/${p.id}/preview-voice`} body={() => ({ voice: String(s.voice_id), speaker: s.id })} title={'▶ ' + t('dub.listen')} /> : null}
               </View>

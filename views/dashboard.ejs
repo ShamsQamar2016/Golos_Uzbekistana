@@ -157,7 +157,12 @@
             <% } else if (v.ai_approved === -1) { %><div class="ai-st bad" title="<%= t('dash.ai_denied_hint') %>">✕ <%= t('dash.ai_denied') %></div>
             <% } else { %><div class="ai-st wait" title="<%= t('dash.ai_review_hint') %>">⏳ <%= t('dash.ai_review') %></div><% } %>
           <% } else { %><div class="ai-st">— <%= t('dash.ai_off_hint') %></div><% } %>
-          <div class="muted small"><%= money(v.ai_price_cents) %> / 1000</div><% } %></td>
+          <div class="muted small"><%= money(v.ai_price_cents) %> / 1000</div>
+          <% if (v.ai_consent && v.ai_enabled) { %>
+          <form method="post" action="/voices/<%= v.id %>/fun" class="ai-toggle" title="<%= t('dash.fun_hint') %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="switch <%= v.ai_fun !== 0 ? 'on' : '' %>" role="switch" aria-checked="<%= v.ai_fun !== 0 ? 'true' : 'false' %>"><i></i><span>😂 <%= t('dash.fun') %></span></button>
+          </form><% } %><% } %></td>
         <td><% if (v.status === 'approved' || v.status === 'hidden') { %>
           <form method="post" action="/voices/<%= v.id %>/visibility" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">

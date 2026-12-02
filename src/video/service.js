@@ -340,8 +340,9 @@ function saveScenes(project, edited, opts = {}) {
       const o = opts.roles[i] || {};
       const name = o.name !== undefined ? String(o.name).replace(/\s+/g, ' ').trim().slice(0, 40) || r.name : r.name;
       const vid = o.voice_id === undefined ? r.voice_id : narrator(o.voice_id) ? Number(o.voice_id) : null;
+      const effect = o.effect === undefined ? r.effect || null : providers.EFFECTS[o.effect] ? o.effect : null;
       if (name !== r.name) scenes = scenes.map((s) => (s.speaker === r.name ? { ...s, speaker: name } : s));
-      return { ...r, name, voice_id: vid };
+      return { ...r, name, voice_id: vid, effect };
     });
     fields.roles = JSON.stringify(roles);
   }
@@ -620,7 +621,8 @@ async function render(id) {
       const sv = voiceOf(s);
       if (sv && s.narration) {
         guard();
-        const out = await providers.speak(sv, s.narration);
+        const role = s.speaker ? roles.find((r) => r.name === s.speaker) : null;
+        const out = await providers.speak(sv, s.narration, { effect: role && role.effect ? role.effect : null });
         progress(id, 'video.p_voice', { n: ++done, of: scenes.length });
         s.rawAudio = `voice_${i}${out.ext}`;
         fs.writeFileSync(path.join(cwd, s.rawAudio), out.buffer);

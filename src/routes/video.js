@@ -237,7 +237,7 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
     });
   }
   try {
-    const roles = video.rolesOf(p).map((r, k) => ({ name: b['role_name_' + k], voice_id: b['role_voice_' + k] }));
+    const roles = video.rolesOf(p).map((r, k) => ({ name: b['role_name_' + k], voice_id: b['role_voice_' + k], effect: b['role_fx_' + k] }));
     video.saveScenes(p, n ? edited : null, {
       tier: b.tier, voiceId: b.voice_id, subtitles: b.subtitles === '1', music: b.music === '1',
       roles: roles.length ? roles : undefined, lipsync: b.has_lipsync === '1' ? b.lipsync === '1' : undefined,

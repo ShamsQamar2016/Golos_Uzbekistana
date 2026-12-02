@@ -169,6 +169,8 @@
                 <option value=""><%= t('video.cast_narrator_voice') %></option>
                 <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= r.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
               </select></label>
+            <label><%= t('tts.effect') %>
+              <select name="role_fx_<%= k %>"><% ['', 'cartoon', 'giant', 'robot', 'radio'].forEach(function (o) { %><option value="<%= o %>" <%= (r.effect || '') === o ? 'selected' : '' %>><%= t('tts.effect_' + (o || 'none')) %></option><% }) %></select></label>
           </div>
           <button type="button" class="btn btn-sm btn-ghost" data-preview="/video/<%= p.id %>/preview-voice?role=<%= k %>" data-voice-select="#scenes select[name=role_voice_<%= k %>]"
             data-busy="<%= t('tts.preview_busy') %>">▶ <%= r.name %></button>

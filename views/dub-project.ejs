@@ -68,6 +68,8 @@
             <select name="spk_voice_<%= k %>">
               <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= s.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
             </select></label>
+          <label><%= t('tts.effect') %>
+            <select name="spk_fx_<%= k %>"><% ['', 'cartoon', 'giant', 'robot', 'radio'].forEach(function (o) { %><option value="<%= o %>" <%= (s.effect || '') === o ? 'selected' : '' %>><%= t('tts.effect_' + (o || 'none')) %></option><% }) %></select></label>
           <div><button type="button" class="btn btn-sm btn-ghost" data-preview="/dub/<%= p.id %>/preview?spk=<%= k %>" data-voice-select="#review select[name=spk_voice_<%= k %>]"
             data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('dub.listen') %></button></div>
         </div>

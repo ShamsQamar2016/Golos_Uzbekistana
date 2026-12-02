@@ -45,6 +45,7 @@ export default function VideoProject() {
   };
   const setVoice = (v) => act('voice', () => patch(`/videos/${p.id}`, { voice: v }));
   const setRoleVoice = (k, v) => act('role', () => patch(`/videos/${p.id}`, { roles: p.roles.map((r, j) => ({ voice_id: j === k ? v : r.voice_id || '' })) }));
+  const setRoleFx = (k, fx) => act('rolefx', () => patch(`/videos/${p.id}`, { roles: p.roles.map((r, j) => ({ effect: j === k ? fx : r.effect || '' })) }));
   const pickImage = async (n) => {
     const ok = await new Promise((resolve) => Alert.alert('📷', t('video.photo_consent'), [
       { text: t('cancel'), style: 'cancel', onPress: () => resolve(false) },
@@ -155,6 +156,9 @@ export default function VideoProject() {
                     {(voices.data ? voices.data.ai : []).map((v) => (
                       <Chip key={v.id} title={'✨ ' + v.title} active={r.voice_id === v.id} onPress={() => setRoleVoice(k, v.id)} />
                     ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {['', 'cartoon', 'giant', 'robot', 'radio'].map((o) => <Chip key={o || 'none'} title={t('fx.' + (o || 'none'))} active={(r.effect || '') === o} onPress={() => setRoleFx(k, o)} />)}
                   </View>
                   {r.voice_id ? <PreviewButton small path={`/videos/${p.id}/preview-voice`} body={() => ({ voice: String(r.voice_id) })} title={'▶ ' + r.name} /> : null}
                 </View>

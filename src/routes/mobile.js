@@ -261,6 +261,7 @@ function voiceJson(req, v) {
     is_minor: Boolean(v.is_minor),
     price_per_hour_cents: v.price_cents,
     ai_on: Boolean(v.ai_on),
+    ai_fun: v.ai_fun !== 0 && v.category !== 'legend', // kulgili ohang va effektlar ruxsati
     ai_price_per_1000_cents: v.ai_price_cents,
     video_rate_per_100_words_cents: video.liveRate(v),
     plays: v.plays,
@@ -334,7 +335,7 @@ router.post('/voices/:id/tts', needUser, async (req, res, next) => {
   if (!v || v.category === 'legend') return fail(res, 404, 'VOICE_NOT_AVAILABLE', 'tts.err_voice');
   try {
     const b = req.body || {};
-    const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: b.text, source: 'web', speed: b.speed, mood: b.mood });
+    const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: b.text, source: 'web', speed: b.speed, mood: b.mood, effect: b.effect });
     const row = get('SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id WHERE j.id = ?', job.id);
     res.status(201).json({ job: ttsJson(row) });
   } catch (err) {
@@ -361,7 +362,7 @@ router.get('/tts/:id/audio', needUser, (req, res) => {
 async function mPreview(req, res, voiceId, text) {
   const map = { VOICE_NOT_AVAILABLE: 'tts.err_voice', TEXT_REQUIRED: 'tts.err_text', PREVIEW_LIMIT: 'tts.err_preview_limit', TRY_DAILY_LIMIT: 'try.err_daily', PROVIDER_FAILED: 'tts.err_provider' };
   try {
-    const r = await tts.preview({ voiceId, text, ip: req.ip, speed: (req.body || {}).speed, mood: (req.body || {}).mood });
+    const r = await tts.preview({ voiceId, text, ip: req.ip, speed: (req.body || {}).speed, mood: (req.body || {}).mood, effect: (req.body || {}).effect });
     res.json({ url: '/api/m/v1/preview/' + r.token, text: r.text, left: r.left });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) throw err;
@@ -569,7 +570,7 @@ function projectJson(p, withDetails) {
     refuse_reason: String(p.error || '').startsWith('refused: ') ? p.error.slice(9) : null,
     progress,
     wait: video.waitInfo(p),
-    roles: video.rolesOf(p).map((r) => ({ name: r.name, gender: r.gender, age: r.age, voice_id: r.voice_id || null })),
+    roles: video.rolesOf(p).map((r) => ({ name: r.name, gender: r.gender, age: r.age, voice_id: r.voice_id || null, effect: r.effect || null })),
     lipsync: Boolean(p.lipsync),
     lipsync_cents: config.VIDEO_LIPSYNC_CENTS,
     scenes: video.scenesOf(p).map((s) => ({
@@ -677,7 +678,7 @@ router.patch('/videos/:id', needUser, (req, res) => {
       voiceId: b.voice === undefined ? undefined : String(b.voice === null ? '' : b.voice),
       subtitles: b.subtitles === undefined ? undefined : Boolean(b.subtitles),
       music: b.music === undefined ? undefined : Boolean(b.music),
-      roles: Array.isArray(b.roles) ? b.roles.map((r) => ({ name: r && r.name, voice_id: r && r.voice_id !== undefined ? String(r.voice_id || '') : undefined })) : undefined,
+      roles: Array.isArray(b.roles) ? b.roles.map((r) => ({ name: r && r.name, voice_id: r && r.voice_id !== undefined ? String(r.voice_id || '') : undefined, effect: r && r.effect !== undefined ? String(r.effect || '') : undefined })) : undefined,
       lipsync: b.lipsync === undefined ? undefined : Boolean(b.lipsync),
     });
   } catch (err) {

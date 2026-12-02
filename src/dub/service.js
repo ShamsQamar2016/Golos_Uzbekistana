@@ -150,7 +150,8 @@ function saveReview(p, { translations, speakers, lipsync, title }) {
       const o = speakers[i] || {};
       const name = o.name !== undefined ? String(o.name).replace(/\s+/g, ' ').trim().slice(0, 40) || s.name : s.name;
       const vid = o.voice_id === undefined ? s.voice_id : voiceOk(o.voice_id) ? Number(o.voice_id) : null;
-      return { ...s, name, voice_id: vid };
+      const effect = o.effect === undefined ? s.effect || null : providers.EFFECTS[o.effect] ? o.effect : null;
+      return { ...s, name, voice_id: vid, effect };
     }));
   }
   if (lipsync !== undefined) fields.lipsync = lipsync ? 1 : 0;
@@ -263,7 +264,8 @@ async function render(id) {
       const v = voiceFor(s);
       if (!v) { await ff.silence(s.file, slot, cwd); return; }
       guard();
-      const out = await providers.speak(v, s.translation);
+      const sp = spk.find((y) => y.id === s.speaker);
+      const out = await providers.speak(v, s.translation, { effect: sp && sp.effect ? sp.effect : null });
       const raw = `raw_${i}${out.ext}`;
       fs.writeFileSync(path.join(cwd, raw), out.buffer);
       const d = await ff.duration(raw, cwd);

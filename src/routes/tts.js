@@ -28,7 +28,7 @@ router.post('/voices/:id/tts', requireUser, verifyCsrf, async (req, res, next) =
   try {
     const job = await tts.generate({
       userId: req.user.id, voiceId: req.params.id, text: req.body.text, source: 'web', purpose: req.body.purpose,
-      speed: req.body.speed, mood: req.body.mood,
+      speed: req.body.speed, mood: req.body.mood, effect: req.body.effect,
     });
     res.redirect('/tts/' + job.id);
   } catch (err) {
@@ -46,7 +46,7 @@ const PREVIEW_ERR = {
 async function previewJson(req, res, voiceId, text) {
   try {
     const b = req.body || {};
-    const r = await tts.preview({ voiceId, text, ip: req.ip, speed: b.speed, mood: b.mood });
+    const r = await tts.preview({ voiceId, text, ip: req.ip, speed: b.speed, mood: b.mood, effect: b.effect });
     res.json({ url: '/preview/' + r.token, text: r.text, left: r.left });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) throw err;
