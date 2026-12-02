@@ -110,8 +110,8 @@ const PE = {
 };
 
 /* Payme kabinetida kalit almashtirilsa, Payme ChangePassword orqali yangisini yuboradi.
- * Yangi kalit bazada saqlanadi va Render'dagi PAYME_KEY bilan birga qabul qilinadi.
- * Render'da PAYME_KEY o'zgartirilsa, bazadagi eski yozuv avtomatik e'tiborsiz qoladi. */
+ * Yangi kalit bazada saqlanadi va shundan keyin FAQAT u qabul qilinadi (Payme talabi: eski kalit -32504).
+ * Render'da PAYME_KEY o'zgartirilsa (masalan, test kalitidan asosiy kalitga), bazadagi yozuv e'tiborsiz qoladi. */
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
 function storedKey() {
   const row = get("SELECT value FROM settings WHERE key = 'payme_key_changed'");
@@ -121,6 +121,13 @@ function storedKey() {
     return v.env === sha(process.env.PAYME_KEY || '') ? String(v.key || '') : '';
   } catch { return ''; }
 }
+// Bir martalik: birinchi ChangePassword sinovi (eski kalit ham qabul qilingan paytdagi) yozuvini tozalash
+try {
+  if (!get("SELECT 1 FROM settings WHERE key = 'mig_payme_key_reset1'")) {
+    run("DELETE FROM settings WHERE key = 'payme_key_changed'");
+    run("INSERT OR IGNORE INTO settings (key, value) VALUES ('mig_payme_key_reset1', '1')");
+  }
+} catch (err) { console.error('Payme kalit migratsiyasi:', err.message); }
 const sameKey = (want, got) => {
   const a = Buffer.from(String(want || '')); const b = Buffer.from(String(got || ''));
   return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -132,7 +139,8 @@ function paymeAuthOk(header) {
   const i = raw.indexOf(':');
   const login = i < 0 ? raw : raw.slice(0, i);
   const key = i < 0 ? '' : raw.slice(i + 1);
-  return login === 'Paycom' && (sameKey(process.env.PAYME_KEY, key) || sameKey(storedKey(), key));
+  const current = storedKey() || process.env.PAYME_KEY;
+  return login === 'Paycom' && sameKey(current, key);
 }
 
 const byPaymeId = (id) => get("SELECT * FROM topups WHERE provider = 'payme' AND ext_id = ?", String(id));

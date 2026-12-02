@@ -39,10 +39,11 @@ test('to\'lov: summa mos kelmasa -31001; to\'g\'ri bo\'lsa balansga BIR marta tu
   assert.strictEqual(credited, Math.floor((100000 / 12500) * 100), 'kurs bo\'yicha to\'g\'ri summa ($8)');
 });
 
-test('ChangePassword: yangi kalit qabul qilinadi, eski kalit ham ishlaydi', async () => {
+test('ChangePassword: yangi kalit qabul qilinadi, eskisi rad etiladi', async () => {
   assert.strictEqual((await rpc('ChangePassword', { password: 'yangi-kalit-12345' }, 'Basic ' + Buffer.from('Paycom:xato').toString('base64'))).error.code, -32504);
   assert.deepStrictEqual((await rpc('ChangePassword', { password: 'yangi-kalit-12345' })).result, { success: true });
   const NEW = 'Basic ' + Buffer.from('Paycom:yangi-kalit-12345').toString('base64');
   assert.strictEqual((await rpc('CheckTransaction', { id: 'yoq' }, NEW)).error.code, -31003);
-  assert.strictEqual((await rpc('CheckTransaction', { id: 'yoq' })).error.code, -31003);
+  assert.strictEqual((await rpc('CheckTransaction', { id: 'yoq' })).error.code, -32504, 'eski kalit endi ishlamaydi');
+  require('../src/db').run("DELETE FROM settings WHERE key = 'payme_key_changed'");
 });
