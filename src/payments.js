@@ -121,11 +121,11 @@ function storedKey() {
     return v.env === sha(process.env.PAYME_KEY || '') ? String(v.key || '') : '';
   } catch { return ''; }
 }
-// Bir martalik: birinchi ChangePassword sinovi (eski kalit ham qabul qilingan paytdagi) yozuvini tozalash
+// Bir martalik: песочница ChangePassword sinovi yozgan tasodifiy kalitni tozalash (kabinetdagi test_key yana ishlasin)
 try {
-  if (!get("SELECT 1 FROM settings WHERE key = 'mig_payme_key_reset1'")) {
+  if (!get("SELECT 1 FROM settings WHERE key = 'mig_payme_key_reset2'")) {
     run("DELETE FROM settings WHERE key = 'payme_key_changed'");
-    run("INSERT OR IGNORE INTO settings (key, value) VALUES ('mig_payme_key_reset1', '1')");
+    run("INSERT OR IGNORE INTO settings (key, value) VALUES ('mig_payme_key_reset2', '1')");
   }
 } catch (err) { console.error('Payme kalit migratsiyasi:', err.message); }
 const sameKey = (want, got) => {
