@@ -124,7 +124,7 @@ export default function Account() {
             <Badge title={t('acc.voice_status.' + v.status)} tone={v.status === 'approved' ? 'green' : v.status === 'rejected' ? 'red' : 'gold'} />
           </View>
         ))}
-        <Button small kind="accent" title={t('acc.add_voice')} onPress={() => router.push('/voice-new')} />
+        <Button small kind="accent" title={t('acc.add_voice')} onPress={() => router.push('/add')} />
       </Card>
 
       <Card>

@@ -54,8 +54,9 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tab.voices'), headerTitle: t('app'), tabBarIcon: icon('🎙️') }} />
+      <Tabs.Screen name="add" options={{ title: t('tab.add'), headerTitle: t('vn.screen'), tabBarIcon: icon('➕') }} />
       <Tabs.Screen name="video" options={{ title: t('tab.video'), tabBarIcon: icon('🎥') }} />
-      <Tabs.Screen name="orders" options={{ title: t('tab.orders'), tabBarIcon: icon('📦') }} />
+      <Tabs.Screen name="orders" options={{ title: t('tab.orders'), headerTitle: t('tab.orders_title'), tabBarIcon: icon('📦') }} />
       <Tabs.Screen name="chat" options={{ title: t('tab.chat'), headerTitle: t('chat.title'), tabBarIcon: icon('💬') }} />
       <Tabs.Screen name="account" options={{ title: t('tab.account'), tabBarIcon: icon('👤') }} />
     </Tabs>

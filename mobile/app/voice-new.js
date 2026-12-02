@@ -10,13 +10,13 @@ import {
 } from 'expo-audio';
 import { useApp } from '../src/app-context';
 import { API_URL, get, upload } from '../src/api';
-import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, Screen, T, useLoad } from '../src/ui';
+import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, NeedLogin, Notice, Screen, T, useLoad } from '../src/ui';
 
 const fmt = (ms) => { const s = Math.floor((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export default function VoiceNew() {
   const { t, c, user } = useApp();
-  const info = useLoad(() => get('/voice-form'), []);
+  const info = useLoad(() => (user ? get('/voice-form') : Promise.resolve(null)), [user && user.id]);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const rec = useAudioRecorderState(recorder, 300);
   const [file, setFile] = useState(null); // { uri, name, mimeType, durationMs }
@@ -28,7 +28,7 @@ export default function VoiceNew() {
 
   useEffect(() => { if (file) player.replace({ uri: file.uri }); }, [file]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!user) { router.replace('/login'); return null; }
+  if (!user) return <Screen><NeedLogin /></Screen>;
   if (info.loading && !info.data) return <Screen><Loading /></Screen>;
   if (info.error) return <Screen><ErrorBox error={info.error} onRetry={() => info.reload()} /></Screen>;
   const d = info.data;
@@ -41,7 +41,7 @@ export default function VoiceNew() {
         <Card>
           <H size={18}>🎙 {t('vn.limit_title', { max: d.quota.limit })}</H>
           <T>{t('vn.limit_text', { max: d.quota.limit })}</T>
-          <Button kind="ghost" title={t('vn.my_voices')} onPress={() => router.back()} />
+          <Button kind="ghost" title={t('vn.my_voices')} onPress={() => router.push('/account')} />
         </Card>
       </Screen>
     );
@@ -81,6 +81,8 @@ export default function VoiceNew() {
       };
       const r = await upload('/voices', 'sample', file, extra);
       setSend({ busy: false, error: null });
+      setFile(null); setF((x) => ({ ...x, title: '', description: '', agree: false }));
+      info.reload();
       Alert.alert('✅', r.published ? t('vn.published') : t('vn.submitted'));
       router.replace(`/voice/${r.voice_id}`);
     } catch (e) { setSend({ busy: false, error: e }); }
