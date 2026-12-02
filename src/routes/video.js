@@ -112,6 +112,7 @@ router.get('/video/:id', requireUser, loadProject, (req, res) => {
     title: p.title,
     p,
     scenes: video.scenesOf(p),
+    roles: video.rolesOf(p),
     q: video.quote(p),
     voices: video.narratorVoices(),
     liveVoices: video.liveVoices(p.user_id),
@@ -121,6 +122,7 @@ router.get('/video/:id', requireUser, loadProject, (req, res) => {
     wait: video.waitInfo(p),
     maxScenes: config.VIDEO_MAX_IMAGES,
     demo: { fal: !ai.hasFal() },
+    lipsyncCents: config.VIDEO_LIPSYNC_CENTS,
     regenLeft: Math.max(0, config.VIDEO_MAX_REGEN - p.regen_count),
   });
 });
@@ -196,10 +198,15 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
     edited.push({
       index: i, narration: b['narration_' + i], visual: b['visual_' + i],
       image: files['img_' + i], removeImage: b['noimg_' + i] === '1',
+      speaker: b['speaker_' + i],
     });
   }
   try {
-    video.saveScenes(p, n ? edited : null, { tier: b.tier, voiceId: b.voice_id, subtitles: b.subtitles === '1', music: b.music === '1' });
+    const roles = video.rolesOf(p).map((r, k) => ({ name: b['role_name_' + k], voice_id: b['role_voice_' + k] }));
+    video.saveScenes(p, n ? edited : null, {
+      tier: b.tier, voiceId: b.voice_id, subtitles: b.subtitles === '1', music: b.music === '1',
+      roles: roles.length ? roles : undefined, lipsync: b.has_lipsync === '1' ? b.lipsync === '1' : undefined,
+    });
     if (req.badImage) {
       res.flash('video.err_image', 'err');
       return res.redirect('/video/' + p.id);
@@ -224,7 +231,11 @@ router.post('/video/:id/preview-voice', requireUser, loadProject, verifyCsrf, (r
   const v = String(req.body.voice_id || '');
   const live = v.match(/^live:(\d+)$/);
   if (live) return res.json({ url: '/audio/' + Number(live[1]), sample: true });
-  const first = video.scenesOf(p).map((s) => s.narration).find(Boolean) || '';
+  // ?role=N — shu personajning birinchi gapi; aks holda birinchi sahna
+  const role = req.query.role !== undefined ? video.rolesOf(p)[Number(req.query.role)] : null;
+  const scenes = video.scenesOf(p);
+  const first = (role && (scenes.find((s) => s.speaker === role.name && s.narration) || {}).narration)
+    || scenes.map((s) => s.narration).find(Boolean) || '';
   return require('./tts').previewJson(req, res, v, first);
 });
 

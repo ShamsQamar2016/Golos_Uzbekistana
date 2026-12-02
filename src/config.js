@@ -97,6 +97,10 @@ module.exports = {
   VIDEO_STANDARD_MODEL: process.env.VIDEO_STANDARD_MODEL || 'fal-ai/kling-video/v2.1/standard/image-to-video',
   VIDEO_PRO_MODEL: process.env.VIDEO_PRO_MODEL || 'fal-ai/kling-video/v2.6/pro/image-to-video',
   VIDEO_MAX_IMAGES: 12,
+  VIDEO_MAX_ROLES: 4, // bitta videoda ovoz beriladigan personajlar soni (diktordan tashqari)
+  // Lab sinxroni (faqat Pro): personaj gapiradigan har bir sahna uchun qo'shimcha narx (sentda)
+  VIDEO_LIPSYNC_MODEL: process.env.VIDEO_LIPSYNC_MODEL || 'fal-ai/sync-lipsync/v2',
+  VIDEO_LIPSYNC_CENTS: Number(process.env.VIDEO_LIPSYNC_CENTS) || 40,
   FFMPEG_PATH: process.env.FFMPEG_PATH || '',
 
   // AI yordamchi (Claude). Kalit: ANTHROPIC_API_KEY. Kalit bo'lmasa — demo rejim

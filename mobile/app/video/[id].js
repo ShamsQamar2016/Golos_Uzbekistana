@@ -32,7 +32,7 @@ export default function VideoProject() {
     const timer = setInterval(() => reload(true), 5000);
     return () => clearInterval(timer);
   }, [p && p.status]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (p) setScenes(p.scenes.map((s) => ({ narration: s.narration, visual: s.visual }))); }, [p && p.id, edit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (p) setScenes(p.scenes.map((s) => ({ narration: s.narration, visual: s.visual, speaker: s.speaker || '' }))); }, [p && p.id, edit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!user) return <Screen><Notice>{t('login_needed')}</Notice></Screen>;
   if (loading && !data) return <Loading />;
@@ -44,6 +44,7 @@ export default function VideoProject() {
     setBusy('');
   };
   const setVoice = (v) => act('voice', () => patch(`/videos/${p.id}`, { voice: v }));
+  const setRoleVoice = (k, v) => act('role', () => patch(`/videos/${p.id}`, { roles: p.roles.map((r, j) => ({ voice_id: j === k ? v : r.voice_id || '' })) }));
   const pickImage = async (n) => {
     const ok = await new Promise((resolve) => Alert.alert('📷', t('video.photo_consent'), [
       { text: t('cancel'), style: 'cancel', onPress: () => resolve(false) },
@@ -102,7 +103,7 @@ export default function VideoProject() {
         {p.scenes.map((s, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             {s.image_url ? <Image source={{ uri: fullUrl(s.image_url), headers: authHeaders() }} style={{ width: 54, height: 54, borderRadius: 6 }} /> : <T muted>{i + 1}.</T>}
-            <T style={{ flex: 1 }}>{s.narration}</T>
+            <T style={{ flex: 1 }}>{s.speaker ? <T style={{ fontWeight: '700' }}>🗣 {s.speaker}: </T> : null}{s.narration}</T>
           </View>
         ))}
         {p.status === 'script_ready' && !p.own_script && p.regen_left > 0 ? (
@@ -136,6 +137,28 @@ export default function VideoProject() {
             <Check label={t('video.music')} value={p.music} onChange={(x) => act('mus', () => patch(`/videos/${p.id}`, { music: x }))} />
           </Card>
 
+          {p.roles && p.roles.length ? (
+            <Card>
+              <H size={16}>🎭 {t('video.cast_title')}</H>
+              <T muted small>{t('video.cast_hint')}</T>
+              {p.roles.map((r, k) => (
+                <View key={k} style={{ gap: 6, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8 }}>
+                  <T style={{ fontWeight: '700' }}>🗣 {r.name}</T>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    <Chip title={t('video.cast_narrator')} active={!r.voice_id} onPress={() => setRoleVoice(k, '')} />
+                    {(voices.data ? voices.data.ai : []).map((v) => (
+                      <Chip key={v.id} title={'✨ ' + v.title} active={r.voice_id === v.id} onPress={() => setRoleVoice(k, v.id)} />
+                    ))}
+                  </View>
+                  {r.voice_id ? <PreviewButton small path={`/videos/${p.id}/preview-voice`} body={() => ({ voice: String(r.voice_id) })} title={'▶ ' + r.name} /> : null}
+                </View>
+              ))}
+              <Check label={'👄 ' + t('video.lipsync', { sum: money(p.lipsync_cents) }) + (p.tier !== 'pro' ? ' · ' + t('video.pro_only') : '')}
+                value={p.tier === 'pro' && p.lipsync} onChange={(x) => (p.tier === 'pro' ? act('lip', () => patch(`/videos/${p.id}`, { lipsync: x })) : Alert.alert('👄', t('video.lipsync_pro')))} />
+              <T muted small>{t('video.lipsync_hint')}</T>
+            </Card>
+          ) : null}
+
           <Card>
             <Button kind="ghost" small title={t('video.edit')} onPress={() => setEdit(!edit)} />
             {edit ? (
@@ -143,6 +166,12 @@ export default function VideoProject() {
                 {scenes.map((s, i) => (
                   <View key={i} style={{ gap: 6, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 }}>
                     <T style={{ fontWeight: '600' }}>{t('video.scene', { n: i + 1 })}</T>
+                    {p.roles && p.roles.length ? (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                        <Chip title={'🎙 ' + t('video.speaker_narrator')} active={!s.speaker} onPress={() => setScenes(scenes.map((y, j) => (j === i ? { ...y, speaker: '' } : y)))} />
+                        {p.roles.map((r) => <Chip key={r.name} title={'🗣 ' + r.name} active={s.speaker === r.name} onPress={() => setScenes(scenes.map((y, j) => (j === i ? { ...y, speaker: r.name } : y)))} />)}
+                      </View>
+                    ) : null}
                     <Field label={t('video.narration')} multiline value={s.narration} onChangeText={(x) => setScenes(scenes.map((y, j) => (j === i ? { ...y, narration: x } : y)))} />
                     <Field label={t('video.visual')} multiline value={s.visual} onChangeText={(x) => setScenes(scenes.map((y, j) => (j === i ? { ...y, visual: x } : y)))} />
                     <Button small kind="ghost" title={t('video.pick_image')} busy={busy === 'img' + i} onPress={() => pickImage(i)} />
@@ -159,6 +188,7 @@ export default function VideoProject() {
               <H>{money(p.quote.total_cents)}</H>
             </View>
             {p.quote.discount_cents > 0 ? <T small style={{ color: c.green }}>{t('video.discount', { sum: money(p.quote.discount_cents) })}</T> : null}
+            {p.quote.lipsync_cents > 0 ? <T muted small>👄 {t('video.lipsync_part', { n: p.quote.lipsync_scenes, sum: money(p.quote.lipsync_cents) })}</T> : null}
             {p.quote.live_cents > 0 ? <T muted small>{t('video.live_part', { sum: money(p.quote.live_cents) })}</T> : null}
             <T muted small>{t('acc.balance')}: {money(user.balance_cents)}</T>
             <ErrorBox error={err} />

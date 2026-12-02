@@ -63,11 +63,35 @@ function narrator(voiceId) {
   return v && v.category !== 'legend' ? v : null;
 }
 /** AI tavsiyasi bo'yicha ovoz tanlash: jinsi va yoshi mos keladigan, eng arzon oddiy ovozni oldin. */
-function autoVoice(want) {
-  const list = narratorVoices().sort((a, b) => a.ai_price_cents - b.ai_price_cents);
-  if (!list.length) return null;
-  const g = want && want.gender; const a = want && want.age;
+function autoVoice(want, taken = new Set()) {
+  const all = narratorVoices().sort((a, b) => a.ai_price_cents - b.ai_price_cents);
+  if (!all.length) return null;
+  // Imkon bo'lsa — har personajga boshqa ovoz
+  const list = all.filter((v) => !taken.has(v.id)).length ? all.filter((v) => !taken.has(v.id)) : all;
+  const g = want && want.gender;
+  const a = want && (want.age === 'child' ? 'young' : want.age); // bola ovozlari AI uchun yopiq — eng yosh ovoz
   return (list.find((v) => v.gender === g && v.age_group === a) || list.find((v) => v.gender === g) || list[0]).id;
+}
+
+/* ---------- Personajlar (har biriga alohida ovoz) ---------- */
+
+function rolesOf(p) {
+  try { const r = JSON.parse(p.roles || '[]'); return Array.isArray(r) ? r : []; } catch { return []; }
+}
+/** AI bergan personajlarga ovoz biriktirish (diktordan va bir-biridan farqli) */
+function castVoices(roles, narratorId) {
+  const taken = new Set(narratorId ? [narratorId] : []);
+  return roles.map((r) => { const id = autoVoice(r, taken); if (id) taken.add(id); return { ...r, voice_id: id }; });
+}
+/** Sahnani kim o'qiydi: personaj (o'z ovozi tanlangan bo'lsa) yoki diktor */
+function sceneVoiceId(p, s, roles = rolesOf(p)) {
+  const r = s.speaker ? roles.find((x) => x.name === s.speaker) : null;
+  return r && r.voice_id ? r.voice_id : p.voice_id;
+}
+/** Lab sinxroni qo'llanadigan sahnalar: Pro, yoqilgan, AI ovoz (tirik diktor emas), personaj gapiradi */
+function lipScenes(p, scenes = scenesOf(p), roles = rolesOf(p)) {
+  if (p.tier !== 'pro' || !p.lipsync || p.live_voice_id) return [];
+  return scenes.map((s, i) => (s.speaker && roles.some((r) => r.name === s.speaker) && s.narration ? i : -1)).filter((i) => i >= 0);
 }
 
 /* ---------- Tirik diktor ---------- */
@@ -119,22 +143,39 @@ const stdVoicePrice = (chars) => (chars ? Math.max(config.AI_MIN_CHARGE_CENTS, M
  */
 function quote(p) {
   const scenes = scenesOf(p);
+  const roles = rolesOf(p);
   const ownImages = scenes.filter((s) => s.image).length;
   const chars = scenes.reduce((n, s) => n + String(s.narration || '').length, 0);
   const live = p.live_voice_id ? liveVoice(p.live_voice_id, p.user_id) : null;
   const voice = live ? null : narrator(p.voice_id);
   const base = packagePrice(p.tier, p.duration_s);
-  const voiceCents = voice && chars ? tts.priceFor(voice, chars) : 0;
-  const voiceExtra = voice ? Math.max(0, voiceCents - stdVoicePrice(chars)) : 0;
+  // Har ovoz o'qiydigan belgilar soni (diktor va personajlar)
+  const usage = new Map();
+  let silentChars = 0;
+  if (!live) {
+    for (const s of scenes) {
+      const n = String(s.narration || '').length;
+      if (!n) continue;
+      const v = narrator(sceneVoiceId(p, s, roles));
+      if (!v) { silentChars += n; continue; }
+      const u = usage.get(v.id) || { voice: v, chars: 0 };
+      u.chars += n; usage.set(v.id, u);
+    }
+  }
+  const split = [...usage.values()].map((u) => ({ voice_id: u.voice.id, title: u.voice.title, chars: u.chars, cents: tts.priceFor(u.voice, u.chars) }));
+  const voiceCents = split.reduce((n, x) => n + x.cents, 0);
+  const voiceExtra = split.reduce((n, x) => n + Math.max(0, x.cents - stdVoicePrice(x.chars)), 0);
   const discount = (p.own_script ? config.VIDEO_OWN_SCRIPT_DISCOUNT[p.tier] : 0)
     + ownImages * config.VIDEO_OWN_IMAGE_DISCOUNT[p.tier]
-    + (voice ? 0 : stdVoicePrice(chars));
+    + (live ? stdVoicePrice(chars) : stdVoicePrice(silentChars));
   const words = wordsOf(scenes);
   const liveCents = live && words ? livePrice(live, words) : 0;
-  const pkg = Math.max(Math.ceil(base * 0.5), base - discount) + voiceExtra;
+  const lip = lipScenes(p, scenes, roles);
+  const lipCents = lip.length * config.VIDEO_LIPSYNC_CENTS;
+  const pkg = Math.max(Math.ceil(base * 0.5), base - discount) + voiceExtra + lipCents;
   return {
-    base, discount: base + voiceExtra - pkg, voiceExtra, voice, voiceCents, chars, ownImages,
-    live, liveCents, words, pkg, total: pkg + liveCents,
+    base, discount: base + voiceExtra + lipCents - pkg, voiceExtra, voice, voiceCents, chars, ownImages,
+    live, liveCents, words, pkg, total: pkg + liveCents, split, lipScenes: lip.length, lipCents, roles,
   };
 }
 
@@ -212,9 +253,11 @@ async function create({ userId, mode, idea, script, title, tier, aspect, duratio
     e.projectId = id; // sabab loyiha sahifasida ko'rsatiladi
     throw e;
   }
-  run("UPDATE video_projects SET scenes = ?, title = ?, character = ?, mood = ?, voice_id = ?, status = 'script_ready' WHERE id = ?",
+  const narratorId = auto ? autoVoice(data.narrator) : voice;
+  run("UPDATE video_projects SET scenes = ?, title = ?, character = ?, mood = ?, voice_id = ?, roles = ?, lipsync = ?, status = 'script_ready' WHERE id = ?",
     JSON.stringify(data.scenes), String(title || '').trim() ? name : (data.title || name).slice(0, 120),
-    data.character || null, pick(MOODS, data.mood, 'happy'), auto ? autoVoice(data.narrator) : voice, id);
+    data.character || null, pick(MOODS, data.mood, 'happy'), narratorId,
+    JSON.stringify(castVoices(data.roles || [], narratorId)), p.tier === 'pro' && (data.roles || []).length ? 1 : 0, id);
   return id;
 }
 
@@ -225,8 +268,9 @@ async function regenerate(project) {
   run('UPDATE video_projects SET regen_count = regen_count + 1 WHERE id = ?', project.id);
   const data = await aiScript(project, project.idea);
   if (!data.allowed) throw new VideoError('REFUSED', 400, data.reason);
-  run('UPDATE video_projects SET scenes = ?, character = ?, mood = ? WHERE id = ?',
-    JSON.stringify(data.scenes), data.character || null, pick(MOODS, data.mood, project.mood || 'happy'), project.id);
+  run('UPDATE video_projects SET scenes = ?, character = ?, mood = ?, roles = ? WHERE id = ?',
+    JSON.stringify(data.scenes), data.character || null, pick(MOODS, data.mood, project.mood || 'happy'),
+    JSON.stringify(castVoices(data.roles || [], project.voice_id)), project.id);
 }
 
 function markFailed(id, error) {
@@ -261,14 +305,31 @@ function saveScenes(project, edited, opts = {}) {
     scenes = edited.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => {
       const prev = old[s.index !== undefined ? s.index : i] || {};
       const image = s.image !== undefined ? s.image : s.removeImage ? null : prev.image || null;
-      return { narration: String(s.narration || '').trim().slice(0, 600), visual: String(s.visual || '').trim().slice(0, 600), image };
+      const speaker = s.speaker !== undefined ? String(s.speaker || '') : prev.speaker || '';
+      return { narration: String(s.narration || '').trim().slice(0, 600), visual: String(s.visual || '').trim().slice(0, 600), image, speaker };
     }).filter((s) => s.narration || s.visual || s.image);
     if (!scenes.length) throw new VideoError('SCRIPT_REQUIRED');
     // O'chirilgan sahnalarning rasmlarini tozalaymiz
     const keep = new Set(scenes.map((s) => s.image).filter(Boolean));
     for (const s of old) if (s.image && !keep.has(s.image)) fs.rm(path.join(dirOf(project.id), s.image), { force: true }, () => {});
   }
-  const fields = { scenes: JSON.stringify(scenes) };
+  const fields = {};
+  let roles = rolesOf(project);
+  if (Array.isArray(opts.roles)) {
+    // Personaj ovozlari (index bo'yicha); nom o'zgartirilsa — sahnalardagi nom ham yangilanadi
+    roles = roles.map((r, i) => {
+      const o = opts.roles[i] || {};
+      const name = o.name !== undefined ? String(o.name).replace(/\s+/g, ' ').trim().slice(0, 40) || r.name : r.name;
+      const vid = o.voice_id === undefined ? r.voice_id : narrator(o.voice_id) ? Number(o.voice_id) : null;
+      if (name !== r.name) scenes = scenes.map((s) => (s.speaker === r.name ? { ...s, speaker: name } : s));
+      return { ...r, name, voice_id: vid };
+    });
+    fields.roles = JSON.stringify(roles);
+  }
+  const names = new Set(roles.map((r) => r.name));
+  scenes = scenes.map((s) => ({ ...s, speaker: names.has(s.speaker) ? s.speaker : '' }));
+  fields.scenes = JSON.stringify(scenes);
+  if (opts.lipsync !== undefined) fields.lipsync = opts.lipsync ? 1 : 0;
   if (opts.tier) fields.tier = pick(TIERS, opts.tier, project.tier);
   if (opts.voiceId !== undefined) {
     // "live:12" — tirik diktor, raqam — AI ovoz, bo'sh — ovozsiz
@@ -314,8 +375,9 @@ function startRender(projectId, userId) {
       if (err.code === 'INSUFFICIENT_FUNDS') throw new VideoError('INSUFFICIENT_FUNDS', 402);
       throw err;
     }
-    run(`UPDATE video_projects SET status = ?, progress = NULL, error = NULL, render_cents = ?, voice_cents = ?, order_id = ? WHERE id = ?`,
-      liveOrder ? 'waiting_voice' : 'queued', q.pkg, q.voiceCents, liveOrder, p.id);
+    run(`UPDATE video_projects SET status = ?, progress = NULL, error = NULL, render_cents = ?, voice_cents = ?, voice_split = ?, order_id = ? WHERE id = ?`,
+      liveOrder ? 'waiting_voice' : 'queued', q.pkg, q.voiceCents,
+      JSON.stringify(q.split.map((x) => ({ voice_id: x.voice_id, cents: x.cents }))), liveOrder, p.id);
   });
   if (liveOrder) {
     require('../telegram').notifyAdmin(`🎙 Video #${projectId} uchun tirik diktor buyurtmasi #${liveOrder}\n${config.PUBLIC_URL || ''}/admin/orders`);
@@ -457,6 +519,9 @@ async function render(id) {
   const scenes = scenesOf(p);
   const wh = ff.size(p.tier, p.aspect);
   const voice = narrator(p.voice_id);
+  const roles = rolesOf(p);
+  const voiceOf = (s) => narrator(sceneVoiceId(p, s, roles));
+  const lipSet = new Set(ai.hasFal() ? lipScenes(p, scenes, roles) : []);
   const target = p.duration_s / scenes.length;
   const useAiVideo = p.tier !== 'economy' && ai.hasFal();
 
@@ -480,7 +545,10 @@ async function render(id) {
     });
 
     // 2) Ovoz: har sahna alohida, uzunligi o'lchanadi
-    if (voice) await providers.voiceIdFor(voice); // klonni oldindan tayyorlab qo'yamiz (parallel so'rovlar bir xil klonni ishlatsin)
+    // Klonlarni oldindan tayyorlab qo'yamiz (parallel so'rovlar bir xil klonni ishlatsin)
+    const used = new Map();
+    for (const s of scenes) { const v = voiceOf(s); if (v) used.set(v.id, v); }
+    for (const v of used.values()) await providers.voiceIdFor(v);
     const order = p.order_id ? get('SELECT * FROM orders WHERE id = ?', p.order_id) : null;
     if (order && order.result_path) {
       // Tirik diktor: bitta audio fayl. Sahnalar uzunligi matn uzunligiga qarab taqsimlanadi.
@@ -500,8 +568,9 @@ async function render(id) {
     done = 0;
     if (!(order && order.result_path)) await parallel(scenes, AI_PARALLEL, async (s, i) => {
       let speech = 0;
-      if (voice && s.narration) {
-        const out = await providers.speak(voice, s.narration);
+      const sv = voiceOf(s);
+      if (sv && s.narration) {
+        const out = await providers.speak(sv, s.narration);
         progress(id, 'video.p_voice', { n: ++done, of: scenes.length });
         s.rawAudio = `voice_${i}${out.ext}`;
         fs.writeFileSync(path.join(cwd, s.rawAudio), out.buffer);
@@ -516,6 +585,8 @@ async function render(id) {
 
     // 3) Har sahna videosi: AI klip so'rovlari parallel; ffmpeg qismi slot bo'shashini kutadi
     done = 0;
+    // To'langan, lekin bajarib bo'lmaydigan lab sinxroni (masalan, AI video xizmati o'chiq) — puli qaytadi
+    let lipFailed = lipScenes(p, scenes, roles).length - (useAiVideo ? lipSet.size : 0);
     await parallel(scenes, AI_PARALLEL, async (s, i) => {
       s.part = `v_${i}.mp4`;
       if (useAiVideo) {
@@ -532,6 +603,23 @@ async function render(id) {
           fs.writeFileSync(path.join(cwd, clip), buf);
         }
         await ff.fitClip(clip, s.part, s.seconds, wh, cwd);
+        if (lipSet.has(i) && s.rawAudio) {
+          // Lab sinxroni: personaj lablari shu sahna nutqiga moslanadi. Chiqmasa — oddiy klip qoladi, puli qaytadi
+          const lip = `lip_${i}.mp4`;
+          try {
+            if (!fs.existsSync(path.join(cwd, lip))) {
+              progress(id, 'video.p_lipsync', { n: i + 1, of: scenes.length });
+              const buf = await ai.lipsync({ videoBuffer: fs.readFileSync(path.join(cwd, s.part)), audioBuffer: fs.readFileSync(path.join(cwd, s.audio)), audioMime: 'audio/wav' });
+              fs.writeFileSync(path.join(cwd, lip), buf);
+            }
+            await ff.fitClip(lip, s.part, s.seconds, wh, cwd);
+          } catch (err) {
+            console.error(`Video #${id} lipsync scene ${i}:`, err.message);
+            lipFailed++;
+          }
+        } else if (lipSet.has(i)) {
+          lipFailed++; // ovoz chiqmadi — lab sinxroni ham yo'q
+        }
         progress(id, 'video.p_clip', { n: ++done, of: scenes.length });
       } else {
         await ff.kenBurns(s.file, s.part, s.seconds, wh, i, cwd);
@@ -559,10 +647,16 @@ async function render(id) {
     tx(() => {
       run("UPDATE video_projects SET status = 'done', progress = NULL, result_path = ?, finished_at = datetime('now') WHERE id = ?",
         path.join('video', String(id), 'result.mp4'), id);
-      if (voice && p.voice_cents > 0) {
-        const share = Math.floor((p.voice_cents * config.OWNER_SHARE_PERCENT) / 100);
-        if (share > 0) changeBalance(voice.owner_id, share, 'tts_earning', `Video #${id}`);
+      // Ovoz egalariga ulush: har ovoz o'qigan qismi bo'yicha (eski videolar — bitta diktor)
+      let split = null;
+      try { split = JSON.parse(p.voice_split || 'null'); } catch { split = null; }
+      if (!Array.isArray(split)) split = voice && p.voice_cents > 0 ? [{ voice_id: voice.id, cents: p.voice_cents }] : [];
+      for (const x of split) {
+        const v = get('SELECT owner_id FROM voices WHERE id = ?', Number(x.voice_id));
+        const share = Math.floor((Number(x.cents) * config.OWNER_SHARE_PERCENT) / 100);
+        if (v && share > 0) changeBalance(v.owner_id, share, 'tts_earning', `Video #${id}`);
       }
+      if (lipFailed > 0) changeBalance(p.user_id, lipFailed * config.VIDEO_LIPSYNC_CENTS, 'video_refund', `Video #${id} — lab sinxroni (${lipFailed})`);
     });
     require('../telegram').notifyAdmin(`🎥 Video #${id} tayyor (${p.tier}, ${p.duration_s}s): ${p.title}\n${config.PUBLIC_URL || ''}/admin/videos`);
   } catch (err) {
@@ -613,7 +707,7 @@ async function sendToTelegram(project, userId) {
 }
 
 module.exports = {
-  sendToTelegram,
+  sendToTelegram, rolesOf, sceneVoiceId, lipScenes,
   TIERS, ASPECTS, DURATIONS, LANGS, MOODS, SCENES_FOR, VIDEO_DIR, MUSIC_DIR, MUSIC_EXT, VideoError,
   create, regenerate, saveScenes, startRender, onOrderClosed, liveVoices, liveVoice, liveRate, livePrice, quote, scenesOf, narratorVoices, packagePrice, priceTable,
   resume, kick, forUser, waitInfo, estimateSeconds, dirOf, isImageName, musicFiles, samples, setSample,

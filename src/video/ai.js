@@ -34,7 +34,9 @@ const SCRIPT_SYSTEM = `You write short video scripts for "Golos Uzbekistana", a 
 The customer describes an idea; you return a script split into scenes. Each scene becomes one picture (or a short animated clip made from that picture) with a voice-over line.
 
 Rules for the script:
-- "narration": what the narrator says in that scene, in the requested language and script. Natural, warm, spoken style; no stage directions, no emoji, no speaker names. Keep each line short enough to say in the scene's time (about 2.5 words per second).
+- "narration": the words spoken in that scene, in the requested language and script. Natural, warm, spoken style; no stage directions, no emoji, no speaker names inside the text. Keep each line short enough to say in the scene's time (about 2.5 words per second).
+- "speaker": who says that scene's words — an empty string for the off-screen narrator, or exactly one name from "roles". Only one speaker per scene. When a character speaks, the "visual" must show that character's face clearly, facing the camera, mouth visible (so the lips can be animated).
+- "roles": the characters who speak in the video (at most 4), each with a short name in the requested language, gender (male/female) and age (child/young/adult/senior). Use characters' own voices when the idea is a dialogue, a sketch, a cartoon or an ad with talking characters; otherwise return an empty list and let the narrator tell everything. A mix (narrator plus characters) is fine.
 - "visual": an English description of the picture for an image generator: subject, setting, style, colors, camera angle. One or two sentences. Keep the same characters and style across scenes (repeat their look in every scene). Never ask for written text, letters or logos in the picture.
 - "title": a short title in the requested language.
 - "character": if the video has recurring characters, one English sentence fixing their look (species/age, clothes, colors) so every picture matches; otherwise an empty string. Also use it inside each "visual".
@@ -57,6 +59,19 @@ const SCRIPT_SCHEMA = {
     reason: { type: 'string' },
     title: { type: 'string' },
     character: { type: 'string' },
+    roles: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          gender: { type: 'string', enum: ['male', 'female'] },
+          age: { type: 'string', enum: ['child', 'young', 'adult', 'senior'] },
+        },
+        required: ['name', 'gender', 'age'],
+        additionalProperties: false,
+      },
+    },
     mood: { type: 'string', enum: ['kids', 'happy', 'calm', 'epic', 'corporate'] },
     narrator: {
       type: 'object',
@@ -68,13 +83,13 @@ const SCRIPT_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { narration: { type: 'string' }, visual: { type: 'string' } },
-        required: ['narration', 'visual'],
+        properties: { narration: { type: 'string' }, visual: { type: 'string' }, speaker: { type: 'string' } },
+        required: ['narration', 'visual', 'speaker'],
         additionalProperties: false,
       },
     },
   },
-  required: ['allowed', 'reason', 'title', 'character', 'mood', 'narrator', 'scenes'],
+  required: ['allowed', 'reason', 'title', 'character', 'roles', 'mood', 'narrator', 'scenes'],
   additionalProperties: false,
 };
 
@@ -91,10 +106,21 @@ function demoScript({ idea, scenes, language }) {
     reason: '',
     title: base.slice(0, 60) || 'Video',
     character: '',
+    roles: [],
     mood: /bola|multf|детск|мульт|бола|мулт/i.test(base) ? 'kids' : 'happy',
     narrator: { gender: 'female', age: 'adult' },
     scenes: Array.from({ length: scenes }, (_, i) => ({ narration: line(i), visual: `Colorful illustration, scene ${i + 1}: ${base}` })),
   };
+}
+
+/** Personajlar ro'yxatini tozalash: nomi bor, takrorlanmaydi, ko'pi bilan VIDEO_MAX_ROLES ta */
+function cleanRoles(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).map((r) => ({
+    name: String((r && r.name) || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+    gender: r && r.gender === 'female' ? 'female' : 'male',
+    age: ['child', 'young', 'adult', 'senior'].includes(r && r.age) ? r.age : 'adult',
+  })).filter((r) => r.name && !seen.has(r.name) && seen.add(r.name)).slice(0, config.VIDEO_MAX_ROLES);
 }
 
 async function writeScript({ idea, scenes, seconds, language, aspect, tier }) {
@@ -122,8 +148,14 @@ async function writeScript({ idea, scenes, seconds, language, aspect, tier }) {
   let data;
   try { data = JSON.parse(text); } catch { throw new VideoAiError('AI_FAILED', 'bad JSON from model'); }
   if (!data || typeof data.allowed !== 'boolean' || !Array.isArray(data.scenes)) throw new VideoAiError('AI_FAILED', 'bad script shape');
+  data.roles = cleanRoles(data.roles);
+  const names = new Set(data.roles.map((r) => r.name));
   data.scenes = data.scenes
-    .map((s) => ({ narration: String(s.narration || '').trim().slice(0, 600), visual: String(s.visual || '').trim().slice(0, 600) }))
+    .map((s) => ({
+      narration: String(s.narration || '').trim().slice(0, 600),
+      visual: String(s.visual || '').trim().slice(0, 600),
+      speaker: names.has(String(s.speaker || '').trim()) ? String(s.speaker).trim() : '',
+    }))
     .filter((s) => s.narration || s.visual)
     .slice(0, config.VIDEO_MAX_IMAGES);
   data.character = String(data.character || '').slice(0, 400);
@@ -212,4 +244,66 @@ async function animate({ tier, imageBuffer, imageMime, prompt, aspect, seconds, 
   return download(url);
 }
 
-module.exports = { writeScript, makeImage, animate, hasClaude, hasFal, VideoAiError, SCRIPT_SCHEMA };
+/**
+ * Faylni fal.ai ga yuklash (katta videoni base64 bilan yubormaslik uchun). Bo'lmasa — data URI.
+ */
+async function falUrl(buffer, mime, name) {
+  try {
+    const init = await fetch('https://rest.alpha.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3', {
+      method: 'POST',
+      headers: { Authorization: `Key ${config.FAL_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content_type: mime, file_name: name }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!init.ok) throw new Error('initiate ' + init.status);
+    const { upload_url: put, file_url: url } = await init.json();
+    const up = await fetch(put, { method: 'PUT', headers: { 'Content-Type': mime }, body: buffer, signal: AbortSignal.timeout(120000) });
+    if (!up.ok || !url) throw new Error('upload ' + up.status);
+    return url;
+  } catch (err) {
+    console.error('fal storage:', err.message, '— data URI bilan yuboriladi');
+    return `data:${mime};base64,${buffer.toString('base64')}`;
+  }
+}
+
+/** fal queue: so'rov yuborib, natija tayyor bo'lguncha kutadi. Qaytaradi: natija JSON */
+async function falQueue(model, body, onWait) {
+  const headers = { Authorization: `Key ${config.FAL_KEY}`, 'Content-Type': 'application/json' };
+  const res = await fetch(`https://queue.fal.run/${model}`, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(120000) });
+  if (!res.ok) throw await falError(res);
+  const job = await res.json();
+  const statusUrl = job.status_url || `https://queue.fal.run/${model}/requests/${job.request_id}/status`;
+  const resultUrl = job.response_url || `https://queue.fal.run/${model}/requests/${job.request_id}`;
+  const deadline = Date.now() + 15 * 60 * 1000;
+  for (;;) {
+    if (Date.now() > deadline) throw new VideoAiError('FAL_FAILED', 'fal.ai: timeout');
+    await sleep(5000);
+    const s = await fetch(statusUrl, { headers, signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (!s) continue;
+    if (!s.ok && s.status !== 202) throw await falError(s);
+    const st = await s.json().catch(() => ({}));
+    if (onWait) onWait(st.status);
+    if (st.status === 'COMPLETED') break;
+    if (st.status === 'FAILED' || st.error) throw new VideoAiError('FAL_FAILED', 'fal.ai: ' + (st.error || 'failed'));
+  }
+  const r = await fetch(resultUrl, { headers, signal: AbortSignal.timeout(60000) });
+  if (!r.ok) throw await falError(r);
+  return r.json();
+}
+
+/**
+ * Lab sinxroni (Pro): ovozsiz sahna klipi + shu sahnaning nutqi -> personaj lablari nutqqa mos harakatlanadigan klip.
+ * Qaytaradi: mp4 buffer.
+ */
+async function lipsync({ videoBuffer, audioBuffer, audioMime }) {
+  const [videoUrl, audioUrl] = await Promise.all([
+    falUrl(videoBuffer, 'video/mp4', 'scene.mp4'),
+    falUrl(audioBuffer, audioMime || 'audio/wav', 'speech.wav'),
+  ]);
+  const out = await falQueue(config.VIDEO_LIPSYNC_MODEL, { video_url: videoUrl, audio_url: audioUrl, sync_mode: 'cut_off' });
+  const url = (out.video && out.video.url) || (out.data && out.data.video && out.data.video.url);
+  if (!url) throw new VideoAiError('FAL_FAILED', 'fal.ai lipsync: video url missing');
+  return download(url);
+}
+
+module.exports = { writeScript, makeImage, animate, lipsync, cleanRoles, hasClaude, hasFal, VideoAiError, SCRIPT_SCHEMA };

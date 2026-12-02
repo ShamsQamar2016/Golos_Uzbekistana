@@ -54,9 +54,13 @@
     <h2 class="h3">📜 <%= t('video.preview_title') %></h2>
     <ol class="scene-preview">
       <% scenes.forEach(function (s) { %>
-        <li><% if (s.image) { %><img src="/video/<%= p.id %>/img/<%= s.image %>" alt=""><% } %><span><%= s.narration %></span></li>
+        <li><% if (s.image) { %><img src="/video/<%= p.id %>/img/<%= s.image %>" alt=""><% } %><span><% if (s.speaker) { %><b class="speaker">🗣 <%= s.speaker %>:</b> <% } %><%= s.narration %></span></li>
       <% }) %>
     </ol>
+    <% if (roles.length && !q.live) { %>
+      <p class="small cast-line">🎭 <%= t('video.cast') %>: <% roles.forEach(function (r, k) { var v = voices.find(function (x) { return x.id === r.voice_id; }); %><%= k ? ' · ' : '' %><b><%= r.name %></b> — <%= v ? v.title : t('video.cast_narrator_voice') %><% }) %></p>
+    <% } %>
+    <% if (q.lipScenes > 0) { %><p class="small">👄 <%= t('video.lipsync_on', { n: q.lipScenes }) %></p><% } %>
     <p class="muted small">🎙 <%= q.live ? (q.live.is_minor ? '👶 ' : '') + q.live.title + ' — ' + t('video.live_short') : q.voice ? q.voice.title : t('video.no_voice') %> · <%= p.subtitles ? t('video.f_subtitles') : '' %><%= p.music ? ' · 🎵 ' + t('video.mood.' + (p.mood || 'happy')) : '' %></p>
     <% if (!p.own_script && regenLeft > 0) { %>
       <form method="post" action="/video/<%= p.id %>/regen" class="inline-form">
@@ -75,6 +79,7 @@
         <% if (q.discount > 0) { %><div class="small" style="color:var(--green)"><%= t('video.discount', { sum: money(q.discount) }) %></div><% } %>
         <% if (q.live) { %><div class="small muted"><%= t('video.live_price', { pkg: money(q.pkg), live: money(q.liveCents), n: q.words }) %></div><% } %>
         <% if (q.voiceExtra > 0) { %><div class="small muted"><%= t('video.voice_extra', { sum: money(q.voiceExtra) }) %></div><% } %>
+        <% if (q.lipCents > 0) { %><div class="small muted"><%= t('video.lipsync_price', { n: q.lipScenes, sum: money(q.lipCents) }) %></div><% } %>
         <div class="muted small"><%= t('dash.balance') %>: <b><%= money(user.balance_cents) %></b></div>
       </div>
       <button class="btn btn-lg" name="action" value="render" data-busy="<%= t('tts.busy') %>">✅ <%= t('video.confirm') %></button>
@@ -105,6 +110,13 @@
               <label class="small"><%= t('video.own_image') %><input type="file" name="img_<%= i %>" accept="image/jpeg,image/png,image/webp"></label>
             </div>
             <div class="scene-text">
+              <% if (roles.length) { %>
+                <label><%= t('video.f_speaker') %>
+                  <select name="speaker_<%= i %>">
+                    <option value="">🎙 <%= t('video.speaker_narrator') %></option>
+                    <% roles.forEach(function (r) { %><option value="<%= r.name %>" <%= s.speaker === r.name ? 'selected' : '' %>>🗣 <%= r.name %></option><% }) %>
+                  </select></label>
+              <% } %>
               <label><%= t('video.f_narration') %><textarea name="narration_<%= i %>" rows="3" maxlength="600"><%= s.narration %></textarea></label>
               <label><%= t('video.f_visual') %> <span class="muted small">(<%= t('video.visual_hint') %>)</span><textarea name="visual_<%= i %>" rows="2" maxlength="600"><%= s.visual %></textarea></label>
               <% if (!s.blank) { %><label class="check small"><input type="checkbox" name="del_<%= i %>" value="1"> <span>🗑 <%= t('video.del_scene') %></span></label><% } %>
@@ -132,6 +144,27 @@
       <button type="button" class="btn btn-sm btn-ghost" data-preview="/video/<%= p.id %>/preview-voice" data-voice-select="#scenes select[name=voice_id]"
         data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('video.preview_voice') %></button>
       <p class="small preview-status" hidden></p>
+      <% if (roles.length) { %>
+        <h3 class="h3">🎭 <%= t('video.cast_title') %></h3>
+        <p class="muted small"><%= t('video.cast_hint') %></p>
+        <% roles.forEach(function (r, k) { %>
+          <div class="row-3 cast-row">
+            <label><%= t('video.cast_name') %><input type="text" name="role_name_<%= k %>" value="<%= r.name %>" maxlength="40"></label>
+            <label><%= t('video.cast_voice') %>
+              <select name="role_voice_<%= k %>">
+                <option value=""><%= t('video.cast_narrator_voice') %></option>
+                <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= r.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
+              </select></label>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" data-preview="/video/<%= p.id %>/preview-voice?role=<%= k %>" data-voice-select="#scenes select[name=role_voice_<%= k %>]"
+            data-busy="<%= t('tts.preview_busy') %>">▶ <%= r.name %></button>
+          <p class="small preview-status" hidden></p>
+        <% }) %>
+        <input type="hidden" name="has_lipsync" value="1">
+        <label class="check"><input type="checkbox" name="lipsync" value="1" <%= p.lipsync ? 'checked' : '' %> <%= p.tier !== 'pro' ? 'disabled' : '' %>>
+          <span>👄 <%= t('video.f_lipsync', { sum: money(lipsyncCents) }) %><% if (p.tier !== 'pro') { %> <span class="badge"><%= t('video.pro_only') %></span><% } %></span></label>
+        <p class="muted small"><%= t('video.lipsync_hint') %></p>
+      <% } %>
       <p class="muted small">🎙 <%= t('video.live_hint') %></p>
       <label class="check"><input type="checkbox" name="subtitles" value="1" <%= p.subtitles ? 'checked' : '' %>> <span><%= t('video.f_subtitles') %></span></label>
       <label class="check"><input type="checkbox" name="music" value="1" <%= p.music ? 'checked' : '' %>> <span><%= t('video.f_music') %></span></label>

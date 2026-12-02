@@ -447,6 +447,9 @@ addColumn('free_tries', 'kind', "TEXT NOT NULL DEFAULT 'try'"); // try — bosh 
 addColumn('video_projects', 'started_at', 'TEXT');
 addColumn('video_projects', 'photo_consent_at', 'TEXT'); // o'z rasmi uchun rozilik belgisi qachon qo'yilgan
 addColumn('video_projects', 'render_attempts', 'INTEGER NOT NULL DEFAULT 0'); // server qayta ishga tushsa — necha marta urinilgan // egasi belgilagan narx (100 so'z), bo'sh bo'lsa — standart
+addColumn('video_projects', 'roles', 'TEXT');          // JSON: gapiradigan personajlar [{name, gender, age, voice_id}]
+addColumn('video_projects', 'lipsync', 'INTEGER NOT NULL DEFAULT 0'); // Pro: personaj gapirganda lab harakati ovozga moslanadi
+addColumn('video_projects', 'voice_split', 'TEXT');    // JSON: tasdiqlashda har ovoz uchun yechilgan summa [{voice_id, cents}]
 
 function get(sql, ...params) {
   return db.prepare(sql).get(...params);

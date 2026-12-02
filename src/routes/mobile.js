@@ -559,14 +559,18 @@ function projectJson(p, withDetails) {
     refuse_reason: String(p.error || '').startsWith('refused: ') ? p.error.slice(9) : null,
     progress,
     wait: video.waitInfo(p),
+    roles: video.rolesOf(p).map((r) => ({ name: r.name, gender: r.gender, age: r.age, voice_id: r.voice_id || null })),
+    lipsync: Boolean(p.lipsync),
+    lipsync_cents: config.VIDEO_LIPSYNC_CENTS,
     scenes: video.scenesOf(p).map((s) => ({
-      narration: s.narration, visual: s.visual,
+      narration: s.narration, visual: s.visual, speaker: s.speaker || '',
       image_url: s.image ? `/api/m/v1/videos/${p.id}/img/${s.image}` : null,
     })),
     quote: {
       base_cents: q.base, discount_cents: q.discount, voice_extra_cents: q.voiceExtra,
       live_cents: q.liveCents, words: q.words, package_cents: q.pkg, total_cents: q.total,
       voice_title: q.live ? q.live.title : q.voice ? q.voice.title : null,
+      lipsync_scenes: q.lipScenes, lipsync_cents: q.lipCents,
     },
   };
 }
@@ -654,6 +658,7 @@ router.patch('/videos/:id', needUser, (req, res) => {
   const edited = Array.isArray(b.scenes)
     ? b.scenes.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => ({
       index: i, narration: s && s.narration, visual: s && s.visual, removeImage: Boolean(s && s.remove_image),
+      speaker: s && s.speaker !== undefined ? String(s.speaker || '') : undefined,
     }))
     : null;
   try {
@@ -662,6 +667,8 @@ router.patch('/videos/:id', needUser, (req, res) => {
       voiceId: b.voice === undefined ? undefined : String(b.voice === null ? '' : b.voice),
       subtitles: b.subtitles === undefined ? undefined : Boolean(b.subtitles),
       music: b.music === undefined ? undefined : Boolean(b.music),
+      roles: Array.isArray(b.roles) ? b.roles.map((r) => ({ name: r && r.name, voice_id: r && r.voice_id !== undefined ? String(r.voice_id || '') : undefined })) : undefined,
+      lipsync: b.lipsync === undefined ? undefined : Boolean(b.lipsync),
     });
   } catch (err) {
     return videoFail(res, err);
