@@ -209,7 +209,7 @@ module.exports = {
   'admin.moderation': 'Модерация',
   'admin.users': 'Фойдаланувчилар',
   'admin.orders': 'Буюртмалар',
-  'admin.payouts': 'Тўловлар',
+  'admin.payouts': 'Дикторларга тўлов',
   'admin.approve': 'Тасдиқлаш',
   'admin.reject': 'Рад этиш',
   'admin.reason': 'Рад этиш сабаби',

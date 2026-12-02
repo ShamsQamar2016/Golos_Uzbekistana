@@ -209,7 +209,7 @@ module.exports = {
   'admin.moderation': 'Модерация',
   'admin.users': 'Пользователи',
   'admin.orders': 'Заказы',
-  'admin.payouts': 'Выплаты',
+  'admin.payouts': 'Выплаты дикторам',
   'admin.approve': 'Одобрить',
   'admin.reject': 'Отклонить',
   'admin.reason': 'Причина отказа',
