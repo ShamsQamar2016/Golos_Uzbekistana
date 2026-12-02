@@ -31,6 +31,11 @@ router.get('/video', (req, res) => {
     title: res.locals.t('video.title'),
     prices: video.priceTable(),
     durations: video.DURATIONS,
+    vipDurations: req.user ? video.vipDurations(req.user.id) : [],
+    vip: req.user ? video.vipOf(req.user.id) : null,
+    vipAll: video.VIP_DURATIONS,
+    vipPrice: config.VIDEO_VIP_PRICE_PER_MIN,
+    eta: Object.fromEntries(video.TIERS.map((t) => [t, video.estimateSeconds(t, 60) / 60])), // soniya / video soniyasi
     scenesFor: video.SCENES_FOR,
     voices: video.narratorVoices(),
     liveVoices: video.liveVoices(req.user && req.user.id),
@@ -120,11 +125,41 @@ router.get('/video/:id', requireUser, loadProject, (req, res) => {
     prices: video.priceTable(),
     progress: p.progress ? JSON.parse(p.progress) : null,
     wait: video.waitInfo(p),
-    maxScenes: config.VIDEO_MAX_IMAGES,
+    maxScenes: video.maxScenes(p),
     demo: { fal: !ai.hasFal() },
     lipsyncCents: config.VIDEO_LIPSYNC_CENTS,
     regenLeft: Math.max(0, config.VIDEO_MAX_REGEN - p.regen_count),
   });
+});
+
+// «To'xtatish»: navbatda — pul to'liq qaytadi; tayyorlanayotgan — bajarilmagan qism puli qaytadi
+router.post('/video/:id/stop', requireUser, loadProject, verifyCsrf, (req, res, next) => {
+  const p = req.project;
+  if (p.user_id !== req.user.id) return next('route');
+  const r = video.requestStop(p);
+  res.flash(r === 'stopped' ? 'video.stopped_full' : r === 'stopping' ? 'video.stopping' : 'video.err_state', r ? 'ok' : 'err');
+  res.redirect('/video/' + p.id);
+});
+
+// VIP (uzun video) so'rovi: adminga Telegram + admin «Video» sahifasida ro'yxat
+router.post('/video/vip-request', requireUser, verifyCsrf, (req, res) => {
+  const b = req.body;
+  const minutes = [2, 3, 5, 10].includes(Number(b.minutes)) ? Number(b.minutes) : 3;
+  const idea = String(b.idea || '').trim().slice(0, 1000);
+  const contact = String(b.contact || '').trim().slice(0, 100);
+  const db = require('../db');
+  const recent = db.get("SELECT COUNT(*) AS n FROM video_vip_requests WHERE user_id = ? AND created_at > datetime('now', '-1 day')", req.user.id).n;
+  if (recent >= 3) { res.flash('video.vip_err_often', 'err'); return res.redirect('/video#vip'); }
+  db.run('INSERT INTO video_vip_requests (user_id, minutes, idea, contact) VALUES (?, ?, ?, ?)', req.user.id, minutes, idea || null, contact || null);
+  require('../telegram').notifyAdmin([
+    `🎬 VIP video so'rovi: ${minutes} daqiqa`,
+    `👤 ${req.user.name} (#${req.user.id}, ${req.user.email})`,
+    contact ? `📞 ${contact}` : null,
+    idea ? `💡 ${idea}` : null,
+    `${config.PUBLIC_URL || ''}/admin/videos#vip`,
+  ].filter(Boolean).join('\n'));
+  res.flash('video.vip_sent');
+  res.redirect('/video#vip');
 });
 
 // "Boshqa variant": ssenariyni qaytadan yozish (bepul)
@@ -147,7 +182,7 @@ const imgUpload = multer({
     destination: (req, file, cb) => cb(null, video.dirOf(req.project.id)),
     filename: (req, file, cb) => cb(null, 'own_' + crypto.randomBytes(6).toString('hex') + IMG_EXT[file.mimetype]),
   }),
-  limits: { fileSize: 10 * 1024 * 1024, files: config.VIDEO_MAX_IMAGES * 2, fields: 80 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 240, fields: 1000 },
   fileFilter(req, file, cb) {
     if (!/^(img_\d+|imgs)$/.test(file.fieldname) || !IMG_EXT[file.mimetype]) { req.badImage = true; return cb(null, false); }
     cb(null, true);
@@ -182,7 +217,7 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
   // Bir yo'la yuklangan rasmlar: tartib bilan sahnalarga (alohida rasm tanlanmagan sahnalardan boshlab)
   const bulk = (req.files || []).filter((f) => f.fieldname === 'imgs').map((f) => path.basename(f.path));
   if (bulk.length) {
-    const total = Math.min(Number(b.count) || 0, config.VIDEO_MAX_IMAGES);
+    const total = Math.min(Number(b.count) || 0, video.maxScenes(p));
     for (let i = 0; i < total && bulk.length; i++) {
       if (b['del_' + i] === '1' || files['img_' + i]) continue;
       const hasText = String(b['narration_' + i] || '').trim() || String(b['visual_' + i] || '').trim();
@@ -190,7 +225,7 @@ router.post('/video/:id', requireUser, loadProject, handleImages, verifyCsrf, (r
     }
     for (const left of bulk) fs.rm(path.join(video.dirOf(p.id), left), { force: true }, () => {}); // sahnadan ko'p rasm
   }
-  const n = Math.min(Number(b.count) || 0, config.VIDEO_MAX_IMAGES);
+  const n = Math.min(Number(b.count) || 0, video.maxScenes(p));
   const edited = [];
   for (let i = 0; i < n; i++) {
     if (b['del_' + i] === '1') continue;

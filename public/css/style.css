@@ -1496,3 +1496,11 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .app-banner-x { background: none; border: 0; color: var(--muted); font-size: 1.4rem; cursor: pointer; padding: 0 4px; }
 .app-url-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .app-url-form input { flex: 1; min-width: 220px; }
+
+/* VIP: uzun video faqat Pro */
+.tier.tier-off { opacity: .45; pointer-events: none; }
+.tier-eta { display: block; margin-top: 4px; }
+.vip-dur span { border-color: var(--gold, #e0a43a) !important; }
+.vip-box { border: 1px solid rgba(224, 164, 58, .45); }
+.vip-box summary { display: inline-block; list-style: none; cursor: pointer; }
+.vip-box summary::-webkit-details-marker { display: none; }

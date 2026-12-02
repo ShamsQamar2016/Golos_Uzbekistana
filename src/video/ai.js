@@ -23,7 +23,7 @@ function anthropic() {
     let sdk;
     try { sdk = require('@anthropic-ai/sdk'); } catch { throw new VideoAiError('AI_FAILED', '@anthropic-ai/sdk is not installed (run npm install)'); }
     const Anthropic = sdk.default || sdk;
-    client = new Anthropic({ maxRetries: 2, timeout: 120 * 1000 });
+    client = new Anthropic({ maxRetries: 2, timeout: 600 * 1000 });
   }
   return client;
 }
@@ -124,6 +124,7 @@ function cleanRoles(list) {
 }
 
 async function writeScript({ idea, scenes, seconds, language, aspect, tier }) {
+  const maxScenes = Math.max(config.VIDEO_MAX_IMAGES, scenes);
   if (!hasClaude()) return demoScript({ idea, scenes, language });
   const words = Math.max(4, Math.floor((seconds / scenes) * 2.3));
   const user = `Idea from the customer:\n"""\n${String(idea).slice(0, 2000)}\n"""\n\n`
@@ -134,7 +135,7 @@ async function writeScript({ idea, scenes, seconds, language, aspect, tier }) {
   try {
     msg = await anthropic().messages.create({
       model: config.VIDEO_SCRIPT_MODELS[tier] || config.VIDEO_SCRIPT_MODELS.economy,
-      max_tokens: 4000,
+      max_tokens: Math.min(20000, 1500 + scenes * 160), // uzun (VIP) video — ko'p sahna
       system: [{ type: 'text', text: SCRIPT_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: user }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCRIPT_SCHEMA } },
@@ -157,7 +158,7 @@ async function writeScript({ idea, scenes, seconds, language, aspect, tier }) {
       speaker: names.has(String(s.speaker || '').trim()) ? String(s.speaker).trim() : '',
     }))
     .filter((s) => s.narration || s.visual)
-    .slice(0, config.VIDEO_MAX_IMAGES);
+    .slice(0, maxScenes);
   data.character = String(data.character || '').slice(0, 400);
   if (data.allowed && !data.scenes.length) throw new VideoAiError('AI_FAILED', 'empty script');
   return data;
@@ -202,7 +203,7 @@ async function makeImage({ prompt, aspect, tier }) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Rasmdan video klip (fal queue API). Qaytaradi: mp4 buffer. */
-async function animate({ tier, imageBuffer, imageMime, prompt, aspect, seconds, onWait }) {
+async function animate({ tier, imageBuffer, imageMime, prompt, aspect, seconds, onWait, shouldStop }) {
   const model = tier === 'pro' ? config.VIDEO_PRO_MODEL : config.VIDEO_STANDARD_MODEL;
   const headers = { Authorization: `Key ${config.FAL_KEY}`, 'Content-Type': 'application/json' };
   const res = await fetch(`https://queue.fal.run/${model}`, {
@@ -227,6 +228,11 @@ async function animate({ tier, imageBuffer, imageMime, prompt, aspect, seconds, 
   const deadline = Date.now() + 15 * 60 * 1000;
   for (;;) {
     if (Date.now() > deadline) throw new VideoAiError('FAL_FAILED', 'fal.ai: video timeout');
+    if (shouldStop && shouldStop()) {
+      // Mijoz to'xtatdi: navbatdagi so'rovni fal.ai da ham bekor qilamiz (boshlanmagan bo'lsa — pul olinmaydi)
+      fetch(`https://queue.fal.run/${model}/requests/${job.request_id}/cancel`, { method: 'PUT', headers, signal: AbortSignal.timeout(15000) }).catch(() => {});
+      throw new VideoAiError('STOPPED', 'stopped by user');
+    }
     await sleep(5000);
     const s = await fetch(statusUrl, { headers, signal: AbortSignal.timeout(30000) }).catch(() => null);
     if (!s) continue; // vaqtinchalik tarmoq uzilishi — qayta so'raymiz

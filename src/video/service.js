@@ -40,8 +40,26 @@ class VideoError extends Error {
   }
 }
 
-/** Paket narxi (sentda). */
-function packagePrice(tier, duration) {
+const VIP_DURATIONS = config.VIDEO_VIP_DURATIONS;
+/** Sahnalar soni: 15/30/60 s — jadval bo'yicha, uzun (VIP) — har 5 soniyaga bitta */
+const scenesFor = (d) => SCENES_FOR[d] || Math.max(1, Math.round(Number(d) / 5));
+/** Loyihada bo'lishi mumkin bo'lgan eng ko'p sahna */
+const maxScenes = (p) => Math.max(config.VIDEO_MAX_IMAGES, scenesFor(p && p.duration_s));
+
+/** Foydalanuvchining VIP sozlamasi: { maxS, pricePerMin } */
+function vipOf(userId) {
+  const u = userId ? get('SELECT video_vip_max_s, video_vip_price FROM users WHERE id = ?', Number(userId)) : null;
+  return { maxS: (u && u.video_vip_max_s) || 0, pricePerMin: (u && u.video_vip_price) || config.VIDEO_VIP_PRICE_PER_MIN };
+}
+/** Shu foydalanuvchiga ochiq VIP davomiyliklar */
+function vipDurations(userId) {
+  const v = vipOf(userId);
+  return VIP_DURATIONS.filter((d) => d <= v.maxS);
+}
+
+/** Paket narxi (sentda). Uzun (VIP) video — faqat Pro, daqiqa narxi bo'yicha. */
+function packagePrice(tier, duration, userId) {
+  if (Number(duration) > 60) return Math.round((vipOf(userId).pricePerMin * Number(duration)) / 60);
   const list = config.VIDEO_PRICES[tier] || config.VIDEO_PRICES.economy;
   return list[Math.max(0, DURATIONS.indexOf(Number(duration)))];
 }
@@ -148,7 +166,7 @@ function quote(p) {
   const chars = scenes.reduce((n, s) => n + String(s.narration || '').length, 0);
   const live = p.live_voice_id ? liveVoice(p.live_voice_id, p.user_id) : null;
   const voice = live ? null : narrator(p.voice_id);
-  const base = packagePrice(p.tier, p.duration_s);
+  const base = packagePrice(p.tier, p.duration_s, p.user_id);
   // Har ovoz o'qiydigan belgilar soni (diktor va personajlar)
   const usage = new Map();
   let silentChars = 0;
@@ -179,10 +197,10 @@ function quote(p) {
   };
 }
 
-function parseOwnScript(text) {
+function parseOwnScript(text, max = config.VIDEO_MAX_IMAGES) {
   return String(text || '').replace(/\r\n/g, '\n').split(/\n\s*\n/)
     .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean)
-    .slice(0, config.VIDEO_MAX_IMAGES)
+    .slice(0, max)
     .map((narration) => ({ narration: narration.slice(0, 600), visual: '' }));
 }
 
@@ -193,7 +211,7 @@ function pick(list, value, def) {
 /** Ssenariy yozish (yangi loyiha yoki "Boshqa variant"). Rad etilsa — VideoError('REFUSED'). */
 async function aiScript(p, idea) {
   const data = await ai.writeScript({
-    idea, scenes: SCENES_FOR[p.duration_s], seconds: p.duration_s, language: p.language, aspect: p.aspect, tier: p.tier,
+    idea, scenes: scenesFor(p.duration_s), seconds: p.duration_s, language: p.language, aspect: p.aspect, tier: p.tier,
   }).catch((err) => { throw new VideoError('AI_FAILED', 502, err.message); });
   return data;
 }
@@ -206,14 +224,15 @@ async function create({ userId, mode, idea, script, title, tier, aspect, duratio
   const p = {
     tier: pick(TIERS, tier, 'economy'),
     aspect: pick(ASPECTS, aspect, '9:16'),
-    duration_s: pick(DURATIONS, Number(duration), 30),
+    duration_s: pick(DURATIONS.concat(vipDurations(userId)), Number(duration), 30),
     language: pick(LANGS, language, 'uz'),
   };
+  if (p.duration_s > 60) p.tier = 'pro'; // uzun video faqat Pro sifatda
   const own = mode === 'own';
   const ideaText = String(idea || '').trim().slice(0, 2000);
   let scenes = [];
   if (own) {
-    scenes = parseOwnScript(script);
+    scenes = parseOwnScript(script, maxScenes(p));
     if (!scenes.length) throw new VideoError('SCRIPT_REQUIRED');
   } else if (ideaText.length < 10) {
     throw new VideoError('IDEA_REQUIRED');
@@ -222,7 +241,7 @@ async function create({ userId, mode, idea, script, title, tier, aspect, duratio
   const today = get("SELECT COUNT(*) AS n FROM video_projects WHERE user_id = ? AND created_at > datetime('now', '-1 day')", userId).n;
   if (today >= config.VIDEO_DRAFTS_PER_DAY) throw new VideoError('DRAFT_LIMIT', 429);
   const bal = get('SELECT balance_cents FROM users WHERE id = ?', userId).balance_cents;
-  if (bal < Math.ceil(packagePrice(p.tier, p.duration_s) * 0.5)) throw new VideoError('INSUFFICIENT_FUNDS', 402);
+  if (bal < Math.ceil(packagePrice(p.tier, p.duration_s, userId) * 0.5)) throw new VideoError('INSUFFICIENT_FUNDS', 402);
 
   const liveM = String(voiceId || '').match(/^live:(\d+)$/);
   const live = liveM ? liveVoice(liveM[1], userId) : null;
@@ -302,7 +321,7 @@ function saveScenes(project, edited, opts = {}) {
   const old = scenesOf(project);
   let scenes = old;
   if (edited) {
-    scenes = edited.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => {
+    scenes = edited.slice(0, maxScenes(project)).map((s, i) => {
       const prev = old[s.index !== undefined ? s.index : i] || {};
       const image = s.image !== undefined ? s.image : s.removeImage ? null : prev.image || null;
       const speaker = s.speaker !== undefined ? String(s.speaker || '') : prev.speaker || '';
@@ -330,7 +349,7 @@ function saveScenes(project, edited, opts = {}) {
   scenes = scenes.map((s) => ({ ...s, speaker: names.has(s.speaker) ? s.speaker : '' }));
   fields.scenes = JSON.stringify(scenes);
   if (opts.lipsync !== undefined) fields.lipsync = opts.lipsync ? 1 : 0;
-  if (opts.tier) fields.tier = pick(TIERS, opts.tier, project.tier);
+  if (opts.tier) fields.tier = project.duration_s > 60 ? 'pro' : pick(TIERS, opts.tier, project.tier);
   if (opts.voiceId !== undefined) {
     // "live:12" — tirik diktor, raqam — AI ovoz, bo'sh — ovozsiz
     const m = String(opts.voiceId).match(/^live:(\d+)$/);
@@ -465,19 +484,23 @@ async function parallel(items, limit, fn) {
 
 /** Taxminiy kutish: shu darajadagi oxirgi videolar qancha vaqt olgani bo'yicha. */
 const DEFAULT_SECONDS = { economy: 90, standard: 600, pro: 900 };
-function estimateSeconds(tier) {
+function estimateSeconds(tier, duration = 30) {
+  // Oxirgi videolar: videoning har bir soniyasi necha soniyada tayyorlangan
   const r = get(
-    `SELECT AVG((julianday(finished_at) - julianday(started_at)) * 86400) AS s FROM (
-       SELECT finished_at, started_at FROM video_projects
+    `SELECT AVG((julianday(finished_at) - julianday(started_at)) * 86400 / duration_s) AS s FROM (
+       SELECT finished_at, started_at, duration_s FROM video_projects
        WHERE tier = ? AND status = 'done' AND started_at IS NOT NULL ORDER BY id DESC LIMIT 20)`,
     tier,
   );
-  return Math.round((r && r.s) || DEFAULT_SECONDS[tier] || 300);
+  const perSec = (r && r.s) || (DEFAULT_SECONDS[tier] || 300) / 30;
+  // Uzun video: AI so'rovlar parallel ketadi, soniyasi biroz tezroq chiqadi
+  const k = duration > 60 ? 0.8 : 1;
+  return Math.round(perSec * duration * k);
 }
 /** Mijozga ko'rsatish uchun: navbatda oldida nechta video bor va taxminan qancha qoldi (soniya). */
 function waitInfo(p) {
   if (!['queued', 'rendering'].includes(p.status)) return null;
-  const total = estimateSeconds(p.tier);
+  const total = estimateSeconds(p.tier, p.duration_s);
   if (p.status === 'rendering' && p.started_at) {
     const elapsed = (Date.now() - new Date(p.started_at.replace(' ', 'T') + 'Z').getTime()) / 1000;
     return { ahead: 0, eta_s: Math.max(20, Math.round(total - elapsed)) };
@@ -499,6 +522,25 @@ function resume() {
   }
   run("UPDATE video_projects SET status = 'queued' WHERE status = 'rendering'");
   kick();
+}
+
+class StopError extends Error {}
+/** Mijoz «To'xtatish» bosganmi */
+const stopAsked = (id) => Boolean((get('SELECT cancel_requested AS c FROM video_projects WHERE id = ?', id) || {}).c);
+
+/**
+ * «To'xtatish»: navbatdagi video — pul to'liq qaytadi; tayyorlanayotgan — keyingi AI so'rovdan oldin to'xtaydi,
+ * bajarilmagan qism puli qaytadi. Qaytaradi: 'stopped' | 'stopping' | false
+ */
+function requestStop(project) {
+  if (project.status === 'queued') {
+    return failAndRefund(project.id, 'stopped: user (queued)', project.render_cents) ? 'stopped' : false;
+  }
+  if (project.status === 'rendering') {
+    run('UPDATE video_projects SET cancel_requested = 1 WHERE id = ?', project.id);
+    return 'stopping';
+  }
+  return false;
 }
 
 function progress(id, key, vars) {
@@ -523,6 +565,11 @@ async function render(id) {
   const voiceOf = (s) => narrator(sceneVoiceId(p, s, roles));
   const lipSet = new Set(ai.hasFal() ? lipScenes(p, scenes, roles) : []);
   const target = p.duration_s / scenes.length;
+  // To'xtatish: har AI so'rovdan oldin tekshiriladi. Bajarilgan ishlar hisobi — qaytariladigan pul uchun
+  const useAi = p.tier !== 'economy' && ai.hasFal();
+  const units = { total: scenes.filter((s) => !s.image).length + (useAi ? scenes.length : 0) + lipSet.size, done: 0 };
+  const guard = () => { if (stopAsked(id)) throw new StopError('stopped by user'); };
+  const shouldStop = () => stopAsked(id);
   const useAiVideo = p.tier !== 'economy' && ai.hasFal();
 
   try {
@@ -533,8 +580,10 @@ async function render(id) {
       const existing = fs.readdirSync(cwd).find((f) => f.startsWith(`ai_${i}.`));
       if (existing) { s.file = existing; return; } // qayta ishga tushganda tayyor rasm qayta chizilmaydi
       if (ai.hasFal()) {
+        guard();
         const prompt = [p.character, s.visual || s.narration].filter(Boolean).join('. ');
         const img = await ai.makeImage({ prompt, aspect: p.aspect, tier: p.tier });
+        units.done++;
         s.file = `ai_${i}${img.ext}`;
         fs.writeFileSync(path.join(cwd, s.file), img.buffer);
       } else {
@@ -570,6 +619,7 @@ async function render(id) {
       let speech = 0;
       const sv = voiceOf(s);
       if (sv && s.narration) {
+        guard();
         const out = await providers.speak(sv, s.narration);
         progress(id, 'video.p_voice', { n: ++done, of: scenes.length });
         s.rawAudio = `voice_${i}${out.ext}`;
@@ -592,7 +642,9 @@ async function render(id) {
       if (useAiVideo) {
         const clip = `clip_${i}.mp4`;
         if (!fs.existsSync(path.join(cwd, clip))) {
+          guard();
           const buf = await ai.animate({
+            shouldStop,
             tier: p.tier,
             imageBuffer: fs.readFileSync(path.join(cwd, s.file)),
             imageMime: MIME[path.extname(s.file).toLowerCase()] || 'image/jpeg',
@@ -602,18 +654,22 @@ async function render(id) {
           });
           fs.writeFileSync(path.join(cwd, clip), buf);
         }
+        units.done++;
         await ff.fitClip(clip, s.part, s.seconds, wh, cwd);
         if (lipSet.has(i) && s.rawAudio) {
           // Lab sinxroni: personaj lablari shu sahna nutqiga moslanadi. Chiqmasa — oddiy klip qoladi, puli qaytadi
           const lip = `lip_${i}.mp4`;
           try {
             if (!fs.existsSync(path.join(cwd, lip))) {
+              guard();
               progress(id, 'video.p_lipsync', { n: i + 1, of: scenes.length });
               const buf = await ai.lipsync({ videoBuffer: fs.readFileSync(path.join(cwd, s.part)), audioBuffer: fs.readFileSync(path.join(cwd, s.audio)), audioMime: 'audio/wav' });
               fs.writeFileSync(path.join(cwd, lip), buf);
             }
+            units.done++;
             await ff.fitClip(lip, s.part, s.seconds, wh, cwd);
           } catch (err) {
+            if (err instanceof StopError) throw err;
             console.error(`Video #${id} lipsync scene ${i}:`, err.message);
             lipFailed++;
           }
@@ -628,6 +684,7 @@ async function render(id) {
     });
 
     // 4) Yig'ish
+    guard();
     progress(id, 'video.p_final', {});
     let assFile = null;
     if (p.subtitles && scenes.some((s) => s.narration)) {
@@ -660,6 +717,15 @@ async function render(id) {
     });
     require('../telegram').notifyAdmin(`🎥 Video #${id} tayyor (${p.tier}, ${p.duration_s}s): ${p.title}\n${config.PUBLIC_URL || ''}/admin/videos`);
   } catch (err) {
+    if (err instanceof StopError || stopAsked(id)) {
+      // Bajarilgan AI ishlar (rasm, klip) puli ushlab qolinadi, qolgani qaytadi
+      const left = units.total ? Math.max(0, 1 - units.done / units.total) : 1;
+      const refund = Math.floor(p.render_cents * left);
+      failAndRefund(id, `stopped: user (${units.done}/${units.total})`, refund);
+      run('UPDATE video_projects SET progress = ? WHERE id = ?', JSON.stringify({ key: 'video.p_stopped', refund_cents: refund }), id);
+      require('../telegram').notifyAdmin(`⏹ Video #${id} mijoz tomonidan to'xtatildi (${units.done}/${units.total}), qaytarildi: $${(refund / 100).toFixed(2)}`);
+      return;
+    }
     console.error(`Video #${id} render failed:`, err.message);
     failAndRefund(id, err.message, p.render_cents);
     require('../telegram').notifyAdmin(`⚠️ Video #${id} xato bilan tugadi, pul qaytarildi: ${String(err.message).slice(0, 300)}`);
@@ -707,7 +773,7 @@ async function sendToTelegram(project, userId) {
 }
 
 module.exports = {
-  sendToTelegram, rolesOf, sceneVoiceId, lipScenes,
+  sendToTelegram, rolesOf, sceneVoiceId, lipScenes, requestStop, vipOf, vipDurations, VIP_DURATIONS, scenesFor, maxScenes,
   TIERS, ASPECTS, DURATIONS, LANGS, MOODS, SCENES_FOR, VIDEO_DIR, MUSIC_DIR, MUSIC_EXT, VideoError,
   create, regenerate, saveScenes, startRender, onOrderClosed, liveVoices, liveVoice, liveRate, livePrice, quote, scenesOf, narratorVoices, packagePrice, priceTable,
   resume, kick, forUser, waitInfo, estimateSeconds, dirOf, isImageName, musicFiles, samples, setSample,

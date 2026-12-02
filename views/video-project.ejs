@@ -5,7 +5,7 @@
     <h1 class="h2">🎥 <%= p.title %></h1>
     <span class="status status-v-<%= p.status %>"><%= t('video.status.' + p.status) %></span>
   </div>
-  <p class="muted small"><%= t('video.tier.' + p.tier) %> · <%= p.aspect %> · <%= p.duration_s %> <%= t('video.sec') %> · <%= p.own_script ? t('video.mode_own') : t('video.mode_ai') %> · <%= dt(p.created_at) %></p>
+  <p class="muted small"><%= t('video.tier.' + p.tier) %> · <%= p.aspect %> · <%= p.duration_s > 60 ? '⭐ ' + (p.duration_s / 60) + ' ' + t('video.min') : p.duration_s + ' ' + t('video.sec') %> · <%= p.own_script ? t('video.mode_own') : t('video.mode_ai') %> · <%= dt(p.created_at) %></p>
   <% if (p.idea) { %><p class="small"><b><%= t('video.f_idea') %>:</b> <%= p.idea %></p><% } %>
 
   <% if (p.status === 'done') { %>
@@ -39,6 +39,20 @@
       <p><%= progress ? t(progress.key, progress) : t('video.p_queue') %></p>
       <% if (wait) { %><p class="eta">⏱ <%= wait.eta_s < 90 ? t('video.eta_soon') : t('video.eta', { m: Math.ceil(wait.eta_s / 60) }) %></p><% } %>
       <p class="muted small"><%= t('video.wait_hint') %></p>
+      <% if (p.user_id === user.id) { %>
+        <% if (p.cancel_requested) { %><p class="small">⏹ <%= t('video.stopping') %></p><% } else { %>
+        <form method="post" action="/video/<%= p.id %>/stop" class="inline-form" data-confirm="<%= p.status === 'queued' ? t('video.stop_confirm_queued') : t('video.stop_confirm') %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost">⏹ <%= t('video.stop') %></button>
+        </form>
+        <p class="muted small"><%= p.status === 'queued' ? t('video.stop_hint_queued') : t('video.stop_hint') %></p>
+        <% } %>
+      <% } %>
+    </div>
+  <% } else if (p.status === 'failed' && String(p.error || '').indexOf('stopped') === 0) { %>
+    <div class="card">
+      <p class="flash">⏹ <%= t('video.stopped_text', { sum: money(progress && progress.refund_cents !== undefined ? progress.refund_cents : p.render_cents) }) %></p>
+      <a class="btn" href="/video#create"><%= t('video.try_again') %></a>
     </div>
   <% } else if (p.status === 'failed') { %>
     <div class="card">

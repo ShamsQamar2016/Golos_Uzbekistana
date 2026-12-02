@@ -638,12 +638,29 @@
       var own = vf.querySelector('input[name=mode]:checked').value === 'own';
       vf.querySelector('.mode-ai').hidden = own;
       vf.querySelector('.mode-own').hidden = !own;
-      var dur = (vf.querySelector('input[name=duration]:checked') || {}).value || 30;
-      vf.querySelectorAll('.tier-price').forEach(function (el) {
-        el.textContent = money(vp[el.dataset.tier][dur]);
-        setSom(el.parentNode.querySelector('.tier-dur'), vp[el.dataset.tier][dur]);
-        el.parentNode.querySelector('.tier-dur').textContent = '/ ' + dur + ' ' + vf.querySelector('input[name=duration]:checked').nextElementSibling.textContent.replace(/^\d+\s*/, '');
+      var durEl = vf.querySelector('input[name=duration]:checked');
+      var dur = (durEl || {}).value || 30;
+      var long = Number(dur) > 60;
+      var eta = JSON.parse(vf.dataset.eta || '{}');
+      // Uzun (VIP) video — faqat Pro: boshqa sifatlar yopiladi
+      vf.querySelectorAll('input[name=tier]').forEach(function (r) {
+        r.disabled = long && r.value !== 'pro';
+        r.closest('.tier').classList.toggle('tier-off', r.disabled);
+        if (long && r.value === 'pro') r.checked = true;
       });
+      vf.querySelectorAll('.tier-price').forEach(function (el) {
+        var c = vp[el.dataset.tier][dur];
+        el.textContent = c === undefined ? '—' : money(c);
+        if (c !== undefined) setSom(el.parentNode.querySelector('.tier-dur'), c);
+        el.parentNode.querySelector('.tier-dur').textContent = '/ ' + durEl.nextElementSibling.textContent.replace(/^⭐\s*/, '');
+      });
+      var etaText = function (tier) {
+        var m = Math.max(1, Math.round(((eta[tier] || 10) * Number(dur) * (long ? 0.8 : 1)) / 60));
+        return (vf.dataset.etaLabel || '⏱') + ' ~' + m + ' ' + (vf.dataset.min || 'min');
+      };
+      vf.querySelectorAll('.tier-eta').forEach(function (el) { el.textContent = long && el.dataset.tier !== 'pro' ? '' : etaText(el.dataset.tier); });
+      var note = vf.querySelector('.vip-note');
+      if (note) { note.hidden = !long; note.querySelector('.vip-eta').textContent = etaText('pro'); }
     };
     vf.querySelectorAll('.tpl').forEach(function (b) {
       b.addEventListener('click', function () {

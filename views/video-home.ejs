@@ -12,7 +12,8 @@
   </ol>
 </section>
 
-<form method="post" action="/video/new" class="form video-create" id="video-form" data-prices='<%- JSON.stringify(prices) %>'>
+<% var allPrices = JSON.parse(JSON.stringify(prices)); vipDurations.forEach(function (d) { allPrices.pro[d] = Math.round(vip.pricePerMin * d / 60); }); %>
+<form method="post" action="/video/new" class="form video-create" id="video-form" data-prices='<%- JSON.stringify(allPrices) %>' data-eta='<%- JSON.stringify(eta) %>' data-min="<%= t('video.min') %>" data-eta-label="<%= t('video.eta_label') %>">
   <input type="hidden" name="_csrf" value="<%= typeof csrf !== 'undefined' ? csrf : '' %>">
   <a id="create"></a>
   <% if (demo.claude || demo.fal) { %><p class="note small">🧪 <%= t('video.demo_note') %></p><% } %>
@@ -54,8 +55,10 @@
     <span><%= t('video.f_duration') %>:</span>
     <div class="seg">
       <% durations.forEach(function (d) { %><label><input type="radio" name="duration" value="<%= d %>" <%= d === 30 ? 'checked' : '' %>><span><%= d %> <%= t('video.sec') %></span></label><% }) %>
+      <% vipDurations.forEach(function (d) { %><label class="vip-dur"><input type="radio" name="duration" value="<%= d %>"><span>⭐ <%= d / 60 %> <%= t('video.min') %></span></label><% }) %>
     </div>
   </div>
+  <p class="small vip-note" hidden>⭐ <%= t('video.vip_note') %> · ⏱ <span class="vip-eta"></span></p>
 
   <div class="grid-3 tiers">
     <% ['economy', 'standard', 'pro'].forEach(function (tier) { %>
@@ -68,6 +71,7 @@
         <ul class="small tier-list"><% t('video.tier_f.' + tier).forEach(function (f) { %><li><%= f %></li><% }) %></ul>
         <% if (samples[tier]) { %><video class="tier-sample" src="/video/sample/<%= tier %>" controls preload="none" playsinline></video><% } %>
         <span class="price-big"><b class="tier-price" data-tier="<%= tier %>"><%= money(prices[tier][30]) %></b> <span class="tier-dur">/ 30 <%= t('video.sec') %></span></span>
+        <span class="small muted tier-eta" data-tier="<%= tier %>"></span>
       </label>
     <% }) %>
   </div>
@@ -107,6 +111,28 @@
   <button class="btn btn-accent btn-lg btn-block vh2-make" data-busy="<%= t('video.busy_script') %>">✨ <%= t('video.cta_preview') %></button>
   <p class="muted small center"><%= user ? t('video.pay_later') : t('video.login_needed') %></p>
 </form>
+
+<div class="card vip-box" id="vip">
+  <h3>🎬 <%= t('video.vip_title') %></h3>
+  <p><%= t('video.vip_text', { price: money(vipPrice) }) %></p>
+  <% if (vipDurations.length) { %>
+    <p class="small" style="color:var(--green)">✅ <%= t('video.vip_open', { min: vipDurations[vipDurations.length - 1] / 60, price: money(vip.pricePerMin) }) %></p>
+  <% } else if (user) { %>
+    <details>
+      <summary class="btn btn-accent">⭐ <%= t('video.vip_ask') %></summary>
+      <form method="post" action="/video/vip-request" class="form" style="margin-top:12px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label><%= t('video.vip_minutes') %>
+          <select name="minutes"><% [2, 3, 5, 10].forEach(function (m) { %><option value="<%= m %>" <%= m === 3 ? 'selected' : '' %>><%= m %> <%= t('video.min') %> — ~<%= money(vipPrice * m) %></option><% }) %></select></label>
+        <label><%= t('video.vip_idea') %><textarea name="idea" rows="3" maxlength="1000" placeholder="<%= t('video.vip_idea_ph') %>"></textarea></label>
+        <label><%= t('video.vip_contact') %><input type="text" name="contact" maxlength="100" placeholder="+998 … / @telegram"></label>
+        <button class="btn"><%= t('video.vip_send') %></button>
+      </form>
+    </details>
+  <% } else { %>
+    <a class="btn btn-ghost" href="/login?next=/video%23vip"><%= t('video.vip_login') %></a>
+  <% } %>
+</div>
 
 <div class="card video-extra">
   <h3>💡 <%= t('video.included_title') %></h3>

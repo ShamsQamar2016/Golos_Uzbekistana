@@ -230,6 +230,10 @@ router.get('/config', (req, res) => {
       languages: video.LANGS,
       max_regen: config.VIDEO_MAX_REGEN,
       demo: { script: !ai.hasClaude(), media: !ai.hasFal() },
+      // VIP (uzun video): shu foydalanuvchiga ochiq davomiyliklar va daqiqa narxi
+      vip_durations: req.user ? video.vipDurations(req.user.id) : [],
+      vip_price_per_min: req.user ? video.vipOf(req.user.id).pricePerMin : config.VIDEO_VIP_PRICE_PER_MIN,
+      eta_per_sec: Object.fromEntries(video.TIERS.map((t) => [t, video.estimateSeconds(t, 60) / 60])),
     },
   });
 });
@@ -555,7 +559,9 @@ function projectJson(p, withDetails) {
     idea: p.idea, mood: p.mood, subtitles: Boolean(p.subtitles), music: Boolean(p.music),
     voice_id: p.live_voice_id ? null : p.voice_id, live_voice_id: p.live_voice_id || null,
     order_id: p.order_id || null, regen_left: Math.max(0, config.VIDEO_MAX_REGEN - p.regen_count),
-    error: p.status === 'failed' ? (String(p.error || '').startsWith('refused') ? 'REFUSED' : 'FAILED') : null,
+    error: p.status === 'failed' ? (String(p.error || '').startsWith('refused') ? 'REFUSED' : String(p.error || '').startsWith('stopped') ? 'STOPPED' : 'FAILED') : null,
+    stopping: Boolean(p.cancel_requested) && p.status === 'rendering',
+    refund_cents: String(p.error || '').startsWith('stopped') ? (progress && progress.refund_cents !== undefined ? progress.refund_cents : p.render_cents) : null,
     refuse_reason: String(p.error || '').startsWith('refused: ') ? p.error.slice(9) : null,
     progress,
     wait: video.waitInfo(p),
@@ -656,7 +662,7 @@ router.patch('/videos/:id', needUser, (req, res) => {
   const p = ownProject(req, res); if (!p) return;
   const b = req.body || {};
   const edited = Array.isArray(b.scenes)
-    ? b.scenes.slice(0, config.VIDEO_MAX_IMAGES).map((s, i) => ({
+    ? b.scenes.slice(0, video.maxScenes(p)).map((s, i) => ({
       index: i, narration: s && s.narration, visual: s && s.visual, removeImage: Boolean(s && s.remove_image),
       speaker: s && s.speaker !== undefined ? String(s.speaker || '') : undefined,
     }))
@@ -721,6 +727,14 @@ router.get('/videos/:id/file', needUser, (req, res) => {
   const file = path.join(video.dirOf(p.id), 'result.mp4');
   if (p.status !== 'done' || !fs.existsSync(file)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
   res.sendFile(file);
+});
+
+// «To'xtatish»: navbatda — pul to'liq qaytadi; tayyorlanayotgan — bajarilmagan qism puli qaytadi
+router.post('/videos/:id/stop', needUser, (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const r = video.requestStop(p);
+  if (!r) return fail(res, 409, 'BAD_STATE', 'video.err_state');
+  res.json({ result: r, message: req.t(r === 'stopped' ? 'video.stopped_full' : 'video.stopping'), video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
 });
 
 // Tayyor videoni foydalanuvchining Telegram'iga yuborish

@@ -450,6 +450,18 @@ addColumn('video_projects', 'render_attempts', 'INTEGER NOT NULL DEFAULT 0'); //
 addColumn('video_projects', 'roles', 'TEXT');          // JSON: gapiradigan personajlar [{name, gender, age, voice_id}]
 addColumn('video_projects', 'lipsync', 'INTEGER NOT NULL DEFAULT 0'); // Pro: personaj gapirganda lab harakati ovozga moslanadi
 addColumn('video_projects', 'voice_split', 'TEXT');    // JSON: tasdiqlashda har ovoz uchun yechilgan summa [{voice_id, cents}]
+addColumn('video_projects', 'cancel_requested', 'INTEGER NOT NULL DEFAULT 0'); // mijoz «To'xtatish» bosgan
+addColumn('users', 'video_vip_max_s', 'INTEGER NOT NULL DEFAULT 0'); // VIP: ruxsat etilgan eng uzun video (soniya), 0 — yo'q
+addColumn('users', 'video_vip_price', 'INTEGER');                     // VIP: daqiqa narxi (sent), bo'sh — standart
+db.exec(`CREATE TABLE IF NOT EXISTS video_vip_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  minutes INTEGER NOT NULL,
+  idea TEXT,
+  contact TEXT,
+  status TEXT NOT NULL DEFAULT 'new',          -- new | done
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
 
 function get(sql, ...params) {
   return db.prepare(sql).get(...params);

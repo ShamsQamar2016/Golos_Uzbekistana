@@ -260,6 +260,9 @@ router.get('/videos', (req, res) => {
     items: all(`SELECT p.*, u.name AS user_name, u.email AS user_email FROM video_projects p
                 JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 300`),
     samples: video.samples(),
+    vipRequests: all(`SELECT r.*, u.name, u.email, u.video_vip_max_s, u.video_vip_price FROM video_vip_requests r JOIN users u ON u.id = r.user_id
+                      ORDER BY r.status = 'new' DESC, r.id DESC LIMIT 50`),
+    vipPrice: require('../config').VIDEO_VIP_PRICE_PER_MIN,
     moods: video.MOODS,
     music: Object.fromEntries(video.MOODS.map((m) => [m, video.musicFiles(m).map((f) => require('node:path').basename(f))])),
   });
@@ -355,9 +358,10 @@ router.get('/users', (req, res) => {
   res.render('admin/users', {
     title: res.locals.t('admin.users'),
     maxVoices: require('../config').MAX_VOICES_PER_USER,
+    vipPrice: require('../config').VIDEO_VIP_PRICE_PER_MIN,
     q,
     users: all(
-      `SELECT id, name, email, phone, role, balance_cents, is_blocked, created_at, voice_limit,
+      `SELECT id, name, email, phone, role, balance_cents, is_blocked, created_at, voice_limit, video_vip_max_s, video_vip_price,
        (SELECT COUNT(*) FROM voices v WHERE v.owner_id = users.id AND v.status != 'rejected') AS voice_count FROM users
        WHERE name LIKE ? OR email LIKE ? OR COALESCE(phone, '') LIKE ? ORDER BY id DESC LIMIT 100`,
       like, like, like,
@@ -388,6 +392,23 @@ router.post('/users/:id/reset-link', verifyCsrf, (req, res, next) => {
   if (!u) return next();
   const pr = require('../password-reset');
   res.render('admin/reset-link', { title: res.locals.t('admin.reset_link'), u, link: pr.createLink(u.id, pr.baseUrl(req)) });
+});
+
+// VIP video: eng uzun video (daqiqa, 0 — o'chiq) va daqiqa narxi (bo'sh — standart)
+router.post('/users/:id/video-vip', verifyCsrf, (req, res) => {
+  const u = get('SELECT id, video_vip_max_s FROM users WHERE id = ?', Number(req.params.id));
+  if (u) {
+    const min = Number(req.body.minutes);
+    const maxS = [2, 3, 5, 10].includes(min) ? min * 60 : 0;
+    const price = dollarsToCents(req.body.price);
+    run('UPDATE users SET video_vip_max_s = ?, video_vip_price = ? WHERE id = ?', maxS, Number.isFinite(price) && price > 0 ? price : null, u.id);
+    if (maxS) {
+      run("UPDATE video_vip_requests SET status = 'done' WHERE user_id = ? AND status = 'new'", u.id);
+      if (maxS !== u.video_vip_max_s) require('../telegram-tts').notifyUser(u.id, 'n_video_vip', { min });
+    }
+    res.flash('flash.saved');
+  }
+  res.redirect(req.body.back === 'videos' ? '/admin/videos#vip' : '/admin/users' + (req.body.q ? '?q=' + encodeURIComponent(req.body.q) : ''));
 });
 
 // Foydalanuvchining ovozlar chegarasi (bo'sh yoki 0 — standart)

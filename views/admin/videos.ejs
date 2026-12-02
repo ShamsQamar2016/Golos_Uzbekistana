@@ -1,6 +1,26 @@
 <%- include('../partials/header') %>
 <%- include('_nav') %>
 <h1>🎥 <%= t('video.admin_title') %></h1>
+<div class="card" id="vip">
+  <h2 class="h3">🎬 <%= t('video.vip_admin_title') %></h2>
+  <p class="muted small"><%= t('video.vip_admin_hint') %></p>
+  <% if (!vipRequests.length) { %><p class="empty"><%= t('admin.no_items') %></p><% } %>
+  <% vipRequests.forEach(function (r) { %>
+    <div class="card <%= r.status === 'new' ? 'highlight' : '' %>" style="margin:8px 0">
+      <b><%= r.name %></b> <span class="muted small">#<%= r.user_id %> · <%= r.email %> · <%= dt(r.created_at) %></span>
+      <% if (r.status === 'new') { %><span class="status status-pending"><%= t('video.vip_new') %></span><% } %>
+      <div class="small">⏱ <%= r.minutes %> <%= t('video.min') %><%= r.contact ? ' · 📞 ' + r.contact : '' %></div>
+      <% if (r.idea) { %><div class="small">💡 <%= r.idea %></div><% } %>
+      <form method="post" action="/admin/users/<%= r.user_id %>/video-vip" class="form-inline tight vip-form" title="<%= t('video.vip_admin_hint') %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="videos">
+          <span class="small muted">🎬 VIP</span>
+          <select name="minutes"><option value="0"><%= t('video.vip_off') %></option><% [2, 3, 5, 10].forEach(function (m) { %><option value="<%= m %>" <%= r.video_vip_max_s === m * 60 ? 'selected' : '' %>><%= m %> <%= t('video.min') %></option><% }) %></select>
+          <input type="number" name="price" step="0.5" min="1" value="<%= r.video_vip_price ? (r.video_vip_price / 100) : '' %>" placeholder="$<%= vipPrice / 100 %>/<%= t('video.min') %>" style="width:90px" aria-label="<%= t('video.vip_price_label') %>">
+          <button class="btn btn-sm btn-ghost">✓</button>
+        </form>
+    </div>
+  <% }) %>
+</div>
 <div class="card" id="music">
   <h2 class="h3">🎵 <%= t('video.music_title') %></h2>
   <p class="muted small"><%= t('video.music_hint') %></p>

@@ -62,7 +62,7 @@ export default function VideoProject() {
     <Screen>
       <Stack.Screen options={{ title: p.title }} />
       <H size={18}>{p.title}</H>
-      <T muted small>{t('video.tier.' + p.tier)} · {p.duration_s} {t('sec')} · {p.aspect} · {t('video.status.' + p.status)}</T>
+      <T muted small>{t('video.tier.' + p.tier)} · {p.duration_s > 60 ? `⭐ ${p.duration_s / 60} ${t('video.min')}` : `${p.duration_s} ${t('sec')}`} · {p.aspect} · {t('video.status.' + p.status)}</T>
 
       {p.status === 'done' && p.video_url ? (
         <Card>
@@ -80,6 +80,12 @@ export default function VideoProject() {
           {p.progress ? <T muted small>{p.progress.n ? `${p.progress.n} / ${p.progress.of}` : ''}</T> : null}
           {p.wait ? <T style={{ fontWeight: '700', color: c.primary }}>⏱ {p.wait.eta_s < 90 ? t('video.eta_soon') : t('video.eta', { m: Math.ceil(p.wait.eta_s / 60) })}</T> : null}
           <T muted small style={{ textAlign: 'center' }}>{t('video.wait_hint')}</T>
+          {p.stopping ? <T small>⏹ {t('video.stopping')}</T> : ['queued', 'rendering'].includes(p.status) ? (
+            <Button small kind="ghost" title={'⏹ ' + t('video.stop')} busy={busy === 'stop'} onPress={() => Alert.alert('⏹', p.status === 'queued' ? t('video.stop_confirm_queued') : t('video.stop_confirm'), [
+              { text: t('cancel'), style: 'cancel' },
+              { text: t('video.stop'), style: 'destructive', onPress: () => act('stop', () => post(`/videos/${p.id}/stop`)) },
+            ])} />
+          ) : null}
         </Card>
       ) : null}
 
@@ -92,7 +98,7 @@ export default function VideoProject() {
 
       {p.status === 'failed' ? (
         <Card>
-          <Notice tone="gold">{p.error === 'REFUSED' ? t('video.refused') : t('video.failed')}</Notice>
+          <Notice tone="gold">{p.error === 'REFUSED' ? t('video.refused') : p.error === 'STOPPED' ? t('video.stopped_text', { sum: money(p.refund_cents || 0) }) : t('video.failed')}</Notice>
           {p.refuse_reason ? <T muted small>{p.refuse_reason}</T> : null}
           <Button title={t('retry')} onPress={() => router.back()} />
         </Card>

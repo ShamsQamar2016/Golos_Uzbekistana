@@ -14,6 +14,13 @@
           <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="q" value="<%= q %>">
           <span class="small muted">🎙 <%= u.voice_count %> / </span><input type="number" name="limit" min="1" max="50" value="<%= u.voice_limit || '' %>" placeholder="<%= maxVoices %>" aria-label="<%= t('admin.voice_limit_hint') %>">
           <button class="btn btn-sm btn-ghost">✓</button>
+        </form>
+        <form method="post" action="/admin/users/<%= u.id %>/video-vip" class="form-inline tight vip-form" title="<%= t('video.vip_admin_hint') %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="q" value="<%= q %>">
+          <span class="small muted">🎬 VIP</span>
+          <select name="minutes"><option value="0"><%= t('video.vip_off') %></option><% [2, 3, 5, 10].forEach(function (m) { %><option value="<%= m %>" <%= u.video_vip_max_s === m * 60 ? 'selected' : '' %>><%= m %> <%= t('video.min') %></option><% }) %></select>
+          <input type="number" name="price" step="0.5" min="1" value="<%= u.video_vip_price ? (u.video_vip_price / 100) : '' %>" placeholder="$<%= vipPrice / 100 %>/<%= t('video.min') %>" style="width:90px" aria-label="<%= t('video.vip_price_label') %>">
+          <button class="btn btn-sm btn-ghost">✓</button>
         </form></td>
       <td class="num"><%= money(u.balance_cents) %></td>
       <td>
