@@ -1,8 +1,8 @@
 // Ilovadan ovoz qo'shish: mikrofon orqali yozish (yoki fayl tanlash), ma'lumotlar va AI roziligi.
 // Faqat kattalarning o'z ovozi. Bola, taniqli va afsonaviy ovozlar hujjat talab qiladi — saytda.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import {
   RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync,
@@ -27,6 +27,11 @@ export default function VoiceNew() {
   const startedAt = useRef(0);
 
   useEffect(() => { if (file) player.replace({ uri: file.uri }); }, [file]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Boshqa bo'limga o'tilsa: yozish to'xtaydi, eshitish pauza qilinadi (ekran «Qo'shish» bo'limida ochiq qoladi)
+  useFocusEffect(useCallback(() => () => {
+    try { if (recorder.isRecording) recorder.stop(); } catch { /* yozilmayapti */ }
+    try { player.pause(); } catch { /* o'ynamayapti */ }
+  }, [recorder, player]));
 
   if (!user) return <Screen><NeedLogin /></Screen>;
   if (info.loading && !info.data) return <Screen><Loading /></Screen>;
@@ -84,7 +89,7 @@ export default function VoiceNew() {
       setFile(null); setF((x) => ({ ...x, title: '', description: '', agree: false }));
       info.reload();
       Alert.alert('✅', r.published ? t('vn.published') : t('vn.submitted'));
-      router.replace(`/voice/${r.voice_id}`);
+      router.push(`/voice/${r.voice_id}`); // tab ichida replace qilinsa, orqaga tugmasi ilovadan chiqarib yuboradi
     } catch (e) { setSend({ busy: false, error: e }); }
   };
 
