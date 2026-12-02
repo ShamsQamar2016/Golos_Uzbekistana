@@ -19,6 +19,13 @@ rem Har safar: yangi qo'shilgan paketlar ham o'rnatilsin (o'rnatilganlari qayta 
     exit /b 1
   )
 )
+if not exist node_modules\expo-media-library (
+  echo.
+  echo  XATO: paketlar to'liq o'rnatilmadi ^(internet uzilib qoldi^).
+  echo  Internetni tekshiring ^(VPN yoqilgan bo'lsa - o'chirib ko'ring^) va apk.bat ni qaytadan ishga tushiring.
+  pause
+  exit /b 1
+)
 echo.
 echo  [1/3] Expo hisobiga kirish
 call npx --yes eas-cli@latest whoami >nul 2>nul
