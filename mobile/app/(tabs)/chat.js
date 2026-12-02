@@ -1,9 +1,9 @@
 // AI yordamchi bilan suhbat
 import { useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { useApp } from '../../src/app-context';
 import { post } from '../../src/api';
-import { Button, Field, T } from '../../src/ui';
+import { Button, Field, KeyboardSafe, T } from '../../src/ui';
 
 export default function Chat() {
   const { t, c } = useApp();
@@ -29,7 +29,7 @@ export default function Chat() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardSafe style={{ backgroundColor: c.bg }}>
       <FlatList
         ref={listRef}
         data={[{ role: 'assistant', text: t('chat.hello') }, ...msgs]}
@@ -46,9 +46,9 @@ export default function Chat() {
         ListFooterComponent={busy ? <T muted>…</T> : null}
       />
       <View style={{ flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
-        <View style={{ flex: 1 }}><Field placeholder={t('chat.ph')} value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" maxLength={1000} /></View>
+        <View style={{ flex: 1 }}><Field placeholder={t('chat.ph')} value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" maxLength={1000} onFocus={() => setTimeout(() => listRef.current && listRef.current.scrollToEnd({ animated: true }), 300)} /></View>
         <Button title="➤" onPress={send} busy={busy} disabled={!text.trim()} style={{ paddingHorizontal: 18 }} />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardSafe>
   );
 }

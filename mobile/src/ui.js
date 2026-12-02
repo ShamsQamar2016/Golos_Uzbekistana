@@ -1,23 +1,47 @@
 // Umumiy UI bo'laklari: ekran, karta, tugma, maydon, audio tugma va h.k.
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router } from 'expo-router';
 import { useApp } from './app-context';
 import { mediaSource, post } from './api';
 
+/**
+ * Klaviatura ochilganda ekran pastini klaviatura tepasigacha ko'taradi (yozilayotgan matn doim ko'rinsin).
+ * Android 15+ da ilova butun ekranni egallaydi (edge-to-edge) va tizim o'zi siqmaydi — shuning uchun
+ * klaviatura tepasi bilan shu blok pastining farqi o'lchanadi va shuncha pastki bo'shliq beriladi.
+ */
+export function KeyboardSafe({ children, style }) {
+  const ref = useRef(null);
+  const [pad, setPad] = useState(0);
+  useEffect(() => {
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEv, (e) => {
+      const top = e.endCoordinates.screenY;
+      if (!ref.current || !ref.current.measureInWindow) { setPad(e.endCoordinates.height); return; }
+      ref.current.measureInWindow((x, y, w, h) => setPad(Math.max(0, Math.round(y + h - top))));
+    });
+    const hide = Keyboard.addListener(hideEv, () => setPad(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return <View ref={ref} style={[{ flex: 1, paddingBottom: pad }, style]}>{children}</View>;
+}
+
 export function Screen({ children, refreshing, onRefresh, scroll = true, style }) {
   const { c } = useApp();
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, style]}>{children}</View>;
+  if (!scroll) return <KeyboardSafe style={[{ backgroundColor: c.bg }, style]}>{children}</KeyboardSafe>;
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={[{ padding: 16, paddingBottom: 40, gap: 12 }, style]}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.primary} /> : undefined}
-    >
-      {children}
-    </ScrollView>
+    <KeyboardSafe style={{ backgroundColor: c.bg }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.bg }}
+        contentContainerStyle={[{ padding: 16, paddingBottom: 40, gap: 12 }, style]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.primary} /> : undefined}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardSafe>
   );
 }
 
