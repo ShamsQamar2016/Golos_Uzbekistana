@@ -941,7 +941,7 @@ h1, h2, h3, .h2, .h3 { letter-spacing: -.02em; font-weight: 800; }
 .tnav-burger span, .tnav-burger span::before, .tnav-burger span::after { position: absolute; left: 10px; width: 22px; height: 2px; background: var(--text); content: ""; border-radius: 2px; }
 .tnav-burger span { top: 20px; } .tnav-burger span::before { top: -7px; left: 0; } .tnav-burger span::after { top: 7px; left: 0; }
 .tnav-mobile { display: none; }
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .tnav-links, .tnav-auth { display: none !important; }
   .tnav-burger { display: block; }
   .tnav-in { height: 62px; gap: 12px; padding: 0 14px; }
@@ -1535,3 +1535,13 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 @keyframes tryWave { from { transform: scaleY(.55); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .try-wave i { animation: none; } }
 @media (max-width: 720px) { .try-hero { min-height: 0; padding-bottom: 28px; } .try-wave { position: static; transform: none; width: auto; height: 120px; margin-top: 20px; } }
+/* Yuqori menyu: «Bosh sahifa» qo'shilgach hammasi bir qatorga sig'sin */
+@media (min-width: 1261px) {
+  .tnav-in { max-width: 1340px; gap: 16px; }
+  .tnav-links { gap: 2px; }
+  .tnav-links > a, .tnav-dd > summary { padding: 8px 9px; font-size: .92rem; }
+}
+@media (min-width: 1261px) and (max-width: 1320px) {
+  .tnav-links > a, .tnav-dd > summary { padding: 8px 7px; font-size: .86rem; }
+  .tnav-logo .logo-text small { display: none; }
+}

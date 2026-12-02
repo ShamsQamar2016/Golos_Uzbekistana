@@ -50,10 +50,12 @@
     <% var isVoices = path.startsWith('/api-') || path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
        var isServices = path.startsWith('/video') || path.startsWith('/reklama') || path.startsWith('/api-'); %>
     <nav class="tnav-links">
+      <a href="/" class="tnav-home <%= path === '/' ? 'active' : '' %>">🏠 <%= t('nav.home') %></a>
       <details class="dd tnav-dd <%= isVoices ? 'active' : '' %>">
         <summary><%= t('nav.voices') %></summary>
         <div class="dd-menu">
-          <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
+          <a href="/">🏠 <%= t('nav.home') %></a>
+    <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
           <a href="/famous">★ <%= t('nav.famous') %></a>
           <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
           <a href="/retro">📻 <%= t('nav.retro') %></a>
@@ -67,7 +69,6 @@
       <a href="/video" class="<%= path.startsWith('/video') ? 'active' : '' %>"><%= t('nav.video_short') %></a>
       <a href="/dub" class="<%= path.startsWith('/dub') ? 'active' : '' %>"><%= t('nav.dub') %></a>
       <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
-      <a href="/aloqa" class="<%= path === '/aloqa' ? 'active' : '' %>"><%= t('contacts.title') %></a>
     </nav>
     <div class="tnav-right">
       <details class="dd dd-lang">
@@ -110,7 +111,6 @@
     <a href="/dub">🎬 <%= t('nav.dub') %></a>
     <a href="/voices/new">➕ <%= t('nav.add_voice') %></a>
     <a href="/api-docs">🤖 API</a>
-    <a href="/aloqa">📞 <%= t('contacts.title') %></a>
     <% if (user) { %>
       <a href="/dashboard">👤 <%= t('nav.dashboard') %></a>
       <% if (user.role === 'admin') { %><a href="/admin">🛠 <%= t('nav.admin') %></a><% } %>
