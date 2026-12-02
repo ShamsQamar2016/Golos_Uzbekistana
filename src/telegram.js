@@ -67,6 +67,20 @@ async function sendAudio(chatId, buffer, filename, extra = {}) {
   return json.result;
 }
 
+/** Video faylni yuborish (multipart). Bot orqali 50 MB gacha */
+async function sendVideo(chatId, buffer, filename, extra = {}) {
+  const fd = new FormData();
+  fd.append('chat_id', String(chatId));
+  for (const [k, v] of Object.entries(extra)) if (v !== undefined) fd.append(k, String(v));
+  fd.append('video', new Blob([buffer], { type: 'video/mp4' }), filename);
+  const res = await fetch(`${config.TELEGRAM_API_BASE}/bot${config.TELEGRAM_BOT_TOKEN}/sendVideo`, {
+    method: 'POST', body: fd, signal: AbortSignal.timeout(180000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!json.ok) throw new Error('Telegram sendVideo: ' + (json.description || res.status));
+  return json.result;
+}
+
 /** Adminga xabar. Hech qachon xato tashlamaydi — sayt ishi to'xtamasligi kerak. */
 function notifyAdmin(text) {
   if (!enabled() || !adminChat()) return;
@@ -232,7 +246,7 @@ function sendTo(chatId, text) {
 
 module.exports = {
   sendCode: (chatId, text) => send(chatId, text),
-  start, notifyAdmin, sendTo, createLinkCode, unlink, adminChat,
+  start, notifyAdmin, sendTo, sendVideo, createLinkCode, unlink, adminChat,
   isEnabled: enabled,
   botUsername: () => config.TELEGRAM_BOT_USERNAME,
 };

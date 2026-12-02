@@ -246,4 +246,12 @@ router.get('/video/:id/file', requireUser, loadProject, (req, res, next) => {
   res.sendFile(file);
 });
 
+// Tayyor videoni o'zining Telegram'iga yuborish (keyin istalgan odamga forward qilish mumkin)
+router.post('/video/:id/telegram', requireUser, verifyCsrf, loadProject, async (req, res) => {
+  const r = await video.sendToTelegram(req.project, req.user.id);
+  if (r === 'TG_NOT_LINKED') res.flash('video.tg_not_linked', 'err');
+  else res.flash(r === 'sent' ? 'video.tg_sent' : 'video.tg_' + r.toLowerCase(), r === 'sent' ? 'ok' : 'err');
+  res.redirect('/video/' + req.project.id);
+});
+
 module.exports = router;

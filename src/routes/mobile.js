@@ -716,6 +716,14 @@ router.get('/videos/:id/file', needUser, (req, res) => {
   res.sendFile(file);
 });
 
+// Tayyor videoni foydalanuvchining Telegram'iga yuborish
+router.post('/videos/:id/telegram', needUser, async (req, res) => {
+  const p = ownProject(req, res); if (!p) return;
+  const r = await video.sendToTelegram(p, req.user.id);
+  if (r === 'sent') return res.json({ ok: true, message: req.t('video.tg_sent') });
+  fail(res, r === 'NOT_READY' ? 404 : r === 'TOO_OFTEN' ? 429 : 400, r, r === 'TG_NOT_LINKED' ? 'video.tg_not_linked' : 'video.tg_' + r.toLowerCase());
+});
+
 router.get('/videos/:id/img/:name', needUser, (req, res) => {
   const p = ownProject(req, res); if (!p) return;
   const name = path.basename(req.params.name);

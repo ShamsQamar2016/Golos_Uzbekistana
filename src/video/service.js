@@ -583,7 +583,37 @@ function isImageName(name) {
   return IMAGE_EXT.includes(path.extname(String(name)).toLowerCase());
 }
 
+/**
+ * Tayyor videoni foydalanuvchining Telegram'iga (hisobi botga ulangan bo'lsa) yuborish.
+ * Natija: 'sent' | 'TG_OFF' | 'TG_NOT_LINKED' | 'NOT_READY' | 'TOO_BIG' | 'TOO_OFTEN' | 'FAILED'
+ */
+const tgSentAt = new Map();
+async function sendToTelegram(project, userId) {
+  const tg = require('../telegram');
+  if (!tg.isEnabled()) return 'TG_OFF';
+  const acc = get('SELECT chat_id FROM tg_accounts WHERE user_id = ?', userId);
+  if (!acc) return 'TG_NOT_LINKED';
+  const file = path.join(dirOf(project.id), 'result.mp4');
+  if (project.status !== 'done' || !fs.existsSync(file)) return 'NOT_READY';
+  if (fs.statSync(file).size > 49 * 1024 * 1024) return 'TOO_BIG';
+  const key = userId + ':' + project.id;
+  if (Date.now() - (tgSentAt.get(key) || 0) < 60 * 1000) return 'TOO_OFTEN';
+  tgSentAt.set(key, Date.now());
+  try {
+    await tg.sendVideo(acc.chat_id, fs.readFileSync(file), `golos-video-${project.id}.mp4`, {
+      caption: `🎥 ${String(project.title || '').slice(0, 200)}\n${config.PUBLIC_URL || 'https://sonomedia.uz'}`,
+      supports_streaming: 'true',
+    });
+    return 'sent';
+  } catch (err) {
+    tgSentAt.delete(key);
+    console.error('Video → Telegram:', err.message);
+    return 'FAILED';
+  }
+}
+
 module.exports = {
+  sendToTelegram,
   TIERS, ASPECTS, DURATIONS, LANGS, MOODS, SCENES_FOR, VIDEO_DIR, MUSIC_DIR, MUSIC_EXT, VideoError,
   create, regenerate, saveScenes, startRender, onOrderClosed, liveVoices, liveVoice, liveRate, livePrice, quote, scenesOf, narratorVoices, packagePrice, priceTable,
   resume, kick, forUser, waitInfo, estimateSeconds, dirOf, isImageName, musicFiles, samples, setSample,

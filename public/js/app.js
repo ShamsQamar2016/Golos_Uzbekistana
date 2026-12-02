@@ -754,6 +754,24 @@
     list.querySelector('[data-done]').addEventListener('click', function () { list.hidden = true; });
     document.addEventListener('click', function (e) { if (!box.contains(e.target)) list.hidden = true; });
   });
+  // ---- Tayyor video: telefon menyusi orqali ulashish (Telegram, WhatsApp, Instagram...) ----
+  document.querySelectorAll('[data-share-video]').forEach(function (btn) {
+    var probe = typeof File === 'function' && navigator.canShare && navigator.canShare({ files: [new File([''], 'v.mp4', { type: 'video/mp4' })] });
+    if (!probe) return; // kompyuter brauzerlari ko'pincha fayl ulasha olmaydi — tugma ko'rinmaydi
+    btn.hidden = false;
+    var label = btn.textContent;
+    btn.addEventListener('click', function () {
+      btn.disabled = true; btn.textContent = '⏳ ' + label;
+      fetch(btn.dataset.shareVideo, { credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error('http'); return r.blob(); })
+        .then(function (b) {
+          var f = new File([b], btn.dataset.name || 'video.mp4', { type: 'video/mp4' });
+          return navigator.share({ files: [f], title: btn.dataset.title || '' });
+        })
+        .catch(function (e) { if (!e || e.name !== 'AbortError') alert(btn.dataset.err || 'Error'); })
+        .then(function () { btn.disabled = false; btn.textContent = label; });
+    });
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

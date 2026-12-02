@@ -39,7 +39,18 @@
         }
       ],
       "expo-video",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Tayyor videoni galereyaga saqlash uchun ruxsat kerak.",
+          "savePhotosPermission": "Tayyor videoni galereyaga saqlash uchun ruxsat kerak.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "video"
+          ]
+        }
+      ]
     ],
     "scheme": "golosuz",
     "extra": {

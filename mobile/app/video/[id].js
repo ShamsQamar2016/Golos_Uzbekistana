@@ -6,6 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useApp } from '../../src/app-context';
 import { fullUrl, get, mediaSource, money, patch, post, upload, authHeaders } from '../../src/api';
+import { VideoShareBar } from '../../src/video-share';
 import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
 
 function Player({ path, aspect }) {
@@ -65,6 +66,7 @@ export default function VideoProject() {
       {p.status === 'done' && p.video_url ? (
         <Card>
           <Player path={p.video_url} aspect={p.aspect} />
+          <VideoShareBar project={p} />
           <T muted small>{t('video.total')}: {money(p.paid_cents)}</T>
         </Card>
       ) : null}

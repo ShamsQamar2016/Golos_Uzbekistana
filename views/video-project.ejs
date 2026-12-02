@@ -13,8 +13,14 @@
       <video controls playsinline src="/video/<%= p.id %>/file" class="video-<%= p.aspect.replace(':', 'x') %>"></video>
       <div class="actions">
         <a class="btn" href="/video/<%= p.id %>/file?download=1">⬇ <%= t('order.download') %></a>
+        <button type="button" class="btn btn-ghost" hidden data-share-video="/video/<%= p.id %>/file" data-name="golos-video-<%= p.id %>.mp4" data-title="<%= p.title %>" data-err="<%= t('video.share_err') %>">📤 <%= t('video.share') %></button>
+        <form method="post" action="/video/<%= p.id %>/telegram" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-ghost">✈️ <%= t('video.to_telegram') %></button>
+        </form>
         <a class="btn btn-ghost" href="/video#create">+ <%= t('video.new_title') %></a>
       </div>
+      <p class="muted small"><%= t('video.share_hint') %></p>
       <p class="muted small"><%= t('video.paid') %>: <b><%= money(p.render_cents) %></b> · <%= dt(p.finished_at) %></p>
     </div>
   <% } else if (p.status === 'waiting_voice') { %>
