@@ -23,6 +23,8 @@ function Root() {
         <Stack.Screen name="voice/[id]" options={{ title: '' }} />
         <Stack.Screen name="video/[id]" options={{ title: t('video.script') }} />
         <Stack.Screen name="voice-new" options={{ title: t('vn.screen') }} />
+        <Stack.Screen name="dub/index" options={{ title: t('dub.title') }} />
+        <Stack.Screen name="dub/[id]" options={{ title: t('dub.title') }} />
       </Stack>
     </>
   );

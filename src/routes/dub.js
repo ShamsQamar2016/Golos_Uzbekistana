@@ -134,3 +134,6 @@ router.get('/dub/:id/file', requireUser, load, (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.handleUpload = handleUpload;
+module.exports.drop = drop;
+module.exports.FLASH = FLASH;

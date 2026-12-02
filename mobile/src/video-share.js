@@ -16,11 +16,11 @@ async function localCopy(path, name) {
   return f.uri;
 }
 
-export function VideoShareBar({ project }) {
+export function VideoShareBar({ project, telegram = true, prefix = 'golos-video' }) {
   const { t } = useApp();
   const [busy, setBusy] = useState('');
   const native = Platform.OS !== 'web';
-  const name = `golos-video-${project.id}.mp4`;
+  const name = `${prefix}-${project.id}.mp4`;
 
   const run = (key, fn) => async () => {
     if (busy) return;
@@ -40,7 +40,7 @@ export function VideoShareBar({ project }) {
     await Sharing.shareAsync(await localCopy(project.video_url, name), { mimeType: 'video/mp4', dialogTitle: project.title, UTI: 'public.mpeg-4' });
   });
 
-  const telegram = run('tg', async () => {
+  const sendTg = run('tg', async () => {
     const r = await post(`/videos/${project.id}/telegram`);
     Alert.alert('✈️', r.message || t('vs.tg_sent'));
   });
@@ -53,8 +53,8 @@ export function VideoShareBar({ project }) {
           <View style={{ flex: 1 }}><Button small title={'📤 ' + t('vs.share')} busy={busy === 'share'} onPress={share} /></View>
         </View>
       ) : null}
-      <Button small kind="ghost" title={'✈️ ' + t('vs.telegram')} busy={busy === 'tg'} onPress={telegram} />
-      <T muted small>{t('vs.hint')}</T>
+      {telegram ? <Button small kind="ghost" title={'✈️ ' + t('vs.telegram')} busy={busy === 'tg'} onPress={sendTg} /> : null}
+      <T muted small>{t(telegram ? 'vs.hint' : 'vs.hint_short')}</T>
     </View>
   );
 }

@@ -75,6 +75,10 @@ export default function Video() {
     <Screen onRefresh={() => { cfg.reload(); list.reload(); }}>
       <H>🎥 {t('video.title')}</H>
       <T muted>{t('video.lead')}</T>
+      <Card onPress={() => router.push('/dub')} style={{ borderColor: c.primary }}>
+        <T style={{ fontWeight: '700' }}>🎬 {t('dub.promo')}</T>
+        <T muted small>{t('dub.promo_s')}</T>
+      </Card>
       {cfg.data && (cfg.data.video.demo.script || cfg.data.video.demo.media) ? <Notice tone="gold">🧪 Demo</Notice> : null}
 
       <Card>

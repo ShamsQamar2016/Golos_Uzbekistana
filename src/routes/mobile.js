@@ -24,7 +24,10 @@ const i18n = require('../i18n');
 const { listVoices, loadVisibleVoice } = require('./public');
 
 const router = express.Router();
-router.use(express.json({ limit: '200kb' }));
+// Dublyaj tarjimasi ko'p qatorli bo'lishi mumkin — o'sha so'rovga kattaroq chegara
+const jsonSmall = express.json({ limit: '200kb' });
+const jsonBig = express.json({ limit: '3mb' });
+router.use((req, res, next) => (/^\/dubs\/\d+$/.test(req.path) ? jsonBig : jsonSmall)(req, res, next));
 
 const usd = (cents) => Math.round(cents) / 100;
 
@@ -750,6 +753,117 @@ router.get('/videos/:id/img/:name', needUser, (req, res) => {
   const name = path.basename(req.params.name);
   const file = path.join(video.dirOf(p.id), name);
   if (!video.isImageName(name) || !fs.existsSync(file)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  res.sendFile(file);
+});
+
+/* ---------- Video dublyaji ---------- */
+const dub = require('../dub/service');
+const dubRoutes = require('./dub');
+
+function dubJson(p, details) {
+  const base = {
+    id: p.id, title: p.title, status: p.status, src_lang: p.src_lang, dst_lang: p.dst_lang, duration_s: p.duration_s,
+    lipsync: Boolean(p.lipsync), paid_cents: p.paid_cents, created_at: p.created_at, finished_at: p.finished_at,
+    video_url: p.status === 'done' ? `/api/m/v1/dubs/${p.id}/file` : null,
+  };
+  if (!details) return base;
+  let progress = null;
+  try { progress = p.progress ? JSON.parse(p.progress) : null; } catch { progress = null; }
+  const q = dub.quote(p);
+  const err = String(p.error || '');
+  return {
+    ...base, progress, eta_s: dub.etaSeconds(p), stopping: Boolean(p.cancel_requested) && p.status === 'rendering',
+    error: p.status === 'failed' ? (err.startsWith('stopped') ? 'STOPPED' : err.startsWith('NO_SPEECH') ? 'NO_SPEECH' : 'FAILED') : null,
+    lip_failed: err === 'lipsync failed (refunded)',
+    refund_cents: err.startsWith('stopped') ? (progress && progress.refund_cents !== undefined ? progress.refund_cents : p.paid_cents) : null,
+    speakers: dub.speakersOf(p),
+    segments: dub.segmentsOf(p).map((s) => ({ start: s.start, end: s.end, speaker: s.speaker, text: s.text, translation: s.translation })),
+    quote: { total_cents: q.total, plain_cents: q.plain, lipsync_cents: q.withLip, minutes: q.minutes },
+  };
+}
+function ownDub(req, res) {
+  const p = get('SELECT * FROM dub_projects WHERE id = ? AND user_id = ?', Number(req.params.id), req.user.id);
+  if (!p) { fail(res, 404, 'NOT_FOUND', 'error.not_found'); return null; }
+  return p;
+}
+const dubFail = (res, err) => {
+  if (!(err instanceof dub.DubError)) throw err;
+  return fail(res, err.status || 400, err.code, dubRoutes.FLASH[err.code] || 'error.server');
+};
+
+// Ro'yxat va sozlamalar (narx, tillar, chegaralar)
+router.get('/dubs', needUser, (req, res) => {
+  res.json({
+    config: {
+      pairs: dub.PAIRS, price_per_min: config.DUB_PRICE_PER_MIN, lipsync_price_per_min: config.DUB_LIPSYNC_PRICE_PER_MIN,
+      max_min: Math.round(dub.maxSeconds(req.user.id) / 60), max_mb: config.DUB_MAX_MB,
+    },
+    items: all('SELECT * FROM dub_projects WHERE user_id = ? ORDER BY id DESC LIMIT 50', req.user.id).map((p) => dubJson(p, false)),
+  });
+});
+
+// Yangi: multipart, maydon "video"; src, dst, lipsync ('1'), rights ('1'), title
+router.post('/dubs', needUser, dubRoutes.handleUpload, async (req, res) => {
+  const b = req.body || {};
+  const bad = (code, key) => { dubRoutes.drop(req); return fail(res, 400, code, key); };
+  if (req.tooBig) return bad('TOO_BIG', 'dub.err_big');
+  if (req.badFile || !req.file) return bad('BAD_VIDEO', 'dub.err_video');
+  if (b.rights !== '1') return bad('RIGHTS', 'dub.err_rights');
+  if (!require('../file-sniff').fileIs(req.file.path, 'video')) return bad('BAD_VIDEO', 'dub.err_video');
+  try {
+    const id = await dub.create({ userId: req.user.id, file: req.file, title: b.title, src: b.src, dst: b.dst, lipsync: b.lipsync === '1' });
+    res.status(201).json({ dub: dubJson(get('SELECT * FROM dub_projects WHERE id = ?', id), true) });
+  } catch (err) {
+    dubRoutes.drop(req);
+    return dubFail(res, err);
+  }
+});
+
+router.get('/dubs/:id', needUser, (req, res) => {
+  const p = ownDub(req, res); if (!p) return;
+  res.json({ dub: dubJson(p, true) });
+});
+
+// Ko'rib chiqish: { translations: {index: text}, speakers: [{name, voice_id}], lipsync, title }
+router.patch('/dubs/:id', needUser, (req, res) => {
+  const p = ownDub(req, res); if (!p) return;
+  const b = req.body || {};
+  try {
+    dub.saveReview(p, {
+      translations: b.translations && typeof b.translations === 'object' ? b.translations : undefined,
+      speakers: Array.isArray(b.speakers) ? b.speakers : undefined,
+      lipsync: b.lipsync === undefined ? undefined : Boolean(b.lipsync),
+      title: b.title,
+    });
+  } catch (err) { return dubFail(res, err); }
+  res.json({ dub: dubJson(get('SELECT * FROM dub_projects WHERE id = ?', p.id), true) });
+});
+
+router.post('/dubs/:id/confirm', needUser, (req, res) => {
+  const p = ownDub(req, res); if (!p) return;
+  try { dub.startRender(p.id, req.user.id); } catch (err) { return dubFail(res, err); }
+  res.json({ dub: dubJson(get('SELECT * FROM dub_projects WHERE id = ?', p.id), true) });
+});
+
+router.post('/dubs/:id/stop', needUser, (req, res) => {
+  const p = ownDub(req, res); if (!p) return;
+  const r = dub.requestStop(p);
+  if (!r) return fail(res, 409, 'BAD_STATE', 'video.err_state');
+  res.json({ result: r, dub: dubJson(get('SELECT * FROM dub_projects WHERE id = ?', p.id), true) });
+});
+
+// Gapiruvchining birinchi gapini tanlangan ovozda eshitish: { voice, speaker }
+router.post('/dubs/:id/preview-voice', needUser, (req, res) => {
+  const p = ownDub(req, res); if (!p) return;
+  const b = req.body || {};
+  const seg = dub.segmentsOf(p).find((s) => s.speaker === b.speaker && s.translation) || dub.segmentsOf(p)[0] || {};
+  return mPreview(req, res, String(b.voice || ''), seg.translation || '');
+});
+
+router.get('/dubs/:id/file', needUser, (req, res) => {
+  const p = ownDub(req, res); if (!p) return;
+  const file = path.join(dub.dirOf(p.id), 'result.mp4');
+  if (p.status !== 'done' || !fs.existsSync(file)) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
   res.sendFile(file);
 });
 
