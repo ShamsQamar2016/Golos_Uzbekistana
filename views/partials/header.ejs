@@ -62,7 +62,7 @@
           <a href="/api-docs">🤖 API</a>
         </div>
       </details>
-      <a href="/#try"><%= t('nav.try_short') %></a>
+      <a href="/sinov" class="<%= path === '/sinov' ? 'active' : '' %>"><%= t('nav.try_short') %></a>
       <a href="/reklama" class="<%= path.startsWith('/reklama') ? 'active' : '' %>"><%= t('nav.ad') %></a>
       <a href="/video" class="<%= path.startsWith('/video') ? 'active' : '' %>"><%= t('nav.video_short') %></a>
       <a href="/dub" class="<%= path.startsWith('/dub') ? 'active' : '' %>"><%= t('nav.dub') %></a>
@@ -103,7 +103,7 @@
     <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
     <a href="/retro">📻 <%= t('nav.retro') %></a>
     <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
-    <a href="/#try">🎧 <%= t('nav.try_short') %></a>
+    <a href="/sinov">🎧 <%= t('nav.try_short') %></a>
     <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
     <a href="/reklama">📢 <%= t('nav.ad') %></a>
     <a href="/video">🎥 <%= t('nav.video') %></a>

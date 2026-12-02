@@ -18,6 +18,10 @@ const SLOTS = {
     size: 'landscape_4_3',
     prompt: 'Professional photo of a young Uzbek woman and an Uzbek man, voice actors, in a modern recording studio, large-diaphragm condenser microphones with pop filters, studio headphones, warm amber light with soft teal accents, acoustic foam panels, a subtle Uzbek ikat textile on the wall, cinematic, shallow depth of field, friendly confident expressions.',
   },
+  try: {
+    size: 'landscape_4_3',
+    prompt: 'Smiling young Uzbek man wearing studio headphones listening to a voice sample on a laptop in a bright modern cafe, warm natural light, teal and orange accents, cozy and friendly atmosphere, shallow depth of field.',
+  },
   ai: {
     size: 'landscape_16_9',
     prompt: 'Abstract glowing sound wave in cyan and violet flowing across a dark navy background, faint geometric Uzbek girih ornament pattern in the background, futuristic AI voice synthesis concept, elegant, high detail.',

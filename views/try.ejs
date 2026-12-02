@@ -1,0 +1,23 @@
+<%- include('partials/header') %>
+<% var tryImg = siteImg.try || siteImg.ai || siteImg.live; %>
+<div class="bento">
+<section class="nh-hero bt-hero bt-full try-hero <%= tryImg ? '' : 'no-photo' %>">
+  <div class="nh-text">
+    <span class="nh-eyebrow">🎧 <%= t('try.free') %></span>
+    <h1><%= t('tryp.title_a') %> <span><%= t('tryp.title_b') %></span></h1>
+    <p class="nh-sub"><%= t('tryp.sub') %></p>
+    <ul class="nh-checks">
+      <li><%= t('tryp.c1') %></li>
+      <li><%= t('tryp.c2', { n: tryPerDay }) %></li>
+      <li><%= t('tryp.c3') %></li>
+    </ul>
+  </div>
+  <% if (tryImg) { %>
+    <div class="bt-photo" aria-hidden="true"><img src="<%= tryImg %>" alt="" fetchpriority="high"></div>
+  <% } else { %>
+    <div class="try-wave" aria-hidden="true"><% for (var i = 0; i < 28; i++) { %><i style="height:<%= 16 + ((i * 53) % 78) %>%;animation-delay:<%= (i % 7) * 0.12 %>s"></i><% } %></div>
+  <% } %>
+</section>
+</div>
+<%- include('partials/try-box') %>
+<%- include('partials/footer') %>

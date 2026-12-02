@@ -1522,3 +1522,16 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .tts-samples { margin: 6px 0 10px; }
 .tts-samples .chip { cursor: pointer; background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: .9rem; }
 .tts-samples .chip:hover { border-color: var(--primary); }
+
+/* Bosh sahifa: katta blok to'liq kenglikda (o'ng tarafdagi sinov bloki alohida sahifaga ko'chdi) */
+.bento .bt-hero.bt-full { grid-column: 1 / -1; }
+.bt-hero .bt-ghost-w { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+.bt-hero .bt-ghost-w:hover { background: rgba(255,255,255,.16); }
+/* Bepul sinov sahifasi */
+.try-hero { min-height: 380px; }
+.try-hero .nh-text { min-height: 300px; }
+.try-wave { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); width: 38%; height: 60%; display: flex; align-items: center; gap: 6px; z-index: 1; }
+.try-wave i { flex: 1; border-radius: 99px; background: linear-gradient(180deg, #7fe3ee, #2bb8cc 55%, #ff9a4d); opacity: .85; animation: tryWave 1.6s ease-in-out infinite alternate; }
+@keyframes tryWave { from { transform: scaleY(.55); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .try-wave i { animation: none; } }
+@media (max-width: 720px) { .try-hero { min-height: 0; padding-bottom: 28px; } .try-wave { position: static; transform: none; width: auto; height: 120px; margin-top: 20px; } }

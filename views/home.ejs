@@ -1,13 +1,14 @@
 <%- include('partials/header') %>
 <div class="bento">
-<section class="nh-hero bt-hero">
+<section class="nh-hero bt-hero bt-full">
   <div class="nh-text">
     <span class="nh-eyebrow">🎧 <%= t('site.tagline') %></span>
     <h1><%= t('home.hb_title_a') %> <span><%= t('home.hb_title_b') %></span></h1>
     <p class="nh-sub"><%= t('home.nh_sub') %></p>
     <div class="nh-actions">
       <a href="/voices" class="btn btn-accent btn-lg">🎙 <%= t('home.nh_choose') %></a>
-      <a href="#try" class="btn btn-lg bt-white">▶ <%= t('home.nh_try') %></a>
+      <a href="/sinov" class="btn btn-lg bt-white">▶ <%= t('home.nh_try') %></a>
+      <a href="/voices/new" class="btn btn-lg bt-ghost-w">🎤 <%= t('home.nh_record') %></a>
     </div>
     <ul class="nh-checks">
       <li><%= t('home.nh_c1') %></li>
@@ -17,7 +18,6 @@
   </div>
   <div class="bt-photo" aria-hidden="true"><img src="<%= siteImg.hero || '/static/img/hero.jpg' %>" alt="" fetchpriority="high"></div>
 </section>
-<%- include('partials/try-box') %>
 <a class="nh-svc" href="/voices"><span class="nh-ic">🎙</span><b><%= t('home.hb_f1') %></b><span><%= t('home.nh_s1') %></span><em>→</em></a>
 <a class="nh-svc" href="/voices?ai=1"><span class="nh-ic o">✨</span><b><%= t('home.hb_f2') %></b><span><%= t('home.nh_s2') %></span><em>→</em></a>
 <a class="nh-svc bt-hot" href="/reklama"><span class="nh-ic o">📢</span><b><%= t('home.hb_f3') %></b><span><%= t('home.nh_s3') %></span><em>→</em></a>
