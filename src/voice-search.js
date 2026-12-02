@@ -73,4 +73,44 @@ function rank(voices, keywords) {
   return voices.map((v, i) => ({ v, s: score(v), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.v);
 }
 
-module.exports = { interpret, rank, looksLikeDescription };
+// AI bo'lmaganda: so'zlardan oddiy filtr va kalit so'zlar
+const STOP = new Set(['uchun', 'va', 'ovoz', 'ovozi', 'ovozli', 'kerak', 'учун', 'ва', 'овоз', 'овози', 'голос', 'голоса', 'для', 'и', 'нужен', 'gapiradigan', 'гапирадиган']);
+function simpleParse(q) {
+  const words = String(q || '').toLowerCase().replace(/[^\p{L}\p{N}'ʻ\s-]/gu, ' ').split(/\s+/).filter(Boolean);
+  const has = (re) => words.some((w) => re.test(w));
+  return {
+    gender: has(/^(erkak|yigit|ota|bobo|эркак|йигит|мужск|мужчин|парень)/) ? 'male' : has(/^(ayol|qiz|ona|buvi|аёл|қиз|женск|женщин|девушк)/) ? 'female' : 'any',
+    age: has(/^(yosh|ёш|молод)/) ? 'young' : has(/^(katta|salobatli|катта|салобатли|взросл|солидн)/) ? 'senior' : has(/^(bola|бола|детск|ребен)/) ? 'any' : 'any',
+    language: has(/^(rus|рус)/) ? 'ru' : 'any',
+    ai_only: false,
+    keywords: words.filter((w) => !STOP.has(w) && w.length >= 3).slice(0, 6),
+  };
+}
+
+/**
+ * Katalog qidiruvi: «reklama uchun jarangdor erkak ovozi» kabi tasvir -> filtrlar + kalit so'zlar bo'yicha tartib.
+ * AI bo'lsa — AI talqini, bo'lmasa — oddiy so'z tahlili. Hech narsa topilmasa — filtrlar bosqichma-bosqich yumshatiladi,
+ * oxiri barcha ovozlar kalit so'zlar bo'yicha tartiblanadi (mijoz bo'sh sahifa ko'rmasin).
+ * list(filters) — listVoices. Qaytaradi: { voices, ai } yoki null (oddiy qidiruv yetarli bo'lsa).
+ */
+async function smartSearch(list, filters, ip) {
+  const q = String(filters.q || '').trim();
+  if (!q) return null;
+  const direct = list(filters);
+  if (!looksLikeDescription(q)) return { voices: direct, ai: null }; // 1–2 so'z (ism, nom) — oddiy qidiruv
+  const ai = (await interpret(q, ip)) || simpleParse(q);
+  const f = {
+    gender: filters.gender || (ai.gender !== 'any' ? ai.gender : ''),
+    age: filters.age || (ai.age !== 'any' ? ai.age : ''),
+    language: filters.language || (ai.language !== 'any' ? ai.language : ''),
+    ai: filters.ai || ai.ai_only,
+  };
+  const base = { ...filters, ...f, q: '' };
+  let found = list(base);
+  if (!found.length && f.age) found = list({ ...base, age: '' });
+  if (!found.length && f.language) found = list({ ...base, age: '', language: '' });
+  if (!found.length) found = list({ ...base, age: '', language: '', gender: '' });
+  return { voices: rank(direct.concat(found.filter((v) => !direct.some((d) => d.id === v.id))), ai.keywords), ai: { ...f, keywords: ai.keywords } };
+}
+
+module.exports = { interpret, rank, looksLikeDescription, simpleParse, smartSearch };

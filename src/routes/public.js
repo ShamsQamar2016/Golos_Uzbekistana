@@ -108,21 +108,8 @@ function catalog(category) {
     let voices = null;
     let aiSearch = null;
     if (filters.q) {
-      const ai = await require('../voice-search').interpret(filters.q, req.ip);
-      if (ai) {
-        const f = {
-          gender: filters.gender || (ai.gender !== 'any' ? ai.gender : ''),
-          age: filters.age || (ai.age !== 'any' ? ai.age : ''),
-          language: filters.language || (ai.language !== 'any' ? ai.language : ''),
-          ai: filters.ai || ai.ai_only,
-        };
-        let found = listVoices({ ...filters, ...f, q: '', category });
-        // Hech narsa topilmasa — yoshni, keyin tilni bo'shatamiz
-        if (!found.length && f.age) found = listVoices({ ...filters, ...f, age: '', q: '', category });
-        if (!found.length && f.language) found = listVoices({ ...filters, ...f, age: '', language: '', q: '', category });
-        voices = require('../voice-search').rank(found, ai.keywords);
-        aiSearch = { ...f, keywords: ai.keywords };
-      }
+      const r = await require('../voice-search').smartSearch((f) => listVoices({ ...f, category }), filters, req.ip);
+      if (r) { voices = r.voices; aiSearch = r.ai; }
     }
     res.render('voices', {
       title: res.locals.t(famous ? 'voices.famous_title' : 'voices.title'),

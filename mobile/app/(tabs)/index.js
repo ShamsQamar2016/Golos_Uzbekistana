@@ -1,10 +1,13 @@
 // Ovozlar katalogi: qidiruv va filtrlar
 import { useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { get, money } from '../../src/api';
-import { Avatar, Badge, Card, Chip, ErrorBox, Field, Hero, Loading, T, useLoad } from '../../src/ui';
+import { Avatar, Badge, Button, Card, Chip, ErrorBox, Field, Hero, Loading, T, useLoad } from '../../src/ui';
+
+// Qidiruv uchun tayyor variantlar (3+ so'z — AI ularni filtrlarga aylantiradi)
+const SUGGEST = ['ad', 'book', 'cartoon', 'formal', 'warm', 'young', 'senior', 'ru', 'kids', 'radio'];
 
 export default function Voices() {
   const { t, c } = useApp();
@@ -18,7 +21,26 @@ export default function Voices() {
   const header = (
     <View style={{ gap: 10, marginBottom: 6 }}>
       <Hero eyebrow={'🎧 ' + t('home.eyebrow')} title={t('home.title_a')} accent={t('home.title_b')} sub={t('home.sub')} />
-      <Field placeholder={t('voices.search')} value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} returnKeyType="search" />
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Field placeholder={t('voices.search_ph')} value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} returnKeyType="search" />
+        </View>
+        {search ? (
+          <Pressable onPress={() => { setQ(''); setSearch(''); }} hitSlop={8} accessibilityLabel="✕"
+            style={{ width: 44, height: 48, borderRadius: 12, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: c.text, fontSize: 18 }}>✕</Text>
+          </Pressable>
+        ) : null}
+        <Button title="🔍" onPress={() => setSearch(q.trim())} style={{ paddingHorizontal: 16 }} />
+      </View>
+      <T muted small>💡 {t('voices.search_try')}</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }} keyboardShouldPersistTaps="handled">
+        {SUGGEST.map((k) => {
+          const label = t('voices.sg_' + k);
+          const text = label.replace(/^[^\p{L}]+/u, ''); // qidiruvga belgisiz (emoji'siz) matn
+          return <Chip key={k} title={label} active={search === text} onPress={() => { setQ(text); setSearch(text); }} />;
+        })}
+      </ScrollView>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip title={t('voices.all')} active={!category} onPress={() => setCategory('')} />
         <Chip title={t('voices.famous')} active={category === 'famous'} onPress={() => setCategory('famous')} />

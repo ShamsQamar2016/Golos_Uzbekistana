@@ -270,14 +270,15 @@ function voiceJson(req, v) {
   };
 }
 
-router.get('/voices', (req, res) => {
+router.get('/voices', async (req, res) => {
   const q = req.query;
   const category = ['regular', 'famous', 'retro', 'legend'].includes(q.category) ? q.category : null;
-  const rows = listVoices({
-    category, gender: q.gender, age: q.age, language: q.language,
-    q: String(q.q || '').trim(), limit: Math.min(Number(q.limit) || 60, 200),
-  });
-  res.json({ voices: rows.map((v) => voiceJson(req, v)) });
+  const filters = { gender: q.gender || '', age: q.age || '', language: q.language || '', q: String(q.q || '').trim() };
+  const limit = Math.min(Number(q.limit) || 60, 200);
+  // «Reklama uchun jarangdor ovoz» kabi tasvir — AI/so'z tahlili bilan (bo'sh natija qaytmaydi)
+  const smart = filters.q ? await require('../voice-search').smartSearch((f) => listVoices({ ...f, category, limit }), filters, req.ip) : null;
+  const rows = smart ? smart.voices : listVoices({ ...filters, category, limit });
+  res.json({ voices: rows.slice(0, limit).map((v) => voiceJson(req, v)), smart: Boolean(smart && smart.ai) });
 });
 
 router.get('/voices/:id', (req, res) => {

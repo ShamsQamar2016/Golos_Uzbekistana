@@ -39,6 +39,14 @@
     <button class="btn"><%= t('filter.apply') %></button>
     </div>
   </form>
+  <% if (!filters.q) { %>
+  <div class="search-try">
+    <span class="muted small">💡 <%= t('search.try') %></span>
+    <% ['ad', 'book', 'cartoon', 'formal', 'warm', 'young', 'senior', 'ru', 'kids', 'radio'].forEach(function (k) { var label = t('search.sg_' + k); %>
+      <a class="chip" href="<%= action %>?q=<%= encodeURIComponent(label.replace(/^[^\p{L}]+/u, '')) %>"><%= label %></a>
+    <% }) %>
+  </div>
+  <% } %>
   <% if (aiSearch) { %>
   <p class="ai-understood">🤖 <%= t('search.ai_understood') %>:
     <% if (aiSearch.gender) { %><span class="tag"><%= t('gender.' + aiSearch.gender) %></span><% } %>

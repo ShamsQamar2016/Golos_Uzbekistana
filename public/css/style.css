@@ -1512,3 +1512,9 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .dub-line textarea { min-height: 54px; }
 .dub-promo { display: grid; gap: 4px; text-decoration: none; border: 1px solid rgba(45, 190, 200, .4); }
 .dub-prices .tier { cursor: default; }
+
+/* Katalog: qidiruv uchun tayyor variantlar */
+.search-try { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 4px; align-items: center; scrollbar-width: none; }
+.search-try::-webkit-scrollbar { display: none; }
+.search-try .chip { white-space: nowrap; flex: 0 0 auto; text-decoration: none; }
+.search-try > span { white-space: nowrap; flex: 0 0 auto; }
