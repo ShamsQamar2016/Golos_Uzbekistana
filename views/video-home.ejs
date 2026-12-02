@@ -112,6 +112,11 @@
   <p class="muted small center"><%= user ? t('video.pay_later') : t('video.login_needed') %></p>
 </form>
 
+<a class="card dub-promo" href="/dub">
+  <b>🎬 <%= t('dub.promo_title') %></b>
+  <span class="muted small"><%= t('dub.promo_text') %></span>
+</a>
+
 <div class="card vip-box" id="vip">
   <h3>🎬 <%= t('video.vip_title') %></h3>
   <p><%= t('video.vip_text', { price: money(vipPrice) }) %></p>

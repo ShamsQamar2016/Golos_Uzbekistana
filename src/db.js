@@ -453,6 +453,27 @@ addColumn('video_projects', 'voice_split', 'TEXT');    // JSON: tasdiqlashda har
 addColumn('video_projects', 'cancel_requested', 'INTEGER NOT NULL DEFAULT 0'); // mijoz «To'xtatish» bosgan
 addColumn('users', 'video_vip_max_s', 'INTEGER NOT NULL DEFAULT 0'); // VIP: ruxsat etilgan eng uzun video (soniya), 0 — yo'q
 addColumn('users', 'video_vip_price', 'INTEGER');                     // VIP: daqiqa narxi (sent), bo'sh — standart
+db.exec(`CREATE TABLE IF NOT EXISTS dub_projects (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  title TEXT NOT NULL,
+  src_lang TEXT NOT NULL,                       -- en | ru | uz
+  dst_lang TEXT NOT NULL,                       -- uz | uz-cyrl | ru
+  duration_s REAL NOT NULL,
+  lipsync INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'transcribing',  -- transcribing | review | queued | rendering | done | failed
+  segments TEXT,                                -- JSON: [{start, end, speaker, text, translation}]
+  speakers TEXT,                                -- JSON: [{id, name, voice_id}]
+  paid_cents INTEGER NOT NULL DEFAULT 0,
+  voice_split TEXT,
+  progress TEXT,
+  error TEXT,
+  cancel_requested INTEGER NOT NULL DEFAULT 0,
+  rights_at TEXT,                               -- mijoz videoga huquqi borligini tasdiqlagan vaqt
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  started_at TEXT,
+  finished_at TEXT
+)`);
 db.exec(`CREATE TABLE IF NOT EXISTS video_vip_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),

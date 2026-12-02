@@ -1504,3 +1504,11 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .vip-box { border: 1px solid rgba(224, 164, 58, .45); }
 .vip-box summary { display: inline-block; list-style: none; cursor: pointer; }
 .vip-box summary::-webkit-details-marker { display: none; }
+
+/* Dublyaj */
+.dub-lines { display: grid; gap: 10px; max-height: 70vh; overflow: auto; padding-right: 4px; }
+.dub-line { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+.dub-orig { opacity: .8; font-style: italic; }
+.dub-line textarea { min-height: 54px; }
+.dub-promo { display: grid; gap: 4px; text-decoration: none; border: 1px solid rgba(45, 190, 200, .4); }
+.dub-prices .tier { cursor: default; }

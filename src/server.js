@@ -40,7 +40,10 @@ app.use('/api/m/v1', require('./routes/mobile'));
 // To'lov tizimlari (Payme, Click) chaqiradigan manzillar — o'z formati va imzosi bilan
 app.use('/pay', require('./routes/pay').callbacks);
 
-app.use(express.urlencoded({ extended: false, limit: '200kb' }));
+// Dublyaj tarjimasi ko'p qatorli bo'lishi mumkin — o'sha sahifaga kattaroq chegara
+const formSmall = express.urlencoded({ extended: false, limit: '200kb' });
+const formBig = express.urlencoded({ extended: false, limit: '3mb', parameterLimit: 5000 });
+app.use((req, res, next) => (/^\/dub\/\d+$/.test(req.path) ? formBig : formSmall)(req, res, next));
 app.use(cookieParser());
 app.use(i18n.middleware);
 app.use(loadUser);
@@ -88,6 +91,7 @@ app.use(require('./routes/account'));
 app.use(require('./routes/tts'));
 app.use(require('./routes/showcase'));
 app.use(require('./routes/video'));
+app.use(require('./routes/dub'));
 app.use(require('./routes/ad'));
 app.use(require('./routes/reviews'));
 app.use(require('./routes/feedback'));
@@ -137,6 +141,7 @@ if (require.main === module) {
   require('./telegram').start();
   // Yarim qolgan videolarni davom ettirish
   require('./video/service').resume();
+  require('./dub/service').resume();
   // Avtomatik zaxira: ishga tushganda (oxirgisidan 24 soat o'tgan bo'lsa) va keyin har soatda tekshiriladi
   const backup = require('./backup');
   const { db } = require('./db');

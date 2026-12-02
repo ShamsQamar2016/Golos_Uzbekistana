@@ -1,0 +1,98 @@
+<%- include('partials/header') %>
+<a href="/dub" class="back">← <%= t('dub.my_title') %></a>
+<section class="video-project">
+  <div class="section-head">
+    <h1 class="h2">🎬 <%= p.title %></h1>
+    <span class="status status-v-<%= p.status === 'review' ? 'script_ready' : p.status === 'transcribing' ? 'draft' : p.status %>"><%= t('dub.status.' + p.status) %></span>
+  </div>
+  <p class="muted small"><%= p.src_lang %> → <%= p.dst_lang %> · <%= Math.floor(p.duration_s / 60) %>:<%= String(Math.round(p.duration_s % 60)).padStart(2, '0') %><%= p.lipsync ? ' · 👄 ' + t('dub.plan_lip') : '' %> · <%= dt(p.created_at) %></p>
+
+  <% if (p.status === 'done') { %>
+    <div class="card video-result">
+      <video controls playsinline src="/dub/<%= p.id %>/file" class="video-16x9"></video>
+      <div class="actions">
+        <a class="btn" href="/dub/<%= p.id %>/file?download=1">⬇ <%= t('order.download') %></a>
+        <button type="button" class="btn btn-ghost" hidden data-share-video="/dub/<%= p.id %>/file" data-name="golos-dublyaj-<%= p.id %>.mp4" data-title="<%= p.title %>" data-err="<%= t('video.share_err') %>">📤 <%= t('video.share') %></button>
+        <a class="btn btn-ghost" href="/dub#upload">+ <%= t('dub.new') %></a>
+      </div>
+      <% if (p.error === 'lipsync failed (refunded)') { %><p class="note small">👄 <%= t('dub.lip_failed') %></p><% } %>
+      <p class="muted small"><%= t('video.paid') %>: <b><%= money(p.paid_cents) %></b> · <%= dt(p.finished_at) %></p>
+    </div>
+  <% } else if (p.status === 'transcribing' || p.status === 'queued' || p.status === 'rendering') { %>
+    <div class="card video-wait" id="video-wait" data-refresh="6">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 class="h3"><%= p.status === 'transcribing' ? t('dub.wait_prepare') : t('dub.wait_render') %></h2>
+      <p><%= progress ? t(progress.key, progress) : t('video.p_queue') %></p>
+      <% if (p.status !== 'transcribing') { %><p class="eta">⏱ <%= t('video.eta', { m: Math.max(1, Math.ceil(eta / 60)) }) %></p><% } %>
+      <p class="muted small"><%= t('dub.wait_hint') %></p>
+      <% if (p.user_id === user.id) { %>
+        <% if (p.cancel_requested) { %><p class="small">⏹ <%= t('video.stopping') %></p><% } else { %>
+        <form method="post" action="/dub/<%= p.id %>/stop" class="inline-form" data-confirm="<%= p.status === 'rendering' ? t('video.stop_confirm') : t('dub.stop_confirm_free') %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm btn-ghost">⏹ <%= t('video.stop') %></button>
+        </form>
+        <% } %>
+      <% } %>
+    </div>
+  <% } else if (p.status === 'failed') { %>
+    <div class="card">
+      <% if (String(p.error || '').indexOf('stopped') === 0) { %>
+        <p class="flash">⏹ <%= p.paid_cents ? t('video.stopped_text', { sum: money(progress && progress.refund_cents !== undefined ? progress.refund_cents : p.paid_cents) }) : t('dub.stopped') %></p>
+      <% } else { %>
+        <p class="flash flash-err"><%= String(p.error || '').indexOf('NO_SPEECH') === 0 ? t('dub.err_no_speech') : p.paid_cents ? t('dub.failed_paid') : t('dub.failed_free') %></p>
+      <% } %>
+      <a class="btn" href="/dub#upload"><%= t('video.try_again') %></a>
+    </div>
+  <% } %>
+
+  <% if (p.status === 'review' && p.user_id === user.id) { %>
+  <form method="post" action="/dub/<%= p.id %>" class="form" id="review">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="card confirm-box">
+      <div>
+        <div class="muted small"><%= q.minutes %> <%= t('video.min') %> · <%= p.lipsync ? '👄 ' + t('dub.plan_lip') : t('dub.plan_plain') %></div>
+        <div class="price-big"><b><%= money(q.total) %></b></div>
+        <div class="muted small"><%= t('dash.balance') %>: <b><%= money(user.balance_cents) %></b> · ⏱ <%= t('video.eta', { m: Math.max(1, Math.ceil(eta / 60)) }) %></div>
+      </div>
+      <button class="btn btn-lg" name="action" value="render" data-busy="<%= t('tts.busy') %>">✅ <%= t('dub.confirm') %></button>
+    </div>
+    <% if (user.balance_cents < q.total) { %><p class="flash flash-err small"><%= t('video.err_funds') %> <a href="/dashboard#topup"><%= t('topup.title') %></a></p><% } %>
+
+    <div class="card">
+      <h2 class="h3">🎭 <%= t('dub.speakers') %></h2>
+      <p class="muted small"><%= t('dub.speakers_hint') %></p>
+      <% speakers.forEach(function (s, k) { %>
+        <div class="row-3 cast-row">
+          <label><%= t('dub.speaker_name') %><input type="text" name="spk_name_<%= k %>" value="<%= s.name %>" maxlength="40"></label>
+          <label><%= t('video.cast_voice') %>
+            <select name="spk_voice_<%= k %>">
+              <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= s.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
+            </select></label>
+          <div><button type="button" class="btn btn-sm btn-ghost" data-preview="/dub/<%= p.id %>/preview?spk=<%= k %>" data-voice-select="#review select[name=spk_voice_<%= k %>]"
+            data-busy="<%= t('tts.preview_busy') %>">▶ <%= t('dub.listen') %></button></div>
+        </div>
+      <% }) %>
+      <p class="small preview-status" hidden></p>
+      <label class="check"><input type="checkbox" name="lipsync" value="1" <%= p.lipsync ? 'checked' : '' %>>
+        <span>👄 <%= t('dub.f_lipsync', { price: money(q.withLip / Math.max(0.1, q.minutes)) }) %> — <b><%= money(q.withLip) %></b> <span class="muted">(<%= t('dub.without_lip', { sum: money(q.plain) }) %>)</span></span></label>
+      <label><%= t('video.f_title') %><input type="text" name="title" value="<%= p.title %>" maxlength="120"></label>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">📝 <%= t('dub.translation') %> <span class="muted small">(<%= segments.length %>)</span></h2>
+      <p class="muted small"><%= t('dub.translation_hint') %></p>
+      <div class="dub-lines">
+      <% segments.forEach(function (s, i) { var sp = speakers.find(function (x) { return x.id === s.speaker; }); %>
+        <div class="dub-line">
+          <div class="muted small">⏱ <%= Math.floor(s.start / 60) %>:<%= String(Math.floor(s.start % 60)).padStart(2, '0') %> · 🗣 <%= sp ? sp.name : s.speaker %> · <%= (s.end - s.start).toFixed(1) %> s</div>
+          <div class="dub-orig small"><%= s.text %></div>
+          <textarea name="tr_<%= i %>" rows="2" maxlength="600"><%= s.translation %></textarea>
+        </div>
+      <% }) %>
+      </div>
+      <button class="btn btn-ghost" name="action" value="save"><%= t('video.save_recalc') %></button>
+    </div>
+  </form>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

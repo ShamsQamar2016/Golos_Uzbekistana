@@ -100,6 +100,16 @@ module.exports = {
   VIDEO_MAX_ROLES: 4,
   // VIP: uzun video (faqat Pro). Admin mijozga ruxsat beradi; narx daqiqasiga (sentda)
   VIDEO_VIP_DURATIONS: [120, 180, 300, 600],
+  // Dublyaj: daqiqa narxi (sentda), eng uzun video (daqiqa), kuniga nechta yangi loyiha
+  DUB_PRICE_PER_MIN: Number(process.env.DUB_PRICE_PER_MIN) || 400,
+  DUB_LIPSYNC_PRICE_PER_MIN: Number(process.env.DUB_LIPSYNC_PRICE_PER_MIN) || 1000,
+  DUB_MIN_CENTS: Number(process.env.DUB_MIN_CENTS) || 100,
+  DUB_MAX_MIN: Number(process.env.DUB_MAX_MIN) || 10,
+  DUB_MAX_MIN_VIP: Number(process.env.DUB_MAX_MIN_VIP) || 30,
+  DUB_MAX_MB: Number(process.env.DUB_MAX_MB) || 300,
+  DUB_PER_DAY: Number(process.env.DUB_PER_DAY) || 5,
+  DUB_DUCK_RATIO: Math.min(20, Number(process.env.DUB_DUCK_RATIO) || 12), // asl ovoz nutq paytida qanchalik pasayadi
+  DUB_ORIGINAL_VOLUME: Number(process.env.DUB_ORIGINAL_VOLUME) || 0.9,
   VIDEO_VIP_PRICE_PER_MIN: Number(process.env.VIDEO_VIP_PRICE_PER_MIN) || 1500, // bitta videoda ovoz beriladigan personajlar soni (diktordan tashqari)
   // Lab sinxroni (faqat Pro): personaj gapiradigan har bir sahna uchun qo'shimcha narx (sentda)
   VIDEO_LIPSYNC_MODEL: process.env.VIDEO_LIPSYNC_MODEL || 'fal-ai/sync-lipsync/v2',

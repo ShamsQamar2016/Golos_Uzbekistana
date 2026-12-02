@@ -789,6 +789,19 @@
         .then(function () { btn.disabled = false; btn.textContent = label; });
     });
   });
+  // ---- Dublyaj: manba tiliga qarab maqsad tillari ----
+  var dsrc = document.getElementById('dub-src');
+  var ddst = document.getElementById('dub-dst');
+  if (dsrc && ddst) {
+    var pairs = JSON.parse(ddst.dataset.pairs || '{}');
+    var syncDub = function () {
+      var ok = pairs[dsrc.value] || [];
+      Array.prototype.forEach.call(ddst.options, function (o) { o.hidden = o.disabled = ok.indexOf(o.value) === -1; });
+      if (ok.indexOf(ddst.value) === -1) ddst.value = ok[0];
+    };
+    dsrc.addEventListener('change', syncDub);
+    syncDub();
+  }
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();
