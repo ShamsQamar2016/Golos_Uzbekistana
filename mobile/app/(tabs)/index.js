@@ -23,7 +23,7 @@ export default function Voices() {
       <Hero eyebrow={'🎧 ' + t('home.eyebrow')} title={t('home.title_a')} accent={t('home.title_b')} sub={t('home.sub')} />
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
-          <Field placeholder={t('voices.search_ph')} value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} returnKeyType="search" />
+          <Field placeholder={t('voices.search_ph')} value={q} onChangeText={(x) => { setQ(x); if (!x.trim()) setSearch(''); }} onSubmitEditing={() => setSearch(q.trim())} returnKeyType="search" />
         </View>
         {search ? (
           <Pressable onPress={() => { setQ(''); setSearch(''); }} hitSlop={8} accessibilityLabel="✕"
