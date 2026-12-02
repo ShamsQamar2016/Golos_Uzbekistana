@@ -35,7 +35,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false
+          "microphonePermission": "Ovozingizni yozib, saytga namuna sifatida joylash uchun mikrofon kerak."
         }
       ],
       "expo-video",

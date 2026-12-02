@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, Image, Linking, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { API_URL, get, money, post, upload } from '../../src/api';
 import { Avatar, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, NeedLogin, Notice, PasswordField, Screen, T, useLoad } from '../../src/ui';
@@ -124,7 +124,7 @@ export default function Account() {
             <Badge title={t('acc.voice_status.' + v.status)} tone={v.status === 'approved' ? 'green' : v.status === 'rejected' ? 'red' : 'gold'} />
           </View>
         ))}
-        <Button small kind="ghost" title={t('acc.add_voice')} onPress={() => Linking.openURL(API_URL + '/voices/new')} />
+        <Button small kind="accent" title={t('acc.add_voice')} onPress={() => router.push('/voice-new')} />
       </Card>
 
       <Card>

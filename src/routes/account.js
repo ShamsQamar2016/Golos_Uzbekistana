@@ -209,17 +209,12 @@ router.get('/voices/new', requireUser, (req, res) => {
 const KINDS = ['regular', 'famous', 'retro'];
 const WHO = ['self', 'child', 'legend'];
 
-router.post(
-  '/voices/new',
-  requireUser,
-  up.handle([
-    { name: 'consent', maxCount: 1 }, { name: 'sample', maxCount: 1 }, { name: 'doc', maxCount: 1 },
-    { name: 'pdoc', maxCount: 1 }, { name: 'bdoc', maxCount: 1 },
-    { name: 'ddoc', maxCount: 1 }, { name: 'idoc', maxCount: 1 }, { name: 'ndoc', maxCount: 1 }, { name: 'rdoc', maxCount: 1 },
-  ]),
-  verifyCsrf,
-  async (req, res, next) => {
-   try {
+/**
+ * Yangi ovoz yaratish (sayt va mobil ilova uchun umumiy qoida).
+ * req: user, body, files (up.handle dan), ip, get('user-agent'). t: tarjimon.
+ * Qaytaradi: { error, form } yoki { voiceId, published }.
+ */
+async function createVoice(req, t, source = '') {
     const b = req.body;
     const str = (v, n) => String(v || '').trim().slice(0, n);
     const form = {
@@ -283,7 +278,7 @@ router.post(
 
     if (error) {
       up.removeFiles(req);
-      return renderNew(req, res, form, error, 400);
+      return { error, form };
     }
 
     const famous = form.kind === 'famous';
@@ -306,7 +301,7 @@ router.post(
       ...docs,
       famous ? config.FAMOUS_DEFAULT_PRICE_CENTS : config.REGULAR_PRICE_CENTS,
       up.relPath(sample), up.relPath(combined ? sample : consent),
-      res.locals.t(consentKey, { name: req.user.name, date: today(), person: form.legend_name }),
+      t(consentKey, { name: req.user.name, date: today(), person: form.legend_name }),
       form.ai ? 1 : 0, form.ai ? 1 : 0, aiPrice, minor ? 1 : 0,
       legend ? form.legend_name : null, legend ? form.legend_years || null : null,
       legend ? form.heir_relation : null, legend ? form.archive_rights : null,
@@ -317,7 +312,7 @@ router.post(
       const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
       const consentFile = combined ? sample : consent;
       run('UPDATE voices SET consent_version = ?, consent_ip_hash = ?, consent_ua = ?, consent_sha256 = ? WHERE id = ?',
-        consentKey + ':' + sha(res.locals.t(consentKey, { name: '{name}', date: '{date}', person: '{person}' })).slice(0, 12),
+        consentKey + ':' + sha(t(consentKey, { name: '{name}', date: '{date}', person: '{person}' })).slice(0, 12),
         sha('golos-consent:' + String(req.ip || '')).slice(0, 32),
         String(req.get('user-agent') || '').slice(0, 300),
         consentFile ? sha(require('node:fs').readFileSync(consentFile.path)) : null,
@@ -343,16 +338,31 @@ router.post(
     // Oddiy ovoz: darhol katalogga (admin keyin ko'rib, kerak bo'lsa yashiradi yoki rad etadi)
     if (config.AUTO_APPROVE_REGULAR && requested === 'regular' && !minor && !legend) {
       run("UPDATE voices SET status = 'approved', auto_approved = 1 WHERE id = ?", voiceId);
-      require('../telegram').notifyAdmin(`✅ Yangi ovoz avtomatik e'lon qilindi: «${form.title}» — ${req.user.name}\n`
+      require('../telegram').notifyAdmin(`✅ Yangi ovoz avtomatik e'lon qilindi${source}: «${form.title}» — ${req.user.name}\n`
         + (form.ai ? `✨ AI klonlash tasdiq kutmoqda — rozilik yozuvini eshiting: ${config.PUBLIC_URL || ''}/admin/voices?status=ai\n` : '')
         + `Eshitib ko'ring, muammo bo'lsa rad eting: ${config.PUBLIC_URL || ''}/admin/voices?status=approved\n${config.PUBLIC_URL || ''}/voices/${voiceId}`);
-      res.flash('flash.voice_published');
-      return res.redirect('/voices/' + voiceId);
+      return { voiceId, published: true };
     }
-    require('../telegram').notifyAdmin(`🎙️ Yangi ovoz moderatsiyaga: «${form.title}» — ${req.user.name}${tag}\n${config.PUBLIC_URL || ''}/admin/voices`);
-    res.flash('flash.voice_submitted');
-    res.redirect('/dashboard');
-   } catch (err) { up.removeFiles(req); next(err); }
+    require('../telegram').notifyAdmin(`🎙️ Yangi ovoz moderatsiyaga${source}: «${form.title}» — ${req.user.name}${tag}\n${config.PUBLIC_URL || ''}/admin/voices`);
+    return { voiceId, published: false };
+}
+
+router.post(
+  '/voices/new',
+  requireUser,
+  up.handle([
+    { name: 'consent', maxCount: 1 }, { name: 'sample', maxCount: 1 }, { name: 'doc', maxCount: 1 },
+    { name: 'pdoc', maxCount: 1 }, { name: 'bdoc', maxCount: 1 },
+    { name: 'ddoc', maxCount: 1 }, { name: 'idoc', maxCount: 1 }, { name: 'ndoc', maxCount: 1 }, { name: 'rdoc', maxCount: 1 },
+  ]),
+  verifyCsrf,
+  async (req, res, next) => {
+    try {
+      const r = await createVoice(req, res.locals.t);
+      if (r.error) return renderNew(req, res, r.form, r.error, 400);
+      res.flash(r.published ? 'flash.voice_published' : 'flash.voice_submitted');
+      return res.redirect(r.published ? '/voices/' + r.voiceId : '/dashboard');
+    } catch (err) { up.removeFiles(req); next(err); }
   },
 );
 
@@ -571,3 +581,5 @@ router.post('/payouts', requireUser, verifyCsrf, (req, res) => {
 
 module.exports = router;
 module.exports.setDisplayName = setDisplayName;
+module.exports.createVoice = createVoice;
+module.exports.voiceQuota = (id) => voiceQuota(id);

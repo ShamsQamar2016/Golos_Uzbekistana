@@ -134,6 +134,39 @@ router.post('/auth/logout', (req, res) => {
 
 router.get('/me', needUser, (req, res) => res.json({ user: userJson(req.user) }));
 
+/* ---------- Ilovadan ovoz qo'shish (faqat kattalarning o'z ovozi; bola, taniqli, afsonaviy — saytda, hujjat bilan) ---------- */
+router.get('/voice-form', needUser, (req, res) => {
+  const acc = require('./account');
+  const date = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+  const q = acc.voiceQuota(req.user.id);
+  res.json({
+    quota: { used: q.used, limit: q.limit, left: q.left },
+    consent_text: req.t('consent.text', { name: req.user.name, date }),
+    consent_text_ai: req.t('consent.text_ai', { name: req.user.name, date }),
+    min_sample_sec: config.MIN_SAMPLE_SEC,
+    sample_text: req.t('new.sample_text'),
+    sample_tip: req.t('new.sample_tip'),
+    combined_hint: req.t('new.combined_hint'),
+    ai_label: req.t('new.ai_label'), ai_hint: req.t('new.ai_hint'),
+    title_options: req.t('new.title_options'),
+    display_name: req.user.display_name || require('../performer').label({ owner_name: req.user.name }),
+    genders: ['male', 'female'], ages: ['young', 'adult', 'senior'], languages: ['uz', 'ru', 'uz_ru'],
+  });
+});
+
+// multipart: sample (audio — boshida rozilik matni o'qilgan), title, gender, age_group, language, description, ai (1/0), display_name
+router.post('/voices', needUser, up.handle([{ name: 'sample', maxCount: 1 }]), async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    req.body = { ...b, who: 'self', kind: b.kind === 'retro' ? 'retro' : 'regular' };
+    const r = await require('./account').createVoice(req, req.t, ' (ilovadan)');
+    if (r.error) {
+      return fail(res, 400, 'BAD_INPUT', r.error, { n: config.MIN_SAMPLE_SEC, c: config.MIN_CONSENT_SEC, max: require('./account').voiceQuota(req.user.id).limit });
+    }
+    res.status(201).json({ voice_id: r.voiceId, published: r.published });
+  } catch (err) { up.removeFiles(req); next(err); }
+});
+
 // Saytda ko'rinadigan ism: { display_name } (bo'sh — faqat ism)
 router.post('/me/display-name', needUser, (req, res) => {
   const err = require('./account').setDisplayName(req.user, (req.body || {}).display_name);
