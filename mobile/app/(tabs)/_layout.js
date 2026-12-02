@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs } from 'expo-router/js-tabs';
 import { useApp } from '../../src/app-context';
 
@@ -39,6 +39,19 @@ function LangButton() {
   );
 }
 
+/** Bosh sahifa sarlavhasi: logotip + «Golos Uzbekistana» (saytdagidek, ikkinchi so'z rangli) */
+function BrandTitle() {
+  const { c } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Image source={require('../../assets/logo-96.png')} style={{ width: 34, height: 34, borderRadius: 9 }} accessibilityIgnoresInvertColors />
+      <Text style={{ color: c.text, fontSize: 19, fontWeight: '800' }}>
+        Golos <Text style={{ color: c.primary }}>Uzbekistana</Text>
+      </Text>
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const { c, t } = useApp();
   return (
@@ -53,7 +66,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t('tab.voices'), headerTitle: t('app'), tabBarIcon: icon('🎙️') }} />
+      <Tabs.Screen name="index" options={{ title: t('tab.voices'), headerTitle: () => <BrandTitle />, tabBarIcon: icon('🎙️') }} />
       <Tabs.Screen name="add" options={{ title: t('tab.add'), headerTitle: t('vn.screen'), tabBarIcon: icon('➕') }} />
       <Tabs.Screen name="video" options={{ title: t('tab.video'), tabBarIcon: icon('🎥') }} />
       <Tabs.Screen name="orders" options={{ title: t('tab.orders'), headerTitle: t('tab.orders_title'), tabBarIcon: icon('📦') }} />
