@@ -53,7 +53,7 @@
         <% if (p.idea) { %><div class="small"><%= p.idea.slice(0, 200) %></div><% } %>
         <% if (p.error) { %><div class="small" style="color:var(--red)"><%= p.error.slice(0, 200) %></div><% } %></td>
       <td><%= p.user_name %><div class="muted small"><%= p.user_email %></div></td>
-      <td><%= t('video.tier.' + p.tier) %></td>
+      <td><%- pro(t('video.tier.' + p.tier)) %></td>
       <td><span class="status status-v-<%= p.status %>"><%= t('video.status.' + p.status) %></span></td>
       <td><%= money(p.script_cents + p.render_cents) %></td>
       <td><a class="btn btn-sm btn-ghost" href="/video/<%= p.id %>">→</a>

@@ -1545,3 +1545,7 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
   .tnav-links > a, .tnav-dd > summary { padding: 8px 7px; font-size: .86rem; }
   .tnav-logo .logo-text small { display: none; }
 }
+
+/* «Pro» belgisi — VIP tugmasi rangida (to'q sariq) */
+.pro-badge { display: inline-block; padding: 1px 9px; border-radius: 99px; background: linear-gradient(135deg, #ff9a3d, var(--accent, #ff7a1a)); color: #fff; font-weight: 800; letter-spacing: .02em; line-height: 1.5; font-size: .92em; box-shadow: 0 4px 14px rgba(255,122,26,.3); vertical-align: baseline; }
+.tier-name .pro-badge { font-size: 1em; padding: 2px 12px; }

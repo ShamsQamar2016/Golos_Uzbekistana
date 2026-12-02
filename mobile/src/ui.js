@@ -269,3 +269,10 @@ const s = StyleSheet.create({
   badge: { borderRadius: 99, paddingVertical: 2, paddingHorizontal: 8, alignSelf: 'flex-start' },
   err: { borderRadius: 10, padding: 12, gap: 8 },
 });
+
+/** «Pro» — VIP tugmasi rangidagi belgi */
+export function ProBadge({ size = 14 }) {
+  return (
+    <Text style={{ backgroundColor: '#ff7a1a', color: '#fff', fontWeight: '800', fontSize: size, paddingHorizontal: 8, borderRadius: 99, overflow: 'hidden' }}> Pro </Text>
+  );
+}

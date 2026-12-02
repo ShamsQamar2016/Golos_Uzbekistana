@@ -688,7 +688,7 @@ module.exports = {
   "video.tiers_title": "Выберите качество",
   "video.tier.economy": "Эконом",
   "video.tier.standard": "Стандарт",
-  "video.tier.pro": "Профессиональный",
+  "video.tier.pro": "Pro",
   "video.tier_d.economy": "Живое слайд-видео из картинок: плавное движение камеры, голос диктора, музыка и субтитры.",
   "video.tier_d.standard": "Каждая сцена оживает с помощью AI: двигаются герои и фон (720p).",
   "video.tier_d.pro": "Самый мощный AI: кинематографичное движение, одинаковые герои, Full HD 1080p.",

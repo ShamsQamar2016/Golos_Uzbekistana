@@ -5,7 +5,7 @@
     <h1 class="h2">🎥 <%= p.title %></h1>
     <span class="status status-v-<%= p.status %>"><%= t('video.status.' + p.status) %></span>
   </div>
-  <p class="muted small"><%= t('video.tier.' + p.tier) %> · <%= p.aspect %> · <%= p.duration_s > 60 ? '⭐ ' + (p.duration_s / 60) + ' ' + t('video.min') : p.duration_s + ' ' + t('video.sec') %> · <%= p.own_script ? t('video.mode_own') : t('video.mode_ai') %> · <%= dt(p.created_at) %></p>
+  <p class="muted small"><%- pro(t('video.tier.' + p.tier)) %> · <%= p.aspect %> · <%= p.duration_s > 60 ? '⭐ ' + (p.duration_s / 60) + ' ' + t('video.min') : p.duration_s + ' ' + t('video.sec') %> · <%= p.own_script ? t('video.mode_own') : t('video.mode_ai') %> · <%= dt(p.created_at) %></p>
   <% if (p.idea) { %><p class="small"><b><%= t('video.f_idea') %>:</b> <%= p.idea %></p><% } %>
 
   <% if (p.status === 'done') { %>
@@ -88,7 +88,7 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="card confirm-box">
       <div>
-        <div class="muted small"><%= t('video.tier.' + p.tier) %> · <%= p.duration_s %> <%= t('video.sec') %> · <%= p.aspect %></div>
+        <div class="muted small"><%- pro(t('video.tier.' + p.tier)) %> · <%= p.duration_s %> <%= t('video.sec') %> · <%= p.aspect %></div>
         <div class="price-big"><b><%= money(q.total) %></b></div>
         <% if (q.discount > 0) { %><div class="small" style="color:var(--green)"><%= t('video.discount', { sum: money(q.discount) }) %></div><% } %>
         <% if (q.live) { %><div class="small muted"><%= t('video.live_price', { pkg: money(q.pkg), live: money(q.liveCents), n: q.words }) %></div><% } %>
@@ -142,7 +142,7 @@
       <div class="tier-choice">
         <% ['economy', 'standard', 'pro'].forEach(function (tier) { %>
           <label class="tier-opt"><input type="radio" name="tier" value="<%= tier %>" <%= p.tier === tier ? 'checked' : '' %>>
-            <span><b><%= t('video.tier.' + tier) %></b><small><b><%= money(prices[tier][p.duration_s]) %></b> / <%= p.duration_s %> <%= t('video.sec') %></small></span></label>
+            <span><b><%- pro(t('video.tier.' + tier)) %></b><small><b><%= money(prices[tier][p.duration_s]) %></b> / <%= p.duration_s %> <%= t('video.sec') %></small></span></label>
         <% }) %>
       </div>
       <div class="row-3">
@@ -178,8 +178,8 @@
         <% }) %>
         <input type="hidden" name="has_lipsync" value="1">
         <label class="check"><input type="checkbox" name="lipsync" value="1" <%= p.lipsync ? 'checked' : '' %> <%= p.tier !== 'pro' ? 'disabled' : '' %>>
-          <span>👄 <%= t('video.f_lipsync', { sum: money(lipsyncCents) }) %><% if (p.tier !== 'pro') { %> <span class="badge"><%= t('video.pro_only') %></span><% } %></span></label>
-        <p class="muted small"><%= t('video.lipsync_hint') %></p>
+          <span>👄 <%= t('video.f_lipsync', { sum: money(lipsyncCents) }) %><% if (p.tier !== 'pro') { %> <span class="muted small"><%- pro(t('video.pro_only')) %></span><% } %></span></label>
+        <p class="muted small"><%- pro(t('video.lipsync_hint')) %></p>
       <% } %>
       <p class="muted small">🎙 <%= t('video.live_hint') %></p>
       <label class="check"><input type="checkbox" name="subtitles" value="1" <%= p.subtitles ? 'checked' : '' %>> <span><%= t('video.f_subtitles') %></span></label>

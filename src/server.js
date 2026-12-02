@@ -69,6 +69,10 @@ app.use((req, res, next) => {
   res.locals.siteVerify = { google: config.GOOGLE_SITE_VERIFICATION, yandex: config.YANDEX_VERIFICATION };
   res.locals.gaId = config.GA_MEASUREMENT_ID;
   res.locals.siteImg = require('./site-images').all();
+  // «Pro» so'zi — alohida rangli belgi (VIP tugmasi rangida). Matn avval xavfsiz qilinadi (escape)
+  res.locals.pro = (text) => String(text == null ? '' : text)
+    .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    .replace(/«?\bPro\b»?/g, '<span class="pro-badge">Pro</span>');
   // Taklif havolasi: ?ref=KOD — 30 kun eslab qolinadi (ro'yxatdan o'tganda ishlatiladi)
   if (req.query.ref && !req.user && /^[0-9a-f]{8}$/.test(String(req.query.ref))) {
     res.cookie('gu_ref', String(req.query.ref), { maxAge: 30 * 864e5, httpOnly: true, sameSite: 'lax' });

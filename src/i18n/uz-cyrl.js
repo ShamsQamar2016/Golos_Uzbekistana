@@ -688,7 +688,7 @@ module.exports = {
   "video.tiers_title": "Сифатни танланг",
   "video.tier.economy": "Арзон",
   "video.tier.standard": "Ўрта",
-  "video.tier.pro": "Профессионал",
+  "video.tier.pro": "Pro",
   "video.tier_d.economy": "Расмлардан жонли слайд-видео: силлиқ камера ҳаракати, диктор овози, мусиқа ва субтитр.",
   "video.tier_d.standard": "Ҳар бир саҳна AI билан жонланади: қаҳрамонлар ва фон ҳаракатланади (720p).",
   "video.tier_d.pro": "Энг кучли AI: кинематографик ҳаракат, бир хил қаҳрамонлар, Full HD 1080p.",

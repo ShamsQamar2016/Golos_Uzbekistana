@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useApp } from '../../src/app-context';
 import { API_URL, get, money, post, upload } from '../../src/api';
-import { Badge, Button, Card, Check, Chip, ErrorBox, Field, H, Notice, Screen, T, useLoad } from '../../src/ui';
+import { Badge, ProBadge, Button, Card, Check, Chip, ErrorBox, Field, H, Notice, Screen, T, useLoad } from '../../src/ui';
 
 const TIERS = ['economy', 'standard', 'pro'];
 const TPL = [['kids', '9:16', 30], ['ad', '9:16', 15], ['greet', '9:16', 30], ['story', '16:9', 60]];
@@ -127,7 +127,7 @@ export default function Video() {
         <Card key={k} highlight={tier === k} onPress={() => (duration > 60 && k !== 'pro' ? null : setTier(k))}
           style={[tier === k ? { backgroundColor: c.primarySoft } : null, duration > 60 && k !== 'pro' ? { opacity: 0.4 } : null]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T style={{ fontWeight: '700' }}>{{ economy: '🖼️', standard: '🎞️', pro: '🎬' }[k]} {t('video.tier.' + k)}</T>
+            <T style={{ fontWeight: '700' }}>{{ economy: '🖼️', standard: '🎞️', pro: '🎬' }[k]} {k === 'pro' ? <ProBadge size={15} /> : t('video.tier.' + k)}</T>
             <T style={{ fontWeight: '700' }}>{priceFor(k)}</T>
           </View>
           <T muted small>{t('video.tier_d.' + k)}</T>

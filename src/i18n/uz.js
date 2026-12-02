@@ -688,7 +688,7 @@ module.exports = {
   "video.tiers_title": "Sifatni tanlang",
   "video.tier.economy": "Arzon",
   "video.tier.standard": "O'rta",
-  "video.tier.pro": "Professional",
+  "video.tier.pro": "Pro",
   "video.tier_d.economy": "Rasmlardan jonli slayd-video: silliq kamera harakati, diktor ovozi, musiqa va subtitr.",
   "video.tier_d.standard": "Har bir sahna AI bilan jonlanadi: qahramonlar va fon harakatlanadi (720p).",
   "video.tier_d.pro": "Eng kuchli AI: kinematografik harakat, bir xil qahramonlar, Full HD 1080p.",
