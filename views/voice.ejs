@@ -100,7 +100,13 @@
           <p class="note note-legend small">🏛️ <%= t('legend.tts_note') %></p>
           <label><%= t('voice.purpose') %><input type="text" name="purpose" maxlength="300" required placeholder="<%= t('legend.purpose_ph') %>"></label>
         <% } %>
-        <textarea name="text" rows="6" maxlength="<%= aiMaxChars %>" required placeholder="<%= t('tts.placeholder') %>"></textarea>
+        <textarea name="text" rows="6" maxlength="<%= aiMaxChars %>" required placeholder="<%= t('tts.placeholder') %>"><%= isLegend ? '' : t('ttsx.t_greet') %></textarea>
+        <% if (!isLegend) { %>
+        <div class="search-try tts-samples">
+          <span class="muted small"><%= t('ttsx.title') %></span>
+          <% ['greet', 'ad', 'wish', 'book', 'news', 'ivr'].forEach(function (k) { %><button type="button" class="chip" data-sample="<%= t('ttsx.t_' + k) %>"><%= t('ttsx.l_' + k) %></button><% }) %>
+        </div>
+        <% } %>
         <div class="tts-meta">
           <span class="muted small"><span id="tts-count">0</span> / <%= aiMaxChars %> <%= t('tts.chars') %></span>
           <span><%= t('voice.total') %>: <b id="tts-total"><%= money(aiMinCents) %></b>

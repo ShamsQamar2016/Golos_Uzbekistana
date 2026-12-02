@@ -1,6 +1,6 @@
 // Ovoz sahifasi: namuna, AI ovozlashtirish, jonli buyurtma
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { get, money, post } from '../../src/api';
@@ -10,7 +10,8 @@ export default function Voice() {
   const { id } = useLocalSearchParams();
   const { t, user, refreshUser } = useApp();
   const { data, error, loading, reload } = useLoad(() => Promise.all([get(`/voices/${id}`), get('/config')]), [id]);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(null); // null — hali tegilmagan: namuna matn ko'rsatiladi
+  const txt = text === null ? t('ttsx.t_greet') : text;
   const [speed, setSpeed] = useState('normal');
   const [mood, setMood] = useState('lively');
   const [effect, setEffect] = useState('');
@@ -31,7 +32,7 @@ export default function Voice() {
 
   const runTts = async () => {
     setTts({ busy: true, error: null, job: null });
-    try { const r = await post(`/voices/${v.id}/tts`, { text, speed, mood, effect }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
+    try { const r = await post(`/voices/${v.id}/tts`, { text: txt, speed, mood, effect }); setTts({ busy: false, error: null, job: r.job }); refreshUser(); } catch (e) { setTts({ busy: false, error: e, job: null }); }
   };
   const order = async () => {
     setOrd((o) => ({ ...o, busy: true, error: null }));
@@ -80,8 +81,12 @@ export default function Voice() {
           <T muted small>{t('voice.tts_hint', { price: money(v.ai_price_per_1000_cents) })}</T>
           {!user ? <Button kind="ghost" title={t('auth.login')} onPress={() => router.push('/login')} /> : (
             <>
-              <Field multiline placeholder={t('voice.tts_ph')} value={text} onChangeText={setText} maxLength={cfg.ai_max_chars} />
-              <T muted small>{text.length} / {cfg.ai_max_chars} {t('chars')}</T>
+              <Field multiline placeholder={t('voice.tts_ph')} value={txt} onChangeText={setText} maxLength={cfg.ai_max_chars} />
+              <T muted small>{t('ttsx.title')}</T>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
+                {['greet', 'ad', 'wish', 'book', 'news', 'ivr'].map((k) => <Chip key={k} title={t('ttsx.l_' + k)} active={txt === t('ttsx.t_' + k)} onPress={() => setText(t('ttsx.t_' + k))} />)}
+              </ScrollView>
+              <T muted small>{txt.length} / {cfg.ai_max_chars} {t('chars')}</T>
               <T small>{t('voice.speed')}</T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 {['slow', 'normal', 'fast'].map((o) => <Chip key={o} title={t('voice.speed_' + o)} active={speed === o} onPress={() => setSpeed(o)} />)}
@@ -98,9 +103,9 @@ export default function Voice() {
                   </View>
                 </>
               ) : null}
-              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text, speed, mood, effect })} disabled={!text.trim()} />
+              <PreviewButton path={`/voices/${v.id}/preview`} body={() => ({ text: txt, speed, mood, effect })} disabled={!txt.trim()} />
               <ErrorBox error={tts.error} />
-              <Button kind="accent" title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!text.trim()} />
+              <Button kind="accent" title={tts.busy ? t('voice.tts_busy') : t('voice.tts_btn')} onPress={runTts} busy={tts.busy} disabled={!txt.trim()} />
               {tts.job ? (
                 <Notice tone="green">{t('voice.tts_result')} · {money(tts.job.price_cents)}</Notice>
               ) : null}

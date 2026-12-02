@@ -802,6 +802,16 @@
     dsrc.addEventListener('change', syncDub);
     syncDub();
   }
+  // ---- AI ovoz: namuna matnni maydonga qo'yish ----
+  document.querySelectorAll('[data-sample]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ta = (b.closest('form') || document).querySelector('textarea[name=text]');
+      if (!ta) return;
+      ta.value = b.dataset.sample;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.focus();
+    });
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

@@ -1518,3 +1518,7 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .search-try::-webkit-scrollbar { display: none; }
 .search-try .chip { white-space: nowrap; flex: 0 0 auto; text-decoration: none; }
 .search-try > span { white-space: nowrap; flex: 0 0 auto; }
+
+.tts-samples { margin: 6px 0 10px; }
+.tts-samples .chip { cursor: pointer; background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: .9rem; }
+.tts-samples .chip:hover { border-color: var(--primary); }
