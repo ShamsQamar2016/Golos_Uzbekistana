@@ -53,6 +53,8 @@ test('AI yordamchi: kirillcha javobdagi lotin o\'zbekcha so\'zlar kirillga o\'gi
     fixScript('Сизга тушган summaning 70% и ўзингизга. Вақтини admin belgilaydi. /dashboard, Click/Payme, https://sonomedia.uz/voices'),
     'Сизга тушган сумманинг 70% и ўзингизга. Вақтини админ белгилайди. /dashboard, Click/Payme, https://sonomedia.uz/voices',
   );
+  assert.strictEqual(fixScript('Аниқ буюртма бўйича савол бўлса, уни админга юborишим мумкин. Сайт ғоялари учун /taklif саҳифаси.'),
+    'Аниқ буюртма бўйича савол бўлса, уни админга юборишим мумкин. Сайт ғоялари учун /taklif саҳифаси.');
   assert.strictEqual(fixScript("Balans /dashboard da ko'rinadi."), "Balans /dashboard da ko'rinadi.");
   assert.strictEqual(fixScript('Оплата через Payme на странице /dashboard.'), 'Оплата через Payme на странице /dashboard.');
 });

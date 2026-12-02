@@ -358,7 +358,16 @@ function fixScript(text) {
   if (cyr < 20 || cyr < lat / 2) return str; // javob asosan kirillcha bo'lmasa — tegmaymiz
   if (!/[ўқғҳЎҚҒҲ]/.test(str)) return str; // ruscha javob — tegmaymiz (faqat o'zbek kirill)
   const { toCyrillic } = require('./translit');
-  return str.replace(/(^|[^\w/.@:-])([A-Za-z][A-Za-z']{3,})(?![\w/@-]|[.:]\w)/g, (m, pre, word) => {
+  // 1) Bitta so'z ichida aralash harflar ("юborишим" -> "юборишим"): lotin bo'laklari kirillga
+  const mixed = str.replace(/[A-Za-z\u0400-\u04FF'ʻʼ]+/g, (w) => {
+    if (!/[A-Za-z]/.test(w) || !/[\u0400-\u04FF]/.test(w)) return w;
+    return w.replace(/[A-Za-z'ʻʼ]+/g, (run, at) => {
+      const c = toCyrillic(run.replace(/[ʻʼ]/g, "'"));
+      return at > 0 ? c.replace(/^э/, 'е').replace(/^Э/, 'Е') : c;
+    });
+  });
+  // 2) Butunlay lotincha yozilgan o'zbekcha so'zlar
+  return mixed.replace(/(^|[^\w/.@:-])([A-Za-z][A-Za-z']{3,})(?![\w/@-]|[.:]\w)/g, (m, pre, word) => {
     if (BRANDS.has(word.toLowerCase()) || !UZ_LATIN.test(word)) return m;
     return pre + toCyrillic(word);
   });
