@@ -109,13 +109,30 @@ const PE = {
   NOCANCEL: { code: -31007, message: { uz: 'Bekor qilib bo\'lmaydi', ru: 'Невозможно отменить', en: 'Unable to cancel' } },
 };
 
+/* Payme kabinetida kalit almashtirilsa, Payme ChangePassword orqali yangisini yuboradi.
+ * Yangi kalit bazada saqlanadi va Render'dagi PAYME_KEY bilan birga qabul qilinadi.
+ * Render'da PAYME_KEY o'zgartirilsa, bazadagi eski yozuv avtomatik e'tiborsiz qoladi. */
+const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
+function storedKey() {
+  const row = get("SELECT value FROM settings WHERE key = 'payme_key_changed'");
+  if (!row) return '';
+  try {
+    const v = JSON.parse(row.value);
+    return v.env === sha(process.env.PAYME_KEY || '') ? String(v.key || '') : '';
+  } catch { return ''; }
+}
+const sameKey = (want, got) => {
+  const a = Buffer.from(String(want || '')); const b = Buffer.from(String(got || ''));
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+};
 function paymeAuthOk(header) {
   const m = String(header || '').match(/^Basic\s+(.+)$/i);
   if (!m) return false;
-  const [login, key] = Buffer.from(m[1], 'base64').toString().split(':');
-  const want = Buffer.from(String(process.env.PAYME_KEY || ''));
-  const got = Buffer.from(String(key || ''));
-  return login === 'Paycom' && want.length > 0 && want.length === got.length && crypto.timingSafeEqual(want, got);
+  const raw = Buffer.from(m[1], 'base64').toString();
+  const i = raw.indexOf(':');
+  const login = i < 0 ? raw : raw.slice(0, i);
+  const key = i < 0 ? '' : raw.slice(i + 1);
+  return login === 'Paycom' && (sameKey(process.env.PAYME_KEY, key) || sameKey(storedKey(), key));
 }
 
 const byPaymeId = (id) => get("SELECT * FROM topups WHERE provider = 'payme' AND ext_id = ?", String(id));
@@ -225,6 +242,13 @@ function paymeHandle(method, p = {}) {
           })),
         },
       };
+    }
+    case 'ChangePassword': {
+      const pw = String(p.password || '');
+      if (pw.length < 8 || pw.length > 200) return { error: { code: -32400, message: 'Invalid password' } };
+      run("INSERT INTO settings (key, value) VALUES ('payme_key_changed', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        JSON.stringify({ env: sha(process.env.PAYME_KEY || ''), key: pw }));
+      return { result: { success: true } };
     }
     case 'SetFiscalData':
       return { result: { success: true } };
