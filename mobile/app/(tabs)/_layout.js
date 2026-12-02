@@ -1,10 +1,43 @@
-import { Text } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { Tabs } from 'expo-router/js-tabs';
 import { useApp } from '../../src/app-context';
 
 const icon = (emoji) => function TabIcon({ focused }) {
   return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>{emoji}</Text>;
 };
+
+const LANGS = [['uz', 'UZ', "O'zbekcha"], ['uz-cyrl', 'ЎЗ', 'Ўзбекча'], ['ru', 'RU', 'Русский']];
+
+/** Har bir ekran tepasidagi til tugmasi: bosilsa 3 ta tildan biri tanlanadi */
+function LangButton() {
+  const { c, lang, setLang } = useApp();
+  const [open, setOpen] = useState(false);
+  const cur = LANGS.find((l) => l[0] === lang) || LANGS[0];
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Til / Язык"
+        style={{ marginRight: 12, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingVertical: 5, paddingHorizontal: 9 }}>
+        <Text style={{ fontSize: 15 }}>🌐</Text>
+        <Text style={{ color: c.text, fontWeight: '700', fontSize: 13 }}>{cur[1]}</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'flex-end', paddingTop: 90, paddingRight: 12 }}>
+          <View style={{ backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: 14, paddingVertical: 6, minWidth: 180 }}>
+            {LANGS.map(([code, , label]) => (
+              <Pressable key={code} onPress={() => { setLang(code); setOpen(false); }}
+                style={({ pressed }) => ({ paddingVertical: 12, paddingHorizontal: 16, backgroundColor: pressed ? c.primarySoft : 'transparent' })}>
+                <Text style={{ color: code === lang ? c.primary : c.text, fontWeight: code === lang ? '700' : '500', fontSize: 16 }}>
+                  {code === lang ? '✓ ' : '   '}{label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
 
 export default function TabsLayout() {
   const { c, t } = useApp();
@@ -13,6 +46,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: c.card },
         headerTintColor: c.text,
+        headerRight: () => <LangButton />,
         tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line },
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.muted,
