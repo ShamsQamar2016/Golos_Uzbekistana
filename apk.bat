@@ -9,8 +9,9 @@ echo  Golos Uzbekistana - Android ilovasini (APK) yig'ish
 echo  ---------------------------------------------------
 echo  Ilova Expo bulutida yig'iladi. Sizdan faqat Expo hisobi kerak (expo.dev, bepul).
 echo.
-if not exist node_modules (
-  echo  Kerakli paketlar o'rnatilmoqda, 2-5 daqiqa kuting...
+rem Har safar: yangi qo'shilgan paketlar ham o'rnatilsin (o'rnatilganlari qayta yuklanmaydi)
+(
+  echo  Kerakli paketlar tekshirilmoqda / o'rnatilmoqda, 1-5 daqiqa kuting...
   call npm install --no-audit --no-fund
   if errorlevel 1 (
     echo  XATO: paketlar o'rnatilmadi. Internetni tekshirib, qaytadan ishga tushiring.
