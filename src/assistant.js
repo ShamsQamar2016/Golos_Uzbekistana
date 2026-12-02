@@ -52,6 +52,7 @@ People upload their own voice; customers order live voice-overs from them or gen
 
 ## How you answer
 - Reply in the language and script of the user's last message: Uzbek Latin, Uzbek Cyrillic, or Russian. If unsure, use the language given in the page context.
+- Write the whole reply in ONE script. In an Uzbek Cyrillic reply every Uzbek word is Cyrillic (e.g. "сумманинг", "белгилайди", "админ"); in an Uzbek Latin reply every word is Latin. Only page paths (/dashboard), e-mail and web addresses and brand names (Click, Payme, Uzcard, Humo, Telegram, Golos Uzbekistana) keep their original spelling.
 - Be short and practical: 2–6 sentences or a short list. Use plain text (no markdown tables, no headings). You may use simple "-" bullets.
 - When pointing to a page, write its path, e.g. /voices/new, /retro, /api-docs, /rules, /dashboard, /ovoz/reklama.
 - Only talk about this website, voices, voice-over, dubbing and video creation on this site. Politely decline unrelated requests.
@@ -334,7 +335,7 @@ async function chat({ history, message, ctx }) {
     'INSERT INTO chat_usage (ip_hash, model, input_tokens, output_tokens, cache_read_tokens) VALUES (?, ?, ?, ?, ?)',
     ipHash, config.CHAT_MODEL, usage.input, usage.output, usage.cacheRead,
   );
-  return { reply, adminContacted };
+  return { reply: fixScript(reply), adminContacted };
 }
 
 function todayStats() {
@@ -344,4 +345,23 @@ function todayStats() {
   );
 }
 
-module.exports = { chat, enabled, todayStats, ChatError, systemPrompt, TOOLS };
+/**
+ * Kirillcha javob ichida adashib qolgan o'zbekcha lotin so'zlarni kirillga o'giradi
+ * (masalan, "summaning" -> "сумманинг"). Havolalar, sahifa yo'llari va brend nomlari o'zgarmaydi.
+ */
+const BRANDS = new Set(['click', 'payme', 'uzcard', 'humo', 'telegram', 'golos', 'uzbekistana', 'sonomedia', 'visa', 'mastercard', 'youtube', 'instagram', 'tiktok', 'reels', 'api', 'ai', 'mp3', 'wav', 'id', 'email', 'e-mail']);
+const UZ_LATIN = /^(admin|balans|karta|sayt|ovoz|video)$|(o'|g'|sh|ch)|(ning|lar|lari|larni|larga|dan|dagi|ga|da|ni|di|adi|aydi|ydi|moqda|yapti|gan|ish|ishi|siz|miz|ingiz|imiz|lik|chi|cha|mi)$/i;
+function fixScript(text) {
+  const str = String(text || '');
+  const cyr = (str.match(/[\u0400-\u04FF]/g) || []).length;
+  const lat = (str.replace(/(https?:\/\/|\/|@)\S*/g, '').match(/[A-Za-z]/g) || []).length;
+  if (cyr < 20 || cyr < lat / 2) return str; // javob asosan kirillcha bo'lmasa — tegmaymiz
+  if (!/[ўқғҳЎҚҒҲ]/.test(str)) return str; // ruscha javob — tegmaymiz (faqat o'zbek kirill)
+  const { toCyrillic } = require('./translit');
+  return str.replace(/(^|[^\w/.@:-])([A-Za-z][A-Za-z']{3,})(?![\w/@-]|[.:]\w)/g, (m, pre, word) => {
+    if (BRANDS.has(word.toLowerCase()) || !UZ_LATIN.test(word)) return m;
+    return pre + toCyrillic(word);
+  });
+}
+
+module.exports = { chat, enabled, todayStats, ChatError, systemPrompt, TOOLS, fixScript };

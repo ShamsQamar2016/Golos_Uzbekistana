@@ -46,3 +46,13 @@ test('video xatosida pul bir marta qaytadi', () => {
   assert.strictEqual(balance(uid), 300, 'ikkinchi marta qaytmadi');
   assert.strictEqual(get('SELECT status FROM video_projects WHERE id = ?', id).status, 'failed');
 });
+
+test('AI yordamchi: kirillcha javobdagi lotin o\'zbekcha so\'zlar kirillga o\'giriladi', () => {
+  const { fixScript } = require('../src/assistant');
+  assert.strictEqual(
+    fixScript('Сизга тушган summaning 70% и ўзингизга. Вақтини admin belgilaydi. /dashboard, Click/Payme, https://sonomedia.uz/voices'),
+    'Сизга тушган сумманинг 70% и ўзингизга. Вақтини админ белгилайди. /dashboard, Click/Payme, https://sonomedia.uz/voices',
+  );
+  assert.strictEqual(fixScript("Balans /dashboard da ko'rinadi."), "Balans /dashboard da ko'rinadi.");
+  assert.strictEqual(fixScript('Оплата через Payme на странице /dashboard.'), 'Оплата через Payme на странице /dashboard.');
+});
