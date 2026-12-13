@@ -1513,6 +1513,8 @@ module.exports = {
   "docs.save": "Hujjatni saqlab olish:",
   "docs.save_hint": "PDF — chop etish oynasida «PDF sifatida saqlash»ni tanlang. OpenAPI faylini Postman, Insomnia yoki Swagger'ga import qilish mumkin.",
   "docs.effect": "ovoz effekti (multfilm, bahaybat, robot, telefon); ixtiyoriy",
+  "admin.tts_errors": "Oxirgi AI ovoz xatolari",
+  "admin.tts_errors_hint": "ElevenLabs javobi: kredit tugagan bo'lsa — «quota», klon o'rni to'lgan bo'lsa — «voice_limit», kalit noto'g'ri bo'lsa — «401»",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

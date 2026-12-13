@@ -18,6 +18,16 @@
   <a class="card stat <%= stats.ttsReview ? 'attention' : '' %>" href="/admin/ai-review"><span>🏛️ <%= t('legend.review_short') %></span><b><%= stats.ttsReview %></b></a>
   <div class="card stat <%= stats.ttsFailed ? 'attention' : '' %>"><span><%= t('admin.stats_tts_failed') %></span><b><%= stats.ttsFailed %></b></div>
 </div>
+<% if (stats.ttsErrors && stats.ttsErrors.length) { %>
+<details class="card tts-errors" <%= stats.ttsErrors.length && (Date.now() - new Date(String(stats.ttsErrors[0].created_at).replace(' ', 'T') + 'Z').getTime()) < 864e5 ? 'open' : '' %>>
+  <summary>⚠️ <b><%= t('admin.tts_errors') %></b> <span class="muted small">(<%= t('admin.tts_errors_hint') %>)</span></summary>
+  <div class="table-wrap"><table><tbody>
+  <% stats.ttsErrors.forEach(function (e) { %>
+    <tr><td class="small">#<%= e.id %><br><span class="muted"><%= dt(e.created_at) %> · <%= e.source %></span></td><td class="small"><b><%= e.title %></b><br><code style="white-space:pre-wrap;word-break:break-word"><%= String(e.error || '').slice(0, 400) %></code></td></tr>
+  <% }) %>
+  </tbody></table></div>
+</details>
+<% } %>
 <div class="setup-notes">
   <p class="note">💬 <%= t('chat.admin_status') %>: <b><%= stats.chatOn ? stats.chatModel : t('chat.admin_demo') %></b>
     — <%= t('chat.admin_today', { n: stats.chat.n, input: stats.chat.input, output: stats.chat.output, cache: stats.chat.cache }) %></p>

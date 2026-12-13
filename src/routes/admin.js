@@ -24,6 +24,9 @@ router.get('/', (req, res) => {
         + get("SELECT COALESCE(SUM(platform_cents), 0) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsJobs: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'done'").n,
       ttsFailed: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'failed'").n,
+      // Oxirgi AI ovoz xatolari — sababini ko'rish uchun (masalan, ElevenLabs krediti tugagan yoki klon o'rni to'lgan)
+      ttsErrors: all(`SELECT j.id, j.created_at, j.source, j.error, v.title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id
+                      WHERE j.status = 'failed' ORDER BY j.id DESC LIMIT 8`),
       ttsReview: get("SELECT COUNT(*) AS n FROM tts_jobs WHERE status = 'review'").n,
       leads: get("SELECT COUNT(*) AS n FROM heir_leads WHERE status = 'new'").n,
       legendEnabled: require('../config').LEGEND_ENABLED,
