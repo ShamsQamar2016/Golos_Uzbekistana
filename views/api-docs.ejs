@@ -4,6 +4,13 @@
     <div class="ph-text"><h1>🤖 <%= t('docs.title') %></h1>
     <p class="lead"><%= t('docs.intro') %></p></div>
   </div>
+  <div class="docs-save no-print">
+    <b>💾 <%= t('docs.save') %></b>
+    <button type="button" class="btn btn-sm" data-docs-pdf>📄 PDF</button>
+    <button type="button" class="btn btn-sm btn-ghost" data-docs-md>📝 Markdown (.md)</button>
+    <a class="btn btn-sm btn-ghost" href="/api-docs/openapi.json" download>⚙️ OpenAPI (Postman)</a>
+    <span class="muted small"><%= t('docs.save_hint') %></span>
+  </div>
   <ol class="steps-list">
     <li><%- t('docs.step1') %></li>
     <li><%= t('docs.step2') %></li>
@@ -18,7 +25,7 @@
   <pre class="code">GET <%= base %>/api/v1/voices?language=uz&amp;gender=female&amp;category=famous</pre>
   <pre class="code">{
   "voices": [
-    { "id": 12, "name": "Yumshoq erkak ovozi", "owner": "Alisher Karimov",
+    { "id": 12, "name": "Yumshoq erkak ovozi", "owner": "Alisher",
       "gender": "male", "language": "uz_ru", "category": "regular",
       "price_per_1000_chars_usd": 1, "sample_url": "<%= base %>/audio/12" }
   ]
@@ -40,7 +47,8 @@ Content-Type: application/json
   <p><%= t('docs.tts_note', { max: maxChars }) %></p>
   <div class="table-wrap"><table><tbody>
     <tr><td><code>speed</code></td><td><code>slow</code> · <code>normal</code> · <code>fast</code> — <%= t('docs.speed') %></td></tr>
-    <tr><td><code>mood</code></td><td><code>calm</code> · <code>normal</code> · <code>lively</code> — <%= t('docs.mood') %></td></tr>
+    <tr><td><code>mood</code></td><td><code>calm</code> · <code>normal</code> · <code>lively</code> · <code>comic</code> — <%= t('docs.mood') %></td></tr>
+    <tr><td><code>effect</code></td><td><code>cartoon</code> · <code>giant</code> · <code>robot</code> · <code>radio</code> — <%= t('docs.effect') %></td></tr>
   </tbody></table></div>
   <p class="note">🔢 <%= t('docs.normalize') %></p>
 

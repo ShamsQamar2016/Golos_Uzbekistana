@@ -812,6 +812,37 @@
       ta.focus();
     });
   });
+  // ---- API hujjatlari: PDF (brauzer orqali saqlash) va Markdown fayl ----
+  var docsPdf = document.querySelector('[data-docs-pdf]');
+  if (docsPdf) docsPdf.addEventListener('click', function () { window.print(); });
+  var docsMd = document.querySelector('[data-docs-md]');
+  if (docsMd) docsMd.addEventListener('click', function () {
+    var root = document.querySelector('section.docs');
+    var out = [];
+    var txt = function (el) { return (el.innerText || '').replace(/\s+\n/g, '\n').trim(); };
+    root.querySelectorAll('h1, h2, h3, p, pre, li, table').forEach(function (el) {
+      if (el.closest('.no-print')) return;
+      if (el.tagName === 'LI' && el.closest('table')) return;
+      if (el.tagName === 'H1') out.push('# ' + txt(el));
+      else if (el.tagName === 'H2') out.push('## ' + txt(el));
+      else if (el.tagName === 'H3') out.push('### ' + txt(el));
+      else if (el.tagName === 'PRE') out.push('```\n' + el.innerText.replace(/\s+$/, '') + '\n```');
+      else if (el.tagName === 'LI') out.push('- ' + txt(el));
+      else if (el.tagName === 'TABLE') {
+        var rows = Array.prototype.map.call(el.querySelectorAll('tr'), function (tr) {
+          return '| ' + Array.prototype.map.call(tr.children, function (td) { return txt(td).replace(/\|/g, '\\|'); }).join(' | ') + ' |';
+        });
+        if (rows.length) { var n = rows[0].split(' | ').length; rows.splice(1, 0, '|' + new Array(n + 1).join(' --- |')); }
+        out.push(rows.join('\n'));
+      } else if (txt(el)) out.push(txt(el));
+    });
+    var blob = new Blob([out.join('\n\n') + '\n\n— ' + location.origin + '/api-docs\n'], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'golos-uzbekistana-api.md';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

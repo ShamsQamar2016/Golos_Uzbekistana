@@ -153,5 +153,11 @@ router.get('/api-docs', (req, res) => {
   });
 });
 
+// API tavsifi (OpenAPI 3.0): Postman / Insomnia / Swagger'ga import qilish uchun
+router.get('/api-docs/openapi.json', (req, res) => {
+  res.set('Content-Disposition', 'attachment; filename="golos-uzbekistana-openapi.json"');
+  res.json(require('../api-spec').openapi(config.siteUrl(req)));
+});
+
 module.exports = router;
 module.exports.previewJson = previewJson;

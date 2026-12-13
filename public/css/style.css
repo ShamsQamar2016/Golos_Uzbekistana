@@ -1549,3 +1549,18 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 /* «Pro» belgisi — VIP tugmasi rangida (to'q sariq) */
 .pro-badge { display: inline-block; padding: 1px 9px; border-radius: 99px; background: linear-gradient(135deg, #ff9a3d, var(--accent, #ff7a1a)); color: #fff; font-weight: 800; letter-spacing: .02em; line-height: 1.5; font-size: .92em; box-shadow: 0 4px 14px rgba(255,122,26,.3); vertical-align: baseline; }
 .tier-name .pro-badge { font-size: 1em; padding: 2px 12px; }
+
+/* API hujjatlari: saqlash tugmalari va chop etish (PDF) ko'rinishi */
+.docs-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.docs-save .muted { flex-basis: 100%; }
+@media print {
+  .tnav, .tnav-mobile, .footer, footer, .chat-fab, .chat-panel, .no-print, .flash, .hb-wave { display: none !important; }
+  html, body, .shell, main, .docs, .page-hero, .card, .table-wrap, table, td, th { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  .docs { max-width: none !important; margin: 0 !important; }
+  .docs h1, .docs h2, .docs h3, .docs p, .docs li, .docs td, .docs code { color: #000 !important; }
+  .docs .page-hero .lead, .docs .muted { color: #333 !important; }
+  .docs .page-hero { border: 0 !important; padding: 0 !important; }
+  .docs pre.code { background: #f4f6f8 !important; color: #111 !important; border: 1px solid #ccc !important; white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; }
+  .docs h2 { page-break-after: avoid; }
+  .docs a { color: #000 !important; text-decoration: underline; }
+}
