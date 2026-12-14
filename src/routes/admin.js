@@ -38,7 +38,7 @@ router.get('/', (req, res) => {
       chatModel: require('../config').CHAT_MODEL,
       tgOn: Boolean(require('../config').TELEGRAM_BOT_TOKEN),
       tgAdmin: Boolean(require('../telegram').adminChat()),
-      provider: require('../config').TTS_PROVIDER,
+      provider: require('../config').TTS_PROVIDER + (require('../tts/providers').fallbackProvider() ? ' + zaxira: ' + require('../tts/providers').fallbackProvider().name : ''),
       payouts: get("SELECT COUNT(*) AS n FROM payouts WHERE status = 'pending'").n,
       disputes: get("SELECT COUNT(*) AS n FROM orders WHERE status = 'disputed'").n,
       mailOn: require('../mail').enabled(),
