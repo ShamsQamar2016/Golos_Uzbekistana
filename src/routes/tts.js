@@ -82,12 +82,23 @@ router.get('/tts/:id', requireUser, (req, res, next) => {
   res.render('tts-result', { title: res.locals.t('tts.result_title'), job });
 });
 
-router.get('/tts/:id/audio', requireUser, (req, res, next) => {
+router.get('/tts/:id/audio', requireUser, async (req, res, next) => {
   const job = ownJob(req);
   if (!job || !job.result_path) return next();
   // Tekshiruvdagi audio faqat merosxo'r va adminga ochiq
   if (job.status !== 'done' && !(job.status === 'review' && job.canReview)) return next();
   const file = req.query.mix && job.mix_path ? job.mix_path : job.result_path;
+  if (req.query.format === 'phone') {
+    // Qo'ng'iroq markazlari uchun: 8 kHz, 16-bit, mono WAV
+    try {
+      const out = await require('../tts/formats').ensure(absPath(file), 'phone');
+      if (!out) return next();
+      return res.download(out, `golos-telefon-${job.id}.wav`);
+    } catch (err) {
+      console.error('Phone WAV:', err.message);
+      return next(err);
+    }
+  }
   if (req.query.download) {
     return res.download(absPath(file), `golos-${job.mix_path && req.query.mix ? 'reklama' : 'ai'}-${job.id}${require('node:path').extname(file)}`);
   }
@@ -150,6 +161,8 @@ router.get('/api-docs', (req, res) => {
     base: config.siteUrl(req),
     maxChars: config.AI_MAX_CHARS,
     rate: config.API_RATE_PER_MIN,
+    dialects: require('../dialect').DIALECTS,
+    dialectLimit: config.DIALECT_API_PER_DAY,
   });
 });
 

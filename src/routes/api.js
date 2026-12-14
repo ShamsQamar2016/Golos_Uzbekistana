@@ -8,6 +8,8 @@ const { requireApiKey, apiError } = require('../apikeys');
 const tts = require('../tts/service');
 const { absPath } = require('../uploads');
 const config = require('../config');
+const dialects = require('../dialect');
+const formats = require('../tts/formats');
 
 const router = express.Router();
 router.use(express.json({ limit: '100kb' }));
@@ -33,6 +35,7 @@ function jobJson(req, j) {
     effect: j.effect || null,
     audio_url: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio` : null,
     audio_url_wav: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio?format=wav` : null,
+    audio_url_phone: j.status === 'done' ? `${baseUrl(req)}/api/v1/tts/${j.id}/audio?format=phone` : null,
     created_at: j.created_at,
   };
 }
@@ -47,9 +50,12 @@ router.get('/voices', (req, res) => {
   if (['regular', 'famous', 'retro'].includes(req.query.category)) { where.push('v.category = ?'); params.push(req.query.category); }
   if (['male', 'female'].includes(req.query.gender)) { where.push('v.gender = ?'); params.push(req.query.gender); }
   if (['uz', 'ru'].includes(req.query.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(req.query.language); }
+  if (dialects.DIALECTS.includes(req.query.dialect) && req.query.dialect !== 'adabiy') {
+    where.push("(',' || COALESCE(v.dialects, '') || ',') LIKE ?"); params.push(`%,${req.query.dialect},%`);
+  }
   const rows = all(
     `SELECT v.id, v.title, v.description, v.gender, v.age_group, v.language, v.category, v.profession,
-       v.ai_price_cents, v.is_minor, v.legend_name, u.name AS owner_name, u.display_name AS owner_display
+       v.ai_price_cents, v.is_minor, v.legend_name, v.dialects, u.name AS owner_name, u.display_name AS owner_display
      FROM voices v JOIN users u ON u.id = v.owner_id WHERE ${where.join(' AND ')} ORDER BY v.id LIMIT 500`,
     ...params,
   );
@@ -64,6 +70,7 @@ router.get('/voices', (req, res) => {
       language: v.language,
       category: v.category,
       profession: v.profession,
+      dialects: ['adabiy', ...dialects.parse(v.dialects).filter((d) => d !== 'adabiy')],
       price_per_1000_chars_usd: usd(v.ai_price_cents),
       sample_url: `${baseUrl(req)}/audio/${v.id}`,
     })),
@@ -82,6 +89,7 @@ function pickAutoVoice(body) {
   if (['uz', 'ru'].includes(body.language)) { where.push("(v.language = ? OR v.language = 'uz_ru')"); params.push(body.language); }
   if (['young', 'adult', 'senior'].includes(body.age_group)) { where.push('v.age_group = ?'); params.push(body.age_group); }
   if (['regular', 'famous', 'retro'].includes(body.category)) { where.push('v.category = ?'); params.push(body.category); }
+  if (body.dialect && body.dialect !== 'adabiy') { where.push("(',' || COALESCE(v.dialects, '') || ',') LIKE ?"); params.push(`%,${body.dialect},%`); }
   const row = get(
     `SELECT v.id FROM voices v JOIN users u ON u.id = v.owner_id WHERE ${where.join(' AND ')} ORDER BY RANDOM() LIMIT 1`,
     ...params,
@@ -106,16 +114,38 @@ router.post('/tts', async (req, res) => {
   if (body.effect !== undefined && body.effect !== null && !['cartoon', 'giant', 'robot', 'radio'].includes(body.effect)) {
     return apiError(res, 400, 'BAD_REQUEST', '"effect" must be one of: cartoon, giant, robot, radio');
   }
+  const dialect = body.dialect === undefined || body.dialect === null || body.dialect === '' ? null : String(body.dialect);
+  if (dialect && !dialects.DIALECTS.includes(dialect)) {
+    return apiError(res, 400, 'BAD_REQUEST', `"dialect" must be one of: ${dialects.DIALECTS.join(', ')}`);
+  }
   const voiceId = auto ? pickAutoVoice(body) : numericId;
   if (!voiceId) return apiError(res, 404, 'NO_MATCHING_VOICE', 'No AI-enabled voice matches the given filters');
+  // Sheva: ovoz egasi shu shevada gapira olishini belgilagan bo'lishi kerak («adabiy» — hamma uchun)
+  if (dialect && dialect !== 'adabiy' && !auto) {
+    const v = get('SELECT dialects FROM voices WHERE id = ?', voiceId);
+    if (v && !dialects.parse(v.dialects).includes(dialect)) {
+      return apiError(res, 400, 'DIALECT_NOT_SUPPORTED', `This voice is not marked for the "${dialect}" dialect. Use voice_id "auto" with "dialect", or GET /voices?dialect=${dialect}`);
+    }
+  }
+  let text = body.text;
+  if (dialect && text.trim()) {
+    try {
+      text = await dialects.convert({ text, dialect, userId: req.apiUser.id, limit: config.DIALECT_API_PER_DAY });
+    } catch (err) {
+      if (!(err instanceof dialects.DialectError)) throw err;
+      const m = { DAY_LIMIT: `Daily dialect limit reached (${config.DIALECT_API_PER_DAY}/day)`, AI_FAILED: 'Dialect conversion failed, try again later' };
+      return apiError(res, err.status || 400, 'DIALECT_' + err.code, m[err.code] || err.code);
+    }
+  }
   try {
     const job = await tts.generate({
-      userId: req.apiUser.id, voiceId, text: body.text, source: 'api', apiKeyId: req.apiKeyId,
+      userId: req.apiUser.id, voiceId, text, source: 'api', apiKeyId: req.apiKeyId,
       speed: body.speed, mood: body.mood, effect: body.effect || undefined,
     });
     const balance = get('SELECT balance_cents FROM users WHERE id = ?', req.apiUser.id).balance_cents;
     const voice = get('SELECT title FROM voices WHERE id = ?', job.voice_id);
-    res.status(201).json({ ...jobJson(req, job), voice_name: voice.title, auto_selected: auto, balance_usd: usd(balance) });
+    const extra = dialect ? { dialect, text_used: text } : {};
+    res.status(201).json({ ...jobJson(req, job), voice_name: voice.title, auto_selected: auto, ...extra, balance_usd: usd(balance) });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) throw err;
     const messages = {
@@ -139,22 +169,17 @@ router.get('/tts/:id/audio', async (req, res) => {
   const j = get("SELECT * FROM tts_jobs WHERE id = ? AND user_id = ? AND status = 'done'", Number(req.params.id), req.apiUser.id);
   if (!j) return apiError(res, 404, 'NOT_FOUND', 'Audio not found');
   const format = String(req.query.format || 'mp3').toLowerCase();
-  if (!['mp3', 'wav'].includes(format)) return apiError(res, 400, 'BAD_REQUEST', '"format" must be mp3 or wav');
+  if (!['mp3', 'wav', 'phone'].includes(format)) return apiError(res, 400, 'BAD_REQUEST', '"format" must be mp3, wav or phone');
   const src = absPath(j.result_path);
-  if (format === 'mp3' || !/\.mp3$/i.test(src)) return res.sendFile(src);
-  // WAV: birinchi so'rovda yaratiladi va yonida saqlanadi (44.1 kHz, 16-bit, mono)
-  const wav = src.replace(/\.mp3$/i, '.wav');
+  if (format === 'mp3') return res.sendFile(src);
+  // wav: 44.1 kHz, 16-bit, mono; phone: 8 kHz, 16-bit, mono (IVR / Asterisk)
   try {
-    if (!require('node:fs').existsSync(wav)) {
-      const ff = require('../video/ffmpeg');
-      const tmp = wav + '.part.wav';
-      await ff.heavy(() => ff.run(['-i', src, '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', tmp]));
-      require('node:fs').renameSync(tmp, wav);
-    }
-    res.sendFile(wav);
+    const out = await formats.ensure(src, format);
+    if (!out) return apiError(res, 404, 'NOT_FOUND', 'Audio not found');
+    res.sendFile(out);
   } catch (err) {
-    console.error('WAV conversion failed:', err.message);
-    apiError(res, 500, 'CONVERT_FAILED', 'Could not convert audio to WAV, try format=mp3');
+    console.error('Audio conversion failed:', err.message);
+    apiError(res, 500, 'CONVERT_FAILED', 'Could not convert audio, try format=mp3');
   }
 });
 

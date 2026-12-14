@@ -575,7 +575,7 @@ router.post('/orders/:id/cancel', requireUser, verifyCsrf, (req, res) => {
  *  - ijrochi va admin: har doim
  *  - mijoz: qabul qilguncha faqat brauzerda tinglash (?listen=1), yuklab olish faqat 'completed' bo'lganda
  */
-router.get('/orders/:id/result', requireUser, (req, res, next) => {
+router.get('/orders/:id/result', requireUser, async (req, res, next) => {
   const o = orders.load(req.params.id);
   if (!o || !o.result_path) return next();
   const isStaff = o.owner_id === req.user.id || req.user.role === 'admin';
@@ -585,6 +585,13 @@ router.get('/orders/:id/result', requireUser, (req, res, next) => {
   const name = `golos-order-${o.id}${require('node:path').extname(o.result_path)}`;
   if (isStaff || o.status === 'completed') {
     if (req.query.listen) return res.sendFile(file);
+    if (req.query.format === 'phone') {
+      try {
+        const out = await require('../tts/formats').ensure(file, 'phone');
+        if (!out) return next();
+        return res.download(out, `golos-order-${o.id}-telefon.wav`);
+      } catch (err) { return next(err); }
+    }
     return res.download(file, name);
   }
   if (isBuyer && ['delivered', 'disputed'].includes(o.status) && req.query.listen) {

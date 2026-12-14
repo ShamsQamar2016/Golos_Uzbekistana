@@ -25,6 +25,7 @@ function openapi(base) {
             id: { type: 'integer', example: 12 }, name: { type: 'string' }, description: { type: 'string' }, owner: { type: 'string', nullable: true },
             gender: { type: 'string', enum: ['male', 'female'] }, age_group: { type: 'string', enum: ['young', 'adult', 'senior'] },
             language: { type: 'string', enum: ['uz', 'ru', 'uz_ru'] }, category: { type: 'string', enum: ['regular', 'famous', 'retro'] },
+            dialects: { type: 'array', items: { type: 'string' }, example: ['adabiy', 'toshkent'] },
             price_per_1000_chars_usd: { type: 'number' }, sample_url: { type: 'string' },
           },
         },
@@ -41,6 +42,7 @@ function openapi(base) {
             language: { type: 'string', enum: ['uz', 'ru'], description: 'voice_id = auto bo\'lganda' },
             age_group: { type: 'string', enum: ['young', 'adult', 'senior'], description: 'voice_id = auto bo\'lganda' },
             category: { type: 'string', enum: ['regular', 'famous', 'retro'], description: 'voice_id = auto bo\'lganda' },
+            dialect: { type: 'string', enum: require('./dialect').DIALECTS, description: `Matn AI bilan shu shevaga o'giriladi; auto bo'lsa faqat shu shevadagi ovozlar tanlanadi. Kuniga ${config.DIALECT_API_PER_DAY} tagacha.`, example: 'toshkent' },
           },
         },
         TtsJob: {
@@ -49,7 +51,8 @@ function openapi(base) {
             id: { type: 'integer', example: 345 }, status: { type: 'string', enum: ['processing', 'done', 'failed', 'review'] },
             voice_id: { type: 'integer' }, characters: { type: 'integer' }, cost_usd: { type: 'number' },
             speed: { type: 'string' }, mood: { type: 'string' }, effect: { type: 'string', nullable: true },
-            audio_url: { type: 'string', nullable: true }, audio_url_wav: { type: 'string', nullable: true }, created_at: { type: 'string' },
+            audio_url: { type: 'string', nullable: true }, audio_url_wav: { type: 'string', nullable: true }, audio_url_phone: { type: 'string', nullable: true },
+            dialect: { type: 'string', nullable: true }, text_used: { type: 'string', nullable: true, description: 'Shevaga o\'girilgan, aslida o\'qilgan matn' }, created_at: { type: 'string' },
           },
         },
       },
@@ -68,6 +71,7 @@ function openapi(base) {
             { name: 'language', in: 'query', schema: { type: 'string', enum: ['uz', 'ru'] } },
             { name: 'gender', in: 'query', schema: { type: 'string', enum: ['male', 'female'] } },
             { name: 'category', in: 'query', schema: { type: 'string', enum: ['regular', 'famous', 'retro'] } },
+            { name: 'dialect', in: 'query', schema: { type: 'string', enum: require('./dialect').DIALECTS } },
           ],
           responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'object', properties: { voices: { type: 'array', items: { $ref: '#/components/schemas/Voice' } } } } } } } },
         },
@@ -92,10 +96,10 @@ function openapi(base) {
       },
       '/tts/{id}/audio': {
         get: {
-          summary: 'Audio fayl (MP3 yoki WAV)',
+          summary: 'Audio fayl (MP3, WAV yoki telefon uchun 8 kHz WAV)',
           parameters: [
             { name: 'id', in: 'path', required: true, schema: { type: 'integer' } },
-            { name: 'format', in: 'query', schema: { type: 'string', enum: ['mp3', 'wav'], default: 'mp3' } },
+            { name: 'format', in: 'query', schema: { type: 'string', enum: ['mp3', 'wav', 'phone'], default: 'mp3' }, description: 'phone — 8 kHz, 16-bit, mono WAV (IVR, Asterisk)' },
           ],
           responses: { 200: { description: 'Audio', content: { 'audio/mpeg': {}, 'audio/wav': {} } }, 404: err('Topilmadi') },
         },

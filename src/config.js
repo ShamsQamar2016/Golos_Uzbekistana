@@ -107,6 +107,7 @@ module.exports = {
   // VIP: uzun video (faqat Pro). Admin mijozga ruxsat beradi; narx daqiqasiga (sentda)
   VIDEO_VIP_DURATIONS: [120, 180, 300, 600],
   // Dublyaj: daqiqa narxi (sentda), eng uzun video (daqiqa), kuniga nechta yangi loyiha
+  DIALECT_API_PER_DAY: Number(process.env.DIALECT_API_PER_DAY) || 1000, // API (qo'ng'iroq markazlari) uchun kunlik sheva chegarasi
   DIALECT_PER_DAY: Number(process.env.DIALECT_PER_DAY) || 40, // bir foydalanuvchi kuniga necha marta shevaga o'girishi mumkin
   DUB_PRICE_PER_MIN: Number(process.env.DUB_PRICE_PER_MIN) || 400,
   DUB_LIPSYNC_PRICE_PER_MIN: Number(process.env.DUB_LIPSYNC_PRICE_PER_MIN) || 1000,

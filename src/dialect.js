@@ -58,7 +58,7 @@ const cache = new Map();
  * Matnni shevaga o'giradi. userId — kunlik chegara uchun (DIALECT_PER_DAY).
  * Kalit bo'lmasa (demo) — matn o'zgarmaydi.
  */
-async function convert({ text, dialect, userId }) {
+async function convert({ text, dialect, userId, limit }) {
   const d = DIALECTS.includes(dialect) ? dialect : null;
   const src = String(text || '').trim().slice(0, 3000);
   if (!d) throw new DialectError('BAD_DIALECT');
@@ -67,7 +67,7 @@ async function convert({ text, dialect, userId }) {
   if (cache.has(key)) return cache.get(key);
   const day = new Date().toISOString().slice(0, 10);
   const used = Number((get('SELECT value FROM settings WHERE key = ?', `dialect_${day}_${userId}`) || {}).value || 0);
-  if (used >= config.DIALECT_PER_DAY) throw new DialectError('DAY_LIMIT', 429);
+  if (used >= (limit || config.DIALECT_PER_DAY)) throw new DialectError('DAY_LIMIT', 429);
   run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', `dialect_${day}_${userId}`, String(used + 1));
   if (!process.env.ANTHROPIC_API_KEY) return src; // demo
   let msg;

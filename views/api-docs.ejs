@@ -42,14 +42,20 @@ Content-Type: application/json
   "cost_usd": 0.05, "balance_usd": 19.95,
   "speed": "normal", "mood": "lively",
   "audio_url": "<%= base %>/api/v1/tts/345/audio",
-  "audio_url_wav": "<%= base %>/api/v1/tts/345/audio?format=wav"
+  "audio_url_wav": "<%= base %>/api/v1/tts/345/audio?format=wav",
+  "audio_url_phone": "<%= base %>/api/v1/tts/345/audio?format=phone"
 }</pre>
   <p><%= t('docs.tts_note', { max: maxChars }) %></p>
   <div class="table-wrap"><table><tbody>
     <tr><td><code>speed</code></td><td><code>slow</code> · <code>normal</code> · <code>fast</code> — <%= t('docs.speed') %></td></tr>
     <tr><td><code>mood</code></td><td><code>calm</code> · <code>normal</code> · <code>lively</code> · <code>comic</code> — <%= t('docs.mood') %></td></tr>
     <tr><td><code>effect</code></td><td><code>cartoon</code> · <code>giant</code> · <code>robot</code> · <code>radio</code> — <%= t('docs.effect') %></td></tr>
+    <tr><td><code>dialect</code></td><td><%- dialects.map(function (d) { return '<code>' + d + '</code>'; }).join(' · ') %> — <%= t('docs.dialect', { n: dialectLimit }) %></td></tr>
   </tbody></table></div>
+  <pre class="code">POST <%= base %>/api/v1/tts
+
+{ "voice_id": "auto", "dialect": "toshkent", "gender": "female",
+  "text": "Assalomu alaykum! Buyurtmangiz tayyor, ertaga yetkazib beramiz." }</pre>
   <p class="note">🔢 <%= t('docs.normalize') %></p>
 
   <h3>⚡ <%= t('docs.auto') %></h3>
@@ -68,13 +74,16 @@ Content-Type: application/json
     <tr><td><code>language</code></td><td><code>uz</code> · <code>ru</code></td></tr>
     <tr><td><code>age_group</code></td><td><code>young</code> · <code>adult</code> · <code>senior</code></td></tr>
     <tr><td><code>category</code></td><td><code>regular</code> · <code>famous</code></td></tr>
+    <tr><td><code>dialect</code></td><td><code>toshkent</code> · <code>xorazm</code> · …</td></tr>
   </tbody></table></div>
 
   <h2>3. <%= t('docs.download') %></h2>
   <pre class="code">GET <%= base %>/api/v1/tts/345/audio              → MP3
 GET <%= base %>/api/v1/tts/345/audio?format=wav   → WAV (44.1 kHz, 16-bit, mono)
+GET <%= base %>/api/v1/tts/345/audio?format=phone → WAV (8 kHz, 16-bit, mono) ☎️
 Authorization: Bearer gu_xxxxxxxxxxxxxxxx</pre>
   <p><%= t('docs.wav') %></p>
+  <p>☎️ <%= t('docs.phone') %></p>
 
   <h2><%= t('docs.balance') %></h2>
   <pre class="code">GET <%= base %>/api/v1/me   →  { "id": 7, "name": "...", "balance_usd": 19.95 }</pre>

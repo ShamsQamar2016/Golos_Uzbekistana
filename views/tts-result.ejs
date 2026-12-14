@@ -15,12 +15,14 @@
       <audio controls autoplay src="/tts/<%= job.id %>/audio?mix=1"></audio>
       <div class="actions">
         <a class="btn" href="/tts/<%= job.id %>/audio?mix=1&download=1">⬇ <%= t('ad.download_mix') %></a>
+        <a class="btn btn-ghost" href="/tts/<%= job.id %>/audio?mix=1&format=phone" title="<%= t('dl.phone_hint') %>">☎️ <%= t('dl.phone') %></a>
       </div>
       <p class="small"><b>🎙 <%= t('ad.voice_only') %></b></p>
     <% } %>
     <audio controls <%= job.mix_path ? '' : 'autoplay' %> src="/tts/<%= job.id %>/audio"></audio>
     <div class="actions">
       <a class="btn <%= job.mix_path ? 'btn-ghost' : '' %>" href="/tts/<%= job.id %>/audio?download=1">⬇ <%= t(job.mix_path ? 'ad.download_voice' : 'order.download') %></a>
+      <a class="btn btn-ghost" href="/tts/<%= job.id %>/audio?format=phone" title="<%= t('dl.phone_hint') %>">☎️ <%= t('dl.phone') %></a>
       <a class="btn btn-ghost" href="/voices/<%= job.voice_id %>#ai"><%= t('tts.again') %></a>
     </div>
   <% } else { %>

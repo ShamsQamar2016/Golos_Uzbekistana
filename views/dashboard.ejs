@@ -316,7 +316,8 @@
           </form>
         <% } %>
         <% if (o.refund_cents > 0) { %><p class="small"><b><%= t('order.resolution') %>:</b> <%= t('order.partial_refund', { sum: money(o.refund_cents) }) %><%= o.resolution_note ? ' — ' + o.resolution_note : '' %></p><% } %>
-        <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm">⬇ <%= t('order.download') %></a><% } %>
+        <% if (o.result_path) { %><a href="/orders/<%= o.id %>/result" class="btn btn-sm">⬇ <%= t('order.download') %></a>
+        <a href="/orders/<%= o.id %>/result?format=phone" class="btn btn-sm btn-ghost" title="<%= t('dl.phone_hint') %>">☎️ <%= t('dl.phone') %></a><% } %>
 
       <% } else if (o.status === 'refunded') { %>
         <p class="small"><b><%= t('order.resolution') %>:</b> <%= t('order.full_refund') %><%= o.resolution_note ? ' — ' + o.resolution_note : '' %></p>
