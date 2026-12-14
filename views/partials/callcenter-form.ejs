@@ -1,0 +1,31 @@
+<% var a = typeof agent !== 'undefined' && agent ? agent : { goal: 'booking', language: 'uz', voice: 'marin', fields: defaults.booking.join('\n') }; %>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="row-3">
+    <label><%= t('cc.f_name') %><input type="text" name="name" maxlength="120" required value="<%= a.name || '' %>" placeholder="<%= t('cc.f_name_ph') %>"></label>
+    <label><%= t('cc.f_goal') %>
+      <select name="goal" data-cc-goal data-defaults='<%- JSON.stringify(defaults).replace(/'/g, "&#39;") %>'>
+        <% goals.forEach(function (g) { %><option value="<%= g %>" <%= a.goal === g ? 'selected' : '' %>><%= t('cc.goal_' + g) %></option><% }) %>
+      </select></label>
+    <label><%= t('cc.f_lang') %>
+      <select name="language">
+        <option value="uz" <%= a.language === 'uz' ? 'selected' : '' %>>🇺🇿 O'zbekcha</option>
+        <option value="ru" <%= a.language === 'ru' ? 'selected' : '' %>>🇷🇺 Русский</option>
+      </select></label>
+  </div>
+  <label><%= t('cc.f_business') %>
+    <textarea name="business" rows="6" maxlength="4000" placeholder="<%= t('cc.f_business_ph') %>"><%= a.business || '' %></textarea></label>
+  <p class="muted small"><%= t('cc.f_business_hint') %></p>
+  <div class="row-2">
+    <label><%= t('cc.f_fields') %>
+      <textarea name="fields" rows="5" maxlength="700" data-cc-fields><%= a.fields || '' %></textarea>
+      <small class="muted"><%= t('cc.f_fields_hint') %></small></label>
+    <div>
+      <label><%= t('cc.f_greeting') %> <span class="muted">(<%= t('common.optional') %>)</span>
+        <input type="text" name="greeting" maxlength="300" value="<%= a.greeting || '' %>" placeholder="<%= t('cc.f_greeting_ph') %>"></label>
+      <label><%= t('cc.f_voice') %>
+        <select name="voice">
+          <% voices.forEach(function (v) { %><option value="<%= v %>" <%= a.voice === v ? 'selected' : '' %>><%= v.charAt(0).toUpperCase() + v.slice(1) %></option><% }) %>
+        </select>
+        <small class="muted"><%= t('cc.f_voice_hint') %></small></label>
+    </div>
+  </div>

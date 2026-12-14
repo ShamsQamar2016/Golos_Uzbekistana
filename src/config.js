@@ -107,6 +107,13 @@ module.exports = {
   // VIP: uzun video (faqat Pro). Admin mijozga ruxsat beradi; narx daqiqasiga (sentda)
   VIDEO_VIP_DURATIONS: [120, 180, 300, 600],
   // Dublyaj: daqiqa narxi (sentda), eng uzun video (daqiqa), kuniga nechta yangi loyiha
+  // AI qo'ng'iroq markazi (1-bosqich: saytda brauzer orqali sinov). OpenAI Realtime
+  CALL_MODEL: process.env.CALL_REALTIME_MODEL || 'gpt-realtime',
+  CALL_TRANSCRIBE_MODEL: process.env.CALL_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe',
+  CALL_TEST_SECONDS: Number(process.env.CALL_TEST_SECONDS) || 180,   // bitta sinov suhbati (soniya)
+  CALL_TESTS_PER_DAY: Number(process.env.CALL_TESTS_PER_DAY) || 5,   // bir foydalanuvchi kuniga
+  CALL_TESTS_GLOBAL_PER_DAY: Number(process.env.CALL_TESTS_GLOBAL_PER_DAY) || 200,
+  CALL_MAX_AGENTS: 10,
   DIALECT_API_PER_DAY: Number(process.env.DIALECT_API_PER_DAY) || 1000, // API (qo'ng'iroq markazlari) uchun kunlik sheva chegarasi
   DIALECT_PER_DAY: Number(process.env.DIALECT_PER_DAY) || 40, // bir foydalanuvchi kuniga necha marta shevaga o'girishi mumkin
   DUB_PRICE_PER_MIN: Number(process.env.DUB_PRICE_PER_MIN) || 400,

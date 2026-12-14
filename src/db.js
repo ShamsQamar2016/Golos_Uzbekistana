@@ -478,6 +478,33 @@ db.exec(`CREATE TABLE IF NOT EXISTS dub_projects (
   started_at TEXT,
   finished_at TEXT
 )`);
+db.exec(`CREATE TABLE IF NOT EXISTS call_agents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  name TEXT NOT NULL,                           -- biznes nomi
+  business TEXT NOT NULL DEFAULT '',            -- manzil, ish vaqti, narxlar va h.k. (AI faqat shuni aytadi)
+  goal TEXT NOT NULL DEFAULT 'booking',         -- booking | order | info
+  fields TEXT NOT NULL DEFAULT '',              -- mijozdan so'raladigan ma'lumotlar, har biri yangi qatorda
+  greeting TEXT,
+  language TEXT NOT NULL DEFAULT 'uz',          -- uz | ru
+  voice TEXT NOT NULL DEFAULT 'marin',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+)`);
+db.exec(`CREATE TABLE IF NOT EXISTS call_tests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id INTEGER NOT NULL REFERENCES call_agents(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.exec(`CREATE TABLE IF NOT EXISTS call_leads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id INTEGER NOT NULL REFERENCES call_agents(id) ON DELETE CASCADE,
+  test_id INTEGER,
+  data TEXT NOT NULL,                           -- JSON: [{label, value}]
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
 db.exec(`CREATE TABLE IF NOT EXISTS video_vip_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),

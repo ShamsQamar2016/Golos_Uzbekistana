@@ -319,7 +319,7 @@ router.get('/robots.txt', (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
-  const pages = ['/', '/sinov', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/dub', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
+  const pages = ['/', '/sinov', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/dub', '/qongiroq-markazi', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
     .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id))
     .concat([...new Set(listVoices({ limit: 1000 }).filter((v) => !v.is_minor && v.category !== 'legend').map((v) => v.owner_id))].map((id) => '/diktor/' + id));

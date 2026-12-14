@@ -1,0 +1,52 @@
+<%- include('partials/header') %>
+<p class="small"><a href="/qongiroq-markazi">← <%= t('cc.title') %></a></p>
+<h1>📞 <%= agent.name %></h1>
+
+<section class="card cc-test" id="test"
+  data-cc-test="<%= agent.id %>" data-max="<%= seconds %>"
+  data-t='<%- JSON.stringify({ connecting: t("cc.connecting"), live: t("cc.live"), ended: t("cc.ended"), mic: t("cc.err_mic"), net: t("cc.err_net"), saved: t("cc.lead_saved"), you: t("cc.you"), ai: t("cc.ai") }).replace(/'/g, "&#39;") %>'>
+  <h2 class="h3">🎧 <%= t('cc.test_title') %></h2>
+  <p class="muted small"><%= t('cc.test_hint', { min: Math.round(seconds / 60) }) %></p>
+  <div class="cc-call">
+    <button type="button" class="btn btn-accent btn-lg cc-start" data-cc-start <%= enabled && left > 0 ? '' : 'disabled' %>>📞 <%= t('cc.start') %></button>
+    <button type="button" class="btn btn-danger btn-lg cc-stop" data-cc-stop hidden>⏹ <%= t('cc.stop') %></button>
+    <span class="cc-status" data-cc-status><%= enabled ? (left > 0 ? t('cc.left', { n: left }) : t('cc.err_day', { n: perDay })) : t('cc.err_disabled') %></span>
+    <span class="cc-timer" data-cc-timer hidden>0:00</span>
+  </div>
+  <div class="cc-log" data-cc-log hidden></div>
+  <p class="muted small">🔒 <%= t('cc.privacy') %></p>
+</section>
+
+<section class="card" id="leads">
+  <h2 class="h3">📋 <%= t('cc.leads_title') %></h2>
+  <div class="table-wrap"><table class="cc-leads">
+    <tbody data-cc-leads>
+      <% leads.forEach(function (l) { %>
+        <tr><td class="muted small"><%= dt(l.created_at) %></td>
+          <td><% l.data.forEach(function (d) { %><div><b><%= d.label %>:</b> <%= d.value || '—' %></div><% }) %>
+            <% if (l.notes) { %><div>💬 <%= l.notes %></div><% } %></td></tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <p class="muted small" data-cc-noleads <%= leads.length ? 'hidden' : '' %>><%= t('cc.no_leads') %></p>
+</section>
+
+<details class="card" id="settings" <%= leads.length ? '' : 'open' %>>
+  <summary><b>⚙️ <%= t('cc.settings') %></b></summary>
+  <form method="post" action="/qongiroq-markazi/<%= agent.id %>" class="form">
+    <%- include('partials/callcenter-form') %>
+    <button class="btn"><%= t('cc.save') %></button>
+  </form>
+  <form method="post" action="/qongiroq-markazi/<%= agent.id %>/delete" class="form" onsubmit="return confirm(<%= JSON.stringify(t('cc.delete_confirm')) %>)">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-ghost btn-sm">🗑 <%= t('cc.delete') %></button>
+  </form>
+</details>
+
+<div class="card">
+  <h2 class="h3">🚀 <%= t('cc.next_title') %></h2>
+  <p class="muted"><%= t('cc.next_text') %></p>
+  <a class="btn btn-ghost" href="/taklif">💡 <%= t('cc.next_cta') %></a>
+</div>
+<script src="/static/js/callcenter.js?v=<%= v %>" defer></script>
+<%- include('partials/footer') %>

@@ -96,6 +96,7 @@ app.use(require('./routes/tts'));
 app.use(require('./routes/showcase'));
 app.use(require('./routes/video'));
 app.use(require('./routes/dub'));
+app.use(require('./routes/callcenter'));
 app.use(require('./routes/ad'));
 app.use(require('./routes/reviews'));
 app.use(require('./routes/feedback'));

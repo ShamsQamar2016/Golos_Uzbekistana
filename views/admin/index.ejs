@@ -38,6 +38,12 @@
     <button class="btn btn-sm"><%= t('common.save') %></button>
     <span class="muted small"><%= appUrl ? t('app.admin_on') : t('app.admin_off') %></span>
   </form>
+  <form method="post" action="/admin/callcenter" class="note">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    📞 <%= t('cc.title') %>: <b><%= cc.on ? t('admin.on') : t('admin.off') %></b>
+    — <span class="small"><%= t('cc.admin_stat', { tests: cc.tests, agents: cc.agents }) %><%= cc.keyed ? '' : ' · ⚠️ OPENAI_API_KEY' %></span>
+    <button class="btn btn-sm btn-ghost" name="on" value="<%= cc.on ? '0' : '1' %>"><%= cc.on ? t('cc.admin_off') : t('cc.admin_on') %></button>
+  </form>
   <form method="post" action="/admin/2fa" class="note <%= stats.tfaOn ? '' : 'note-warn' %>">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     🔐 <%= t('2fa.admin_status') %>: <b><%= stats.tfaOn ? t('admin.on') : t('admin.off') %></b> — <span class="small"><%= t('2fa.admin_hint') %></span>

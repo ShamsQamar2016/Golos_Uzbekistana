@@ -1587,3 +1587,18 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
   .tnav-logo .logo-text small { display: none; }
 }
 @media (min-width: 1581px) { .tnav-in { max-width: 1440px; } }
+
+/* AI qo'ng'iroq markazi */
+.cc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.cc-item { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); }
+.cc-item:hover { border-color: var(--primary); text-decoration: none; }
+.cc-call { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.cc-status { font-weight: 600; }
+.cc-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--red); }
+.cc-log { max-height: 320px; overflow-y: auto; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+.cc-line { margin: 6px 0; }
+.cc-line.cc-ai b { color: var(--primary); }
+.cc-line.cc-sys { color: var(--green, #1a9b5b); font-weight: 600; }
+.cc-leads td { vertical-align: top; }
+.cc-promo { display: block; margin: 12px 0; text-decoration: none; color: var(--text); border-left: 4px solid var(--primary); }
+.cc-promo:hover { text-decoration: none; border-color: var(--primary); }

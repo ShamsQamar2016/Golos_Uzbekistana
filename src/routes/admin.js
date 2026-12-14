@@ -15,6 +15,11 @@ function dollarsToCents(v) {
 router.get('/', (req, res) => {
   res.render('admin/index', {
     title: res.locals.t('admin.title'),
+    cc: {
+      on: require('../callcenter').enabled(),
+      keyed: Boolean(process.env.OPENAI_API_KEY),
+      ...get("SELECT (SELECT COUNT(*) FROM call_tests WHERE created_at >= date('now')) AS tests, (SELECT COUNT(*) FROM call_agents) AS agents"),
+    },
     stats: {
       users: get('SELECT COUNT(*) AS n FROM users').n,
       voices: get("SELECT COUNT(*) AS n FROM voices WHERE status = 'approved'").n,
@@ -123,6 +128,13 @@ router.post('/app-url', verifyCsrf, (req, res) => {
   const url = String(req.body.url || '').trim().slice(0, 500);
   if (url && !/^https:\/\/[^\s"'<>]+$/i.test(url)) { res.flash('app.err_url', 'err'); return res.redirect('/admin'); }
   run("INSERT INTO settings (key, value) VALUES ('android_app_url', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", url);
+  res.flash('flash.saved');
+  res.redirect('/admin');
+});
+
+// AI qo'ng'iroq markazi sinovlarini yoqish/o'chirish (xarajat nazorati)
+router.post('/callcenter', verifyCsrf, (req, res) => {
+  run("INSERT INTO settings (key, value) VALUES ('callcenter_off', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", req.body.on === '1' ? '0' : '1');
   res.flash('flash.saved');
   res.redirect('/admin');
 });
