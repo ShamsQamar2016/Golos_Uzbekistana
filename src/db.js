@@ -505,6 +505,24 @@ db.exec(`CREATE TABLE IF NOT EXISTS call_leads (
   notes TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 )`);
+addColumn('call_agents', 'style', "TEXT NOT NULL DEFAULT 'adaptive'");   // formal | warm | adaptive (suhbatdoshga moslashadi, hazilga hazil)
+addColumn('call_agents', 'free_talk', 'INTEGER NOT NULL DEFAULT 1');      // biznesdan tashqari savollarga ham javob beradi
+addColumn('call_agents', 'site_voice_id', 'INTEGER');                     // sayt diktori ovozi (bo'sh — OpenAI ovozi)
+addColumn('call_agents', 'dialect', "TEXT NOT NULL DEFAULT 'toshkent'");  // adabiy | toshkent
+// Jonli suhbatlar (qo'ng'iroq markazi sinovi va AI o'rtoq). call_tests o'rniga
+db.exec(`CREATE TABLE IF NOT EXISTS talk_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL DEFAULT 'agent',          -- agent | friend
+  agent_id INTEGER REFERENCES call_agents(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  voice_id INTEGER,                            -- sayt ovozi (matn -> ovoz biz tomonda)
+  paid_until TEXT,                             -- shu vaqtgacha ovozlashtirish mumkin (ISO)
+  chars INTEGER NOT NULL DEFAULT 0,
+  minutes INTEGER NOT NULL DEFAULT 0,          -- to'langan daqiqalar (AI o'rtoq)
+  paid_cents INTEGER NOT NULL DEFAULT 0,
+  free_minute INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
 db.exec(`CREATE TABLE IF NOT EXISTS video_vip_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),

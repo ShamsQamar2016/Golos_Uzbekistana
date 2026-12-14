@@ -7,6 +7,9 @@
   data-t='<%- JSON.stringify({ connecting: t("cc.connecting"), live: t("cc.live"), ended: t("cc.ended"), mic: t("cc.err_mic"), net: t("cc.err_net"), saved: t("cc.lead_saved"), you: t("cc.you"), ai: t("cc.ai") }).replace(/'/g, "&#39;") %>'>
   <h2 class="h3">🎧 <%= t('cc.test_title') %></h2>
   <p class="muted small"><%= t('cc.test_hint', { min: Math.round(seconds / 60) }) %></p>
+  <% var sv = agent.site_voice_id && siteVoices.filter(function (x) { return x.id === agent.site_voice_id; })[0]; %>
+  <p class="small">🎙 <%= t('cc.f_voice') %>: <b><%= sv ? sv.title : agent.voice %></b> · <%= t('cc.style_' + (agent.style || 'formal')) %> · <%= t('dialect.' + (agent.dialect || 'adabiy')) %></p>
+  <% if (sv) { %><label class="check"><input type="checkbox" data-cc-phones> <span>🎧 <%= t('cc.phones') %></span></label><% } %>
   <div class="cc-call">
     <button type="button" class="btn btn-accent btn-lg cc-start" data-cc-start <%= enabled && left > 0 ? '' : 'disabled' %>>📞 <%= t('cc.start') %></button>
     <button type="button" class="btn btn-danger btn-lg cc-stop" data-cc-stop hidden>⏹ <%= t('cc.stop') %></button>

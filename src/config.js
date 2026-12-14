@@ -114,6 +114,12 @@ module.exports = {
   CALL_TESTS_PER_DAY: Number(process.env.CALL_TESTS_PER_DAY) || 5,   // bir foydalanuvchi kuniga
   CALL_TESTS_GLOBAL_PER_DAY: Number(process.env.CALL_TESTS_GLOBAL_PER_DAY) || 200,
   CALL_MAX_AGENTS: 10,
+  // AI o'rtoq / sayt diktori ovozida jonli suhbat
+  TALK_PRICE_PER_MIN: Number(process.env.TALK_PRICE_PER_MIN) || 20,     // sent (daqiqasiga $0.20)
+  TALK_OWNER_PERCENT: Number(process.env.TALK_OWNER_PERCENT) || 30,     // ovoz egasiga ulush
+  TALK_MAX_MIN: Number(process.env.TALK_MAX_MIN) || 30,                 // bitta suhbat eng uzog'i
+  TALK_SPEAK_MAX_CHARS: 400,                                            // bitta javob bo'lagi
+  TALK_CHARS_PER_MIN: Number(process.env.TALK_CHARS_PER_MIN) || 1200,  // daqiqasiga ovozlashtiriladigan eng ko'p belgi
   DIALECT_API_PER_DAY: Number(process.env.DIALECT_API_PER_DAY) || 1000, // API (qo'ng'iroq markazlari) uchun kunlik sheva chegarasi
   DIALECT_PER_DAY: Number(process.env.DIALECT_PER_DAY) || 40, // bir foydalanuvchi kuniga necha marta shevaga o'girishi mumkin
   DUB_PRICE_PER_MIN: Number(process.env.DUB_PRICE_PER_MIN) || 400,

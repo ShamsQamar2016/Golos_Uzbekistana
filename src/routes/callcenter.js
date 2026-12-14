@@ -12,12 +12,14 @@ const FLASH = { NAME_REQUIRED: 'cc.err_name', TOO_MANY: 'cc.err_many' };
 const JSON_ERR = {
   DISABLED: 'cc.err_disabled', DAY_LIMIT: 'cc.err_day', GLOBAL_LIMIT: 'cc.err_global',
   NOT_CONFIGURED: 'cc.err_config', AI_FAILED: 'cc.err_ai', BAD_TEST: 'error.not_found', TOO_MANY: 'cc.err_many',
+  VOICE_NOT_AVAILABLE: 'cc.err_voice', INSUFFICIENT_FUNDS: 'cc.err_funds', TIME_UP: 'cc.err_time', TOO_LONG: 'cc.err_long',
+  VOICE_FAILED: 'cc.err_voice_failed', TEXT_REQUIRED: 'error.server',
 };
 
 function view(res, name, extra) {
   res.render(name, {
     title: res.locals.t('cc.title'),
-    goals: cc.GOALS, voices: cc.VOICES, defaults: cc.defaultFields(res.locals.locale),
+    goals: cc.GOALS, voices: cc.VOICES, siteVoices: cc.siteVoices(), styles: cc.STYLES, dialects: cc.TALK_DIALECTS, defaults: cc.defaultFields(res.locals.locale),
     perDay: config.CALL_TESTS_PER_DAY, seconds: config.CALL_TEST_SECONDS, enabled: cc.enabled(),
     ...extra,
   });
@@ -94,6 +96,44 @@ router.post(BASE + '/:id/lead', requireUser, loadAgent, verifyCsrf, (req, res) =
   try {
     const id = cc.saveLead(req.agent, req.user.id, { testId: req.body.test_id, leadId: req.body.lead_id, args });
     res.json({ ok: true, lead_id: id, lead: cc.leads(req.agent.id, 50).find((l) => l.id === id) });
+  } catch (err) { jsonFail(res, err); }
+});
+
+/* ---------- Jonli suhbat: sayt diktori ovozi ---------- */
+
+// AI yozgan gap -> diktor ovozi (vaqt va hajm serverda tekshiriladi)
+router.post('/suhbat/:sid/speak', requireUser, verifyCsrf, async (req, res) => {
+  try {
+    const out = await cc.speak(req.params.sid, req.user.id, req.body.text);
+    res.set({ 'Content-Type': out.mime || 'audio/mpeg', 'Cache-Control': 'no-store' });
+    res.send(out.buffer);
+  } catch (err) { jsonFail(res, err); }
+});
+
+// AI o'rtoq: keyingi daqiqa uchun to'lov
+router.post('/suhbat/:sid/minute', requireUser, verifyCsrf, (req, res) => {
+  try {
+    const s = cc.chargeMinute(req.params.sid, req.user.id);
+    const bal = require('../db').get('SELECT balance_cents FROM users WHERE id = ?', req.user.id).balance_cents;
+    res.json({ ok: true, paid_until: s.paid_until, minutes: s.minutes, balance: res.locals.money(bal) });
+  } catch (err) { jsonFail(res, err); }
+});
+
+/* ---------- AI o'rtoq ---------- */
+
+router.get('/ai-ortoq', (req, res) => {
+  res.render('friend', {
+    title: res.locals.t('fr.title'),
+    siteVoices: cc.siteVoices(), enabled: cc.enabled(),
+    price: config.TALK_PRICE_PER_MIN, maxMin: config.TALK_MAX_MIN,
+    freeLeft: req.user ? cc.freeMinuteLeft(req.user.id) : true,
+  });
+});
+
+router.post('/ai-ortoq/session', requireUser, verifyCsrf, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await cc.startFriend(req.user.id, { voiceId: req.body.voice_id, name: req.body.name }));
   } catch (err) { jsonFail(res, err); }
 });
 

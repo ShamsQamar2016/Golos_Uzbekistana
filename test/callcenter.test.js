@@ -1,5 +1,5 @@
 // AI qo'ng'iroq markazi: operator yaratish, ko'rsatma, sinov kaliti (OpenAI soxta), chegaralar, arizalar
-const { makeUser, startApp } = require('./_setup');
+const { makeUser, makeVoice, balance, startApp } = require('./_setup');
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -72,6 +72,74 @@ test('sinov: kalit, kunlik chegara, o\'chirish va arizalar', async () => {
   delete process.env.OPENAI_API_KEY;
 });
 
+test('uslub, sheva, sayt ovozi: ko\'rsatma va matn rejimi', async () => {
+  const u = makeUser('cc-s@t.uz');
+  const owner = makeUser('cc-so@t.uz');
+  const v = makeVoice(owner, { ai: true });
+  run("UPDATE voices SET dialects = 'toshkent' WHERE id = ?", v);
+  assert.strictEqual(cc.siteVoices()[0].id, v);
+  const a = cc.load(cc.create(u, { name: 'Salon', voice: 'site:' + v, style: 'adaptive', dialect: 'toshkent', free_talk: '1' }), u);
+  assert.strictEqual(a.site_voice_id, v);
+  const ins = cc.instructions(a);
+  assert.ok(ins.includes('qivossiz') && ins.includes('hazil') && ins.includes('LOTIN') && ins.includes('erkin'));
+  const formal = cc.instructions({ ...a, style: 'formal', dialect: 'adabiy', free_talk: 0, site_voice_id: null });
+  assert.ok(formal.includes('Hazil qilmang') && !formal.includes('qivossiz') && !formal.includes('LOTIN'));
+  // Noma'lum sayt ovozi — OpenAI ovoziga qaytadi
+  assert.strictEqual(cc.load(cc.create(u, { name: 'X', voice: 'site:99999' }), u).site_voice_id, null);
+
+  process.env.OPENAI_API_KEY = 'sk-test';
+  const calls = [];
+  const s = await cc.startTest(a, u, { fetchImpl: fakeOpenAI(calls) });
+  assert.strictEqual(s.mode, 'text');
+  assert.deepStrictEqual(calls[0].body.session.output_modalities, ['text']);
+  assert.strictEqual(calls[0].body.session.audio.output, undefined);
+  // Diktor ovozida o'qish (demo)
+  const out = await cc.speak(s.test_id, u, 'Assalomu alaykum, nima gap?');
+  assert.ok(out.buffer.length > 100);
+  await assert.rejects(() => cc.speak(s.test_id, makeUser('cc-sx@t.uz'), 'salom'), /BAD_TEST/);
+  // Vaqt tugasa — o'qimaydi
+  run("UPDATE talk_sessions SET paid_until = '2000-01-01T00:00:00.000Z' WHERE id = ?", s.test_id);
+  await assert.rejects(() => cc.speak(s.test_id, u, 'salom'), /TIME_UP/);
+  delete process.env.OPENAI_API_KEY;
+});
+
+test('AI o\'rtoq: bepul daqiqa, daqiqabay to\'lov, egasiga ulush, pul yetmasa', async () => {
+  const owner = makeUser('fr-o@t.uz');
+  const v = makeVoice(owner, { ai: true });
+  const u = makeUser('fr-u@t.uz', { balance: 50 });
+  process.env.OPENAI_API_KEY = 'sk-test';
+  const calls = [];
+  const s1 = await cc.startFriend(u, { voiceId: v, name: 'Jasur<script>' }, { fetchImpl: fakeOpenAI(calls) });
+  assert.strictEqual(s1.paid, false); // kunning birinchi daqiqasi bepul
+  assert.strictEqual(s1.name, 'Jasurscript');
+  assert.ok(calls[0].body.session.instructions.includes('Jasurscript') && calls[0].body.session.instructions.includes('qivossiz'));
+  assert.strictEqual(balance(u), 50);
+  // Keyingi daqiqa — balansdan, egasiga ulush
+  cc.chargeMinute(s1.test_id, u);
+  assert.strictEqual(balance(u), 50 - config.TALK_PRICE_PER_MIN);
+  assert.strictEqual(balance(owner), Math.floor(config.TALK_PRICE_PER_MIN * config.TALK_OWNER_PERCENT / 100));
+  // Ikkinchi suhbat — bepul daqiqa yo'q, birinchi daqiqa darhol yechiladi
+  const s2 = await cc.startFriend(u, { voiceId: v }, { fetchImpl: fakeOpenAI([]) });
+  assert.strictEqual(s2.paid, true);
+  assert.strictEqual(balance(u), 50 - 2 * config.TALK_PRICE_PER_MIN);
+  // Pul yetmasa
+  run('UPDATE users SET balance_cents = 5 WHERE id = ?', u);
+  assert.throws(() => cc.chargeMinute(s2.test_id, u), /INSUFFICIENT_FUNDS/);
+  await assert.rejects(() => cc.startFriend(u, { voiceId: v }, { fetchImpl: fakeOpenAI([]) }), /INSUFFICIENT_FUNDS/);
+  assert.strictEqual(balance(u), 5);
+  // OpenAI xato bersa — pul qaytadi
+  run('UPDATE users SET balance_cents = 100 WHERE id = ?', u);
+  const bad = async () => ({ ok: false, status: 500, json: async () => ({}) });
+  await assert.rejects(() => cc.startFriend(u, { voiceId: v }, { fetchImpl: bad }), /AI_FAILED/);
+  assert.strictEqual(balance(u), 100);
+  // Ovozlashtirish hajmi: to'langan daqiqalarga qarab
+  const s = cc.sessionFor(s2.test_id, u);
+  run('UPDATE talk_sessions SET chars = ? WHERE id = ?', s.minutes * config.TALK_CHARS_PER_MIN, s.id);
+  await assert.rejects(() => cc.speak(s.id, u, 'Yana bir gap'), /TOO_LONG/);
+  await assert.rejects(() => cc.startFriend(u, { voiceId: 99999 }, { fetchImpl: fakeOpenAI([]) }), /VOICE_NOT_AVAILABLE/);
+  delete process.env.OPENAI_API_KEY;
+});
+
 test('sahifalar: mehmonga ochiq, boshqaning operatori yopiq', async () => {
   const app = await startApp();
   try {
@@ -80,5 +148,9 @@ test('sahifalar: mehmonga ochiq, boshqaning operatori yopiq', async () => {
     assert.ok((await r.text()).includes('/login?next=/qongiroq-markazi'));
     const r2 = await fetch(app.url + '/qongiroq-markazi/1', { redirect: 'manual' });
     assert.strictEqual(r2.status, 302); // kirish talab qilinadi
+    const r3 = await fetch(app.url + '/ai-ortoq');
+    assert.strictEqual(r3.status, 200);
+    const r4 = await fetch(app.url + '/suhbat/1/speak', { method: 'POST', redirect: 'manual' });
+    assert.strictEqual(r4.status, 302);
   } finally { app.close(); }
 });

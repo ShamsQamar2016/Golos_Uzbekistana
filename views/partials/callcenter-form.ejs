@@ -1,4 +1,4 @@
-<% var a = typeof agent !== 'undefined' && agent ? agent : { goal: 'booking', language: 'uz', voice: 'marin', fields: defaults.booking.join('\n') }; %>
+<% var a = typeof agent !== 'undefined' && agent ? agent : { goal: 'booking', language: 'uz', voice: 'marin', fields: defaults.booking.join('\n'), style: 'adaptive', dialect: 'toshkent', free_talk: 1, site_voice_id: siteVoices.length ? siteVoices[0].id : null }; %>
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <div class="row-3">
     <label><%= t('cc.f_name') %><input type="text" name="name" maxlength="120" required value="<%= a.name || '' %>" placeholder="<%= t('cc.f_name_ph') %>"></label>
@@ -15,17 +15,32 @@
   <label><%= t('cc.f_business') %>
     <textarea name="business" rows="6" maxlength="4000" placeholder="<%= t('cc.f_business_ph') %>"><%= a.business || '' %></textarea></label>
   <p class="muted small"><%= t('cc.f_business_hint') %></p>
+  <div class="row-3">
+    <label><%= t('cc.f_voice') %>
+      <select name="voice">
+        <% if (siteVoices.length) { %><optgroup label="🎙 <%= t('cc.voices_site') %>">
+          <% siteVoices.forEach(function (v) { %><option value="site:<%= v.id %>" <%= a.site_voice_id === v.id ? 'selected' : '' %>><%= v.title %><%= v.toshkent ? ' · Toshkent' : '' %></option><% }) %>
+        </optgroup><% } %>
+        <optgroup label="⚡ <%= t('cc.voices_fast') %>">
+          <% voices.forEach(function (v) { %><option value="<%= v %>" <%= !a.site_voice_id && a.voice === v ? 'selected' : '' %>><%= v.charAt(0).toUpperCase() + v.slice(1) %></option><% }) %>
+        </optgroup>
+      </select>
+      <small class="muted"><%= t('cc.f_voice_hint2') %></small></label>
+    <label><%= t('cc.f_style') %>
+      <select name="style">
+        <% styles.forEach(function (st) { %><option value="<%= st %>" <%= a.style === st ? 'selected' : '' %>><%= t('cc.style_' + st) %></option><% }) %>
+      </select>
+      <small class="muted"><%= t('cc.f_style_hint') %></small></label>
+    <label><%= t('cc.f_dialect') %>
+      <select name="dialect">
+        <% dialects.forEach(function (d) { %><option value="<%= d %>" <%= a.dialect === d ? 'selected' : '' %>><%= t('dialect.' + d) %></option><% }) %>
+      </select></label>
+  </div>
+  <label class="check"><input type="checkbox" name="free_talk" value="1" <%= a.free_talk ? 'checked' : '' %>> <span>💬 <%= t('cc.f_free_talk') %></span></label>
   <div class="row-2">
     <label><%= t('cc.f_fields') %>
       <textarea name="fields" rows="5" maxlength="700" data-cc-fields><%= a.fields || '' %></textarea>
       <small class="muted"><%= t('cc.f_fields_hint') %></small></label>
-    <div>
-      <label><%= t('cc.f_greeting') %> <span class="muted">(<%= t('common.optional') %>)</span>
-        <input type="text" name="greeting" maxlength="300" value="<%= a.greeting || '' %>" placeholder="<%= t('cc.f_greeting_ph') %>"></label>
-      <label><%= t('cc.f_voice') %>
-        <select name="voice">
-          <% voices.forEach(function (v) { %><option value="<%= v %>" <%= a.voice === v ? 'selected' : '' %>><%= v.charAt(0).toUpperCase() + v.slice(1) %></option><% }) %>
-        </select>
-        <small class="muted"><%= t('cc.f_voice_hint') %></small></label>
-    </div>
+    <label><%= t('cc.f_greeting') %> <span class="muted">(<%= t('common.optional') %>)</span>
+      <input type="text" name="greeting" maxlength="300" value="<%= a.greeting || '' %>" placeholder="<%= t('cc.f_greeting_ph') %>"></label>
   </div>

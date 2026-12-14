@@ -1602,3 +1602,10 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .cc-leads td { vertical-align: top; }
 .cc-promo { display: block; margin: 12px 0; text-decoration: none; color: var(--text); border-left: 4px solid var(--primary); }
 .cc-promo:hover { text-decoration: none; border-color: var(--primary); }
+
+/* AI o'rtoq */
+.fr-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.fr-voice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; padding: 12px 14px; }
+.fr-voice:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.fr-v-name { flex: 1; font-weight: 600; min-width: 0; }
+.fr-name { max-width: 320px; margin-bottom: 16px; }
