@@ -1550,6 +1550,7 @@ module.exports = {
   "dl.phone_hint": "Qo'ng'iroq markazlari (IVR, Asterisk) uchun: 8 kHz, 16-bit, mono WAV",
   "docs.dialect": "\"dialect\" — matn AI bilan shu shevaga o'giriladi va faqat shu shevada gapira oladigan ovozlar tanlanadi. Javobda \"text_used\" — aslida o'qilgan matn. Kuniga {n} tagacha.",
   "docs.phone": "format=phone — qo'ng'iroq markazlari (IVR, Asterisk) uchun 8 kHz, 16-bit, mono WAV. Narxi bir xil.",
+  "nav.api_hint": "Botlar, IVR va dasturlar uchun ovoz API",
   "legends.title": "Afsonaviy ovozlar",
   "legends.subtitle": "Bir avlod yuragida qolgan ovozlar",
   "legends.intro": "Afsonaviy diktorlar, dublyaj va radio ustalari — merosxo'rlari ruxsati bilan. Bu ovozlar bilan ulg'aygan avlod ularni hamon iliq eslaydi.",

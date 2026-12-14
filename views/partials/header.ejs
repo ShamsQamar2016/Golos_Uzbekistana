@@ -47,10 +47,10 @@
       <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span class="logo-text"><span>Golos <b>Uzbekistana</b></span><small>sonomedia.uz</small></span>
     </a>
-    <% var isVoices = path.startsWith('/api-') || path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
+    <% var isVoices = path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
        var isServices = path.startsWith('/video') || path.startsWith('/reklama') || path.startsWith('/api-'); %>
     <nav class="tnav-links">
-      <a href="/" class="tnav-home <%= path === '/' ? 'active' : '' %>">🏠 <%= t('nav.home') %></a>
+      <a href="/" class="tnav-home <%= path === '/' ? 'active' : '' %>" title="<%= t('nav.home') %>">🏠 <span><%= t('nav.home') %></span></a>
       <details class="dd tnav-dd <%= isVoices ? 'active' : '' %>">
         <summary><%= t('nav.voices') %></summary>
         <div class="dd-menu">
@@ -61,7 +61,6 @@
           <a href="/retro">📻 <%= t('nav.retro') %></a>
           <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
           <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
-          <a href="/api-docs">🤖 API</a>
         </div>
       </details>
       <a href="/sinov" class="<%= path === '/sinov' ? 'active' : '' %>"><%= t('nav.try_short') %></a>
@@ -69,6 +68,7 @@
       <a href="/video" class="<%= path.startsWith('/video') ? 'active' : '' %>"><%= t('nav.video_short') %></a>
       <a href="/dub" class="<%= path.startsWith('/dub') ? 'active' : '' %>"><%= t('nav.dub') %></a>
       <a href="/voices/new" class="<%= path === '/voices/new' ? 'active' : '' %>"><%= t('nav.add_voice') %></a>
+      <a href="/api-docs" class="tnav-api <%= path.startsWith('/api-') ? 'active' : '' %>" title="<%= t('nav.api_hint') %>">&lt;/&gt; API</a>
     </nav>
     <div class="tnav-right">
       <details class="dd dd-lang">
@@ -110,7 +110,7 @@
     <a href="/video">🎥 <%= t('nav.video') %></a>
     <a href="/dub">🎬 <%= t('nav.dub') %></a>
     <a href="/voices/new">➕ <%= t('nav.add_voice') %></a>
-    <a href="/api-docs">🤖 API</a>
+    <a href="/api-docs" class="tnav-api-m">&lt;/&gt; API — <%= t('nav.api_hint') %></a>
     <% if (user) { %>
       <a href="/dashboard">👤 <%= t('nav.dashboard') %></a>
       <% if (user.role === 'admin') { %><a href="/admin">🛠 <%= t('nav.admin') %></a><% } %>

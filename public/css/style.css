@@ -941,7 +941,7 @@ h1, h2, h3, .h2, .h3 { letter-spacing: -.02em; font-weight: 800; }
 .tnav-burger span, .tnav-burger span::before, .tnav-burger span::after { position: absolute; left: 10px; width: 22px; height: 2px; background: var(--text); content: ""; border-radius: 2px; }
 .tnav-burger span { top: 20px; } .tnav-burger span::before { top: -7px; left: 0; } .tnav-burger span::after { top: 7px; left: 0; }
 .tnav-mobile { display: none; }
-@media (max-width: 1260px) {
+@media (max-width: 1279px) {
   .tnav-links, .tnav-auth { display: none !important; }
   .tnav-burger { display: block; }
   .tnav-in { height: 62px; gap: 12px; padding: 0 14px; }
@@ -1536,12 +1536,12 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .try-wave i { animation: none; } }
 @media (max-width: 720px) { .try-hero { min-height: 0; padding-bottom: 28px; } .try-wave { position: static; transform: none; width: auto; height: 120px; margin-top: 20px; } }
 /* Yuqori menyu: «Bosh sahifa» qo'shilgach hammasi bir qatorga sig'sin */
-@media (min-width: 1261px) {
+@media (min-width: 1280px) {
   .tnav-in { max-width: 1340px; gap: 16px; }
   .tnav-links { gap: 2px; }
   .tnav-links > a, .tnav-dd > summary { padding: 8px 9px; font-size: .92rem; }
 }
-@media (min-width: 1261px) and (max-width: 1320px) {
+@media (min-width: 1280px) and (max-width: 1320px) {
   .tnav-links > a, .tnav-dd > summary { padding: 8px 7px; font-size: .86rem; }
   .tnav-logo .logo-text small { display: none; }
 }
@@ -1571,3 +1571,19 @@ img.tnav-avatar, img.dash-av { object-fit: cover; display: block; }
 .dialect-box { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 6px 0 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; }
 .dialect-box label { flex: 1 1 200px; }
 .dialect-status { flex-basis: 100%; }
+
+/* API — ko'zga tashlanadigan tugma */
+.tnav-links > a.tnav-api { border: 1.5px solid var(--primary); color: var(--primary); font-weight: 700; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; padding: 6px 10px; }
+.tnav-links > a.tnav-api:hover, .tnav-links > a.tnav-api.active { background: var(--primary); color: #fff; }
+.tnav-mobile a.tnav-api-m { color: var(--primary); font-weight: 700; }
+@media (min-width: 1280px) {
+  .tnav-links { gap: 2px; }
+  .tnav-links > a, .tnav-dd > summary { padding: 8px 10px; }
+}
+/* O'rta ekranlarda joy tejash: «Bosh sahifa» faqat 🏠 belgisi */
+@media (min-width: 1280px) and (max-width: 1580px) {
+  .tnav-in { gap: 8px; }
+  .tnav-home span { display: none; }
+  .tnav-logo .logo-text small { display: none; }
+}
+@media (min-width: 1581px) { .tnav-in { max-width: 1440px; } }
