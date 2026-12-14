@@ -598,7 +598,7 @@ async function render(id) {
     // Klonlarni oldindan tayyorlab qo'yamiz (parallel so'rovlar bir xil klonni ishlatsin)
     const used = new Map();
     for (const s of scenes) { const v = voiceOf(s); if (v) used.set(v.id, v); }
-    for (const v of used.values()) await providers.voiceIdFor(v);
+    for (const v of used.values()) await providers.voiceIdFor(v).catch((e) => console.error("Klon oldindan tayyorlanmadi (zaxira ishlaydi):", e.message));
     const order = p.order_id ? get('SELECT * FROM orders WHERE id = ?', p.order_id) : null;
     if (order && order.result_path) {
       // Tirik diktor: bitta audio fayl. Sahnalar uzunligi matn uzunligiga qarab taqsimlanadi.

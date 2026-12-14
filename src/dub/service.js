@@ -255,7 +255,7 @@ async function render(id) {
     const voiceFor = (s) => { const x = spk.find((y) => y.id === s.speaker); return voiceOk(x && x.voice_id) || voiceOk((spk.find((y) => y.voice_id) || {}).voice_id); };
     const used = new Map();
     for (const s of segs) { const v = voiceFor(s); if (v) used.set(v.id, v); }
-    for (const v of used.values()) await providers.voiceIdFor(v);
+    for (const v of used.values()) await providers.voiceIdFor(v).catch((e) => console.error("Klon oldindan tayyorlanmadi (zaxira ishlaydi):", e.message));
     let done = 0;
     await parallel(segs, 3, async (s, i) => {
       const slot = Math.max(0.4, (segs[i + 1] ? segs[i + 1].start : total) - s.start);

@@ -46,6 +46,12 @@ module.exports = {
     return v || 'demo';
   })(),
   ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY || '',
+  // NeuronAI (O'zbekiston): ElevenLabs ishlamay qolsa — o'sha diktorning klon ovozi bilan zaxira (TTS_FALLBACK=neuronai)
+  NEURONAI_API_KEY: process.env.NEURONAI_API_KEY || '',
+  NEURONAI_API_BASE: (process.env.NEURONAI_API_BASE || 'https://my.neuronai.uz/api').replace(/\/$/, ''),
+  NEURONAI_QUALITY: ['fast', 'standard', 'high'].includes(process.env.NEURONAI_QUALITY) ? process.env.NEURONAI_QUALITY : 'high',
+  // Zaxira: kalit bor bo'lsa — avtomatik yoqiladi; TTS_FALLBACK=off — o'chirish
+  TTS_FALLBACK: process.env.TTS_FALLBACK === 'off' ? '' : (process.env.TTS_FALLBACK || (process.env.NEURONAI_API_KEY ? 'neuronai' : '')),
   ELEVENLABS_MODEL: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2',
   // Ovoz egasiga o'xshashlik (0–1): qancha yuqori bo'lsa, shuncha yaqin; juda yuqorisi namunadagi shovqinni ham takrorlaydi
   ELEVENLABS_SIMILARITY: num01(process.env.ELEVENLABS_SIMILARITY, 0.9),

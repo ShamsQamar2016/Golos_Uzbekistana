@@ -451,6 +451,7 @@ addColumn('video_projects', 'roles', 'TEXT');          // JSON: gapiradigan pers
 addColumn('video_projects', 'lipsync', 'INTEGER NOT NULL DEFAULT 0'); // Pro: personaj gapirganda lab harakati ovozga moslanadi
 addColumn('video_projects', 'voice_split', 'TEXT');    // JSON: tasdiqlashda har ovoz uchun yechilgan summa [{voice_id, cents}]
 addColumn('video_projects', 'cancel_requested', 'INTEGER NOT NULL DEFAULT 0'); // mijoz «To'xtatish» bosgan
+addColumn('voices', 'neuron_voice_id', 'TEXT'); // NeuronAI dagi klon id (zaxira ovoz xizmati)
 addColumn('voices', 'ai_fun', 'INTEGER NOT NULL DEFAULT 1'); // egasi ruxsati: kulgili ohang va ovoz effektlari
 addColumn('tts_jobs', 'effect', 'TEXT');                       // ovoz effekti: cartoon | giant | robot | radio
 addColumn('users', 'video_vip_max_s', 'INTEGER NOT NULL DEFAULT 0'); // VIP: ruxsat etilgan eng uzun video (soniya), 0 — yo'q

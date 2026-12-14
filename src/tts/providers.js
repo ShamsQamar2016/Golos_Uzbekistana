@@ -189,7 +189,90 @@ const fal = {
   },
 };
 
-const PROVIDERS = { demo, elevenlabs, fal };
+/* ---------------- NeuronAI (my.neuronai.uz): o'zbek tiliga ixtisoslashgan, klon ovoz ----------------
+ * Klon: 10–15 soniyalik toza yozuv + aynan nima deyilgani (ref_text). Namunamizning boshidagi bo'lak
+ * NeuronAI'ning o'z nutqni tanish xizmati bilan matnga aylantiriladi va gap chegarasida kesiladi.
+ */
+async function neuronError(res) {
+  const body = await res.text().catch(() => '');
+  const err = new ProviderError(`NeuronAI HTTP ${res.status}: ${body.slice(0, 300)}`, res.status);
+  if (res.status === 404 || /not_found/.test(body)) err.voiceMissing = true;
+  return err;
+}
+const neuronHeaders = () => ({ Authorization: `Bearer ${config.NEURONAI_API_KEY}` });
+/** Matn tili: ruscha (kirill, o'zbekcha harflarsiz) bo'lsa — ru, aks holda ovoz tili */
+function neuronLang(voice, text) {
+  const t = String(text || '');
+  const cyr = /[\u0400-\u04FF]/.test(t) && !/[ўқғҳЎҚҒҲ]/.test(t);
+  if (voice.language === 'ru') return 'ru';
+  if (voice.language === 'uz_ru' && cyr && /[ыэщъ]/i.test(t)) return 'ru';
+  return 'uz';
+}
+const neuronai = {
+  name: 'neuronai',
+  async ensureVoice(voice) {
+    if (!config.NEURONAI_API_KEY) throw new ProviderError('NEURONAI_API_KEY is not set');
+    const os = require('node:os');
+    const ff = require('../video/ffmpeg');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nai-'));
+    try {
+      const s = sampleFile(voice);
+      fs.writeFileSync(path.join(dir, 'in' + s.ext), s.buffer);
+      // 1) Boshidagi 25 soniya — matnga
+      await ff.run(['-i', 'in' + s.ext, '-t', '25', '-ac', '1', '-ar', '24000', 'head.wav'], dir);
+      const fd = new FormData();
+      fd.append('file', new Blob([fs.readFileSync(path.join(dir, 'head.wav'))], { type: 'audio/wav' }), 'head.wav');
+      fd.append('language', voice.language === 'ru' ? 'ru' : voice.language === 'uz_ru' ? 'auto' : 'uz');
+      const sr = await fetch(`${config.NEURONAI_API_BASE}/v1/stt/transcribe`, { method: 'POST', headers: neuronHeaders(), body: fd, signal: AbortSignal.timeout(120000) });
+      if (!sr.ok) throw await neuronError(sr);
+      const segs = (((await sr.json()).data || {}).segments || []).filter((x) => String(x.text || '').trim());
+      if (!segs.length) throw new ProviderError('NeuronAI: namunada nutq topilmadi');
+      // 2) 10–15 soniyalik bo'lak: gaplar chegarasida
+      const start = Math.max(0, segs[0].start - 0.15);
+      let end = segs[0].end; let text = segs[0].text.trim();
+      for (const x of segs.slice(1)) {
+        if (x.end - start > 15) break;
+        end = x.end; text += ' ' + x.text.trim();
+      }
+      if (end - start < 5) { end = Math.min(start + 12, segs[segs.length - 1].end); text = segs.filter((x) => x.start < end).map((x) => x.text.trim()).join(' '); }
+      await ff.run(['-ss', start.toFixed(2), '-i', 'head.wav', '-t', (end - start + 0.2).toFixed(2), '-c:a', 'pcm_s16le', 'ref.wav'], dir);
+      // 3) Klon yaratish
+      const cf = new FormData();
+      cf.append('name', `golos-${voice.id}`);
+      cf.append('language', voice.language === 'ru' ? 'ru' : 'uz');
+      cf.append('ref_audio', new Blob([fs.readFileSync(path.join(dir, 'ref.wav'))], { type: 'audio/wav' }), 'ref.wav');
+      cf.append('ref_text', text.slice(0, 1000));
+      cf.append('category', 'narration');
+      const cr = await fetch(`${config.NEURONAI_API_BASE}/v1/tts/voices`, { method: 'POST', headers: neuronHeaders(), body: cf, signal: AbortSignal.timeout(120000) });
+      if (!cr.ok) throw await neuronError(cr);
+      const id = ((await cr.json()).data || {}).id;
+      if (!id) throw new ProviderError('NeuronAI: voice id missing');
+      return id;
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  async removeVoice(id) {
+    const res = await fetch(`${config.NEURONAI_API_BASE}/v1/tts/voices/${encodeURIComponent(id)}`, { method: 'DELETE', headers: neuronHeaders() });
+    if (!res.ok && res.status !== 404) throw await neuronError(res);
+  },
+  async synthesize(voice, providerVoiceId, text, opts = {}) {
+    if (!config.NEURONAI_API_KEY) throw new ProviderError('NEURONAI_API_KEY is not set');
+    const res = await fetch(`${config.NEURONAI_API_BASE}/v1/tts/synthesize`, {
+      method: 'POST',
+      headers: { ...neuronHeaders(), 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({
+        voice_id: providerVoiceId, text, language: neuronLang(voice, text), quality: config.NEURONAI_QUALITY,
+        speed: SPEEDS[opts.speed] || 1, format: 'mp3',
+      }),
+      signal: AbortSignal.timeout(180000),
+    });
+    if (!res.ok) throw await neuronError(res);
+    return { buffer: Buffer.from(await res.arrayBuffer()), mime: 'audio/mpeg', ext: '.mp3' };
+  },
+};
+
+const PROVIDERS = { demo, elevenlabs, fal, neuronai };
 
 function current() {
   return PROVIDERS[config.TTS_PROVIDER] || demo;
@@ -242,16 +325,55 @@ async function speak(voice, text, opts = {}) {
   // O'zbekcha raqam, sana, qisqartmalarni so'zga aylantiramiz (narx asl matn bo'yicha hisoblangan)
   text = require('./normalize-uz').normalize(text);
   const provider = current();
-  const id = await voiceIdFor(voice);
   let out;
   try {
-    out = await provider.synthesize(voice, id, text, opts);
+    const id = await voiceIdFor(voice); // klon yaratish ham xato berishi mumkin (kredit, o'rin) — zaxiraga o'tadi
+    try {
+      out = await provider.synthesize(voice, id, text, opts);
+    } catch (err) {
+      if (!err.voiceMissing || provider.name === 'demo') throw err;
+      run('UPDATE voices SET provider_voice_id = NULL WHERE id = ?', voice.id);
+      out = await provider.synthesize(voice, await voiceIdFor(voice), text, opts);
+    }
   } catch (err) {
-    if (!err.voiceMissing || provider.name === 'demo') throw err;
-    run('UPDATE voices SET provider_voice_id = NULL WHERE id = ?', voice.id);
-    out = await provider.synthesize(voice, await voiceIdFor(voice), text, opts);
+    // Asosiy xizmat ishlamadi (kredit tugagan, xizmat o'chiq...) — zaxira xizmatda o'sha diktorning o'z klon ovozi bilan
+    const fb = fallbackProvider();
+    if (!fb) throw err;
+    console.error(`AI ovoz: ${provider.name} ishlamadi (${String(err.message).slice(0, 160)}) — ${fb.name} zaxirasiga o'tildi`);
+    try {
+      out = await speakWith(fb, voice, text, opts);
+    } catch (err2) {
+      err.message += ` | zaxira ${fb.name}: ${String(err2.message).slice(0, 200)}`;
+      throw err;
+    }
   }
   return opts.effect ? applyEffect(out, opts.effect) : out;
 }
 
-module.exports = { current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };
+/** Zaxira ovoz xizmati (asosiydan boshqa bo'lsa va sozlangan bo'lsa) */
+function fallbackProvider() {
+  const fb = PROVIDERS[config.TTS_FALLBACK];
+  return fb && fb.name !== current().name && fb.name !== 'demo' ? fb : null;
+}
+/** Zaxira xizmatda: klon id alohida ustunda (voices.neuron_voice_id) saqlanadi */
+async function speakWith(fb, voice, text, opts) {
+  const { get, run } = require('../db');
+  const col = fb.name === 'neuronai' ? 'neuron_voice_id' : null;
+  let id = col ? (get(`SELECT ${col} AS v FROM voices WHERE id = ?`, voice.id) || {}).v : null;
+  if (!id) {
+    id = await fb.ensureVoice(voice);
+    if (col) run(`UPDATE voices SET ${col} = ? WHERE id = ?`, id, voice.id);
+  }
+  try {
+    const out = await fb.synthesize(voice, id, text, opts);
+    return { ...out, provider: fb.name };
+  } catch (err) {
+    if (!err.voiceMissing || !col) throw err;
+    run(`UPDATE voices SET ${col} = NULL WHERE id = ?`, voice.id);
+    id = await fb.ensureVoice(voice);
+    run(`UPDATE voices SET ${col} = ? WHERE id = ?`, id, voice.id);
+    return { ...(await fb.synthesize(voice, id, text, opts)), provider: fb.name };
+  }
+}
+
+module.exports = { fallbackProvider, current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };

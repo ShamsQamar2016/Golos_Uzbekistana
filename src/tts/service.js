@@ -98,6 +98,7 @@ async function generate({ userId, voiceId, text, source, apiKeyId = null, purpos
         require('../telegram-tts').notifyUser(voice.owner_id, 'n_legend_review', { voice: voice.title });
       } else {
         run("UPDATE tts_jobs SET status = 'done', result_path = ? WHERE id = ?", path.join('tts', file), jobId);
+        if (out.provider) run('UPDATE tts_jobs SET provider = ? WHERE id = ?', out.provider, jobId); // zaxira xizmat ishlagan
         if (ownerShare > 0) changeBalance(voice.owner_id, ownerShare, 'tts_earning', `AI #${jobId}`);
       }
     });
