@@ -22,7 +22,7 @@ export default function VoiceNew() {
   const [file, setFile] = useState(null); // { uri, name, mimeType, durationMs }
   const player = useAudioPlayer(null);
   const pst = useAudioPlayerStatus(player);
-  const [f, setF] = useState({ title: '', gender: '', age_group: '', language: '', description: '', ai: true, display_name: null, agree: false });
+  const [f, setF] = useState({ title: '', gender: '', age_group: '', language: '', description: '', ai: true, display_name: null, agree: false, dialects: [] });
   const [send, setSend] = useState({ busy: false, error: null });
   const startedAt = useRef(0);
 
@@ -83,6 +83,7 @@ export default function VoiceNew() {
         title: f.title.trim(), gender: f.gender, age_group: f.age_group, language: f.language,
         description: f.description.trim(), ai: f.ai ? '1' : '0',
         display_name: f.display_name === null ? d.display_name : f.display_name,
+        dialects: f.dialects.join(','),
       };
       const r = await upload('/voices', 'sample', file, extra);
       setSend({ busy: false, error: null });
@@ -116,6 +117,11 @@ export default function VoiceNew() {
         <T small muted>{t('vn.lang')}</T>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {d.languages.map((l) => <Chip key={l} title={t('vn.lang_' + l)} active={f.language === l} onPress={() => set('language')(l)} />)}
+        </View>
+        <T small muted>🗣 {t('dl.set')}</T>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          {(d.dialects || []).map((x) => <Chip key={x} title={t('dl.' + x)} active={f.dialects.includes(x)}
+            onPress={() => set('dialects')(f.dialects.includes(x) ? f.dialects.filter((y) => y !== x) : [...f.dialects, x])} />)}
         </View>
         <Field label={t('vn.description')} value={f.description} onChangeText={set('description')} multiline maxLength={2000} />
         <Check label={'✨ ' + d.ai_label} value={f.ai} onChange={set('ai')} />

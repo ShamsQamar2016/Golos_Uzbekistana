@@ -221,7 +221,7 @@ async function createVoice(req, t, source = '') {
     const form = {
       title: str(b.title, 120),
       description: str(b.description, 2000),
-      gender: b.gender, age_group: b.age_group, language: b.language,
+      gender: b.gender, age_group: b.age_group, language: b.language, dialects: [].concat(b.dialects || []),
       kind: KINDS.includes(b.kind) ? b.kind : 'regular',
       profession: b.profession,
       portfolio_url: str(b.portfolio_url, 300),
@@ -339,6 +339,8 @@ async function createVoice(req, t, source = '') {
     }
     const tag = legend ? " (🏛️ afsonaviy, merosxo'r)" : minor ? ' (👶 bola)' : famous ? ' (★ taniqli)' : form.kind === 'retro' ? ' (📻 retro)' : '';
     const voiceId = Number(ins.lastInsertRowid);
+    // Diktor gapira oladigan shevalar (ixtiyoriy)
+    if (req.body.dialects && !minor && !legend) run('UPDATE voices SET dialects = ? WHERE id = ?', require('../dialect').serialize([].concat(req.body.dialects)), voiceId);
     // Oddiy ovoz: darhol katalogga (admin keyin ko'rib, kerak bo'lsa yashiradi yoki rad etadi)
     if (config.AUTO_APPROVE_REGULAR && requested === 'regular' && !minor && !legend) {
       run("UPDATE voices SET status = 'approved', auto_approved = 1 WHERE id = ?", voiceId);
@@ -403,6 +405,34 @@ router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
   res.redirect('/dashboard#my-voices');
 });
 
+/** Buyurtmada sheva tanlangan bo'lsa — maqsad matniga qo'shiladi (diktor ko'radi) */
+function dialectPurpose(purpose, dialect, t) {
+  const d = require('../dialect').DIALECTS.includes(dialect) ? dialect : null;
+  return d ? `🗣 ${t('dialect.' + d)} — ${String(purpose || '')}`.slice(0, 300) : purpose;
+}
+
+// Diktor gapira oladigan shevalar
+router.post('/voices/:id/dialects', requireUser, verifyCsrf, (req, res) => {
+  const v = get('SELECT id FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
+  if (v) run('UPDATE voices SET dialects = ? WHERE id = ?', require('../dialect').serialize([].concat(req.body.dialects || [])), v.id);
+  res.flash('flash.saved');
+  res.redirect('/dashboard#my-voices');
+});
+
+// AI ovoz uchun: matnni shu diktor gapiradigan shevaga o'girish (mijoz ko'rib tuzatadi)
+router.post('/voices/:id/dialect', requireUser, verifyCsrf, async (req, res) => {
+  const dl = require('../dialect');
+  const v = get("SELECT id, dialects FROM voices WHERE id = ? AND status = 'approved'", Number(req.params.id));
+  const t = res.locals.t;
+  if (!v || !dl.parse(v.dialects).includes(req.body.dialect)) return res.status(400).json({ error: t('dialect.err_bad') });
+  try {
+    res.json({ text: await dl.convert({ text: req.body.text, dialect: req.body.dialect, userId: req.user.id }) });
+  } catch (err) {
+    if (!(err instanceof dl.DialectError)) throw err;
+    res.status(err.status).json({ error: t({ DAY_LIMIT: 'dialect.err_limit', TEXT_REQUIRED: 'tts.err_text', AI_FAILED: 'dialect.err_ai' }[err.code] || 'dialect.err_bad') });
+  }
+});
+
 // Egasi ruxsati: kulgili ohang va ovoz effektlari (multfilm, robot...). Standart — yoqilgan
 router.post('/voices/:id/fun', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT id FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
@@ -435,7 +465,7 @@ router.post('/voices/:id/order', requireUser, verifyCsrf, (req, res, next) => {
   try {
     orderId = orders.create({
       buyerId: req.user.id, voiceId: req.params.id, hours: req.body.hours, pkg: req.body.package, license: req.body.license,
-      purpose: req.body.purpose, script: req.body.script, minorOk: req.body.minor_ok === '1',
+      purpose: dialectPurpose(req.body.purpose, req.body.dialect, res.locals.t), script: req.body.script, minorOk: req.body.minor_ok === '1',
     });
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;

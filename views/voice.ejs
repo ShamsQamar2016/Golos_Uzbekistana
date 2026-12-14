@@ -21,6 +21,7 @@
           <span class="vp-chip">👤 <%= t('gender.' + voice.gender) %></span>
           <span class="vp-chip o">🌐 <%= t('lang.' + voice.language) %></span>
           <span class="vp-chip"><%= t('age.' + voice.age_group) %></span>
+          <% (voice.dialects ? String(voice.dialects).split(',') : []).forEach(function (d) { %><span class="vp-chip">🗣 <%= t('dialect.' + d) %></span><% }) %>
           <% if (voice.category === 'famous') { %><span class="vp-chip">★ <%= voice.profession ? t('profession.' + voice.profession) : t('category.famous') %> · ✓ <%= t('voice.verified') %></span><% } %>
           <% if (aiOn) { %><span class="vp-chip o">✨ AI</span><% } %>
         </div>
@@ -105,6 +106,14 @@
         <div class="search-try tts-samples">
           <span class="muted small"><%= t('ttsx.title') %></span>
           <% ['greet', 'ad', 'wish', 'book', 'news', 'ivr'].forEach(function (k) { %><button type="button" class="chip" data-sample="<%= t('ttsx.t_' + k) %>"><%= t('ttsx.l_' + k) %></button><% }) %>
+        </div>
+        <% } %>
+        <% var vd = voice.dialects ? String(voice.dialects).split(',') : []; if (vd.length && !isLegend) { %>
+        <div class="dialect-box" data-dialect-url="/voices/<%= voice.id %>/dialect" data-done="<%= t('dialect.done') %>" data-pick="<%= t('dialect.pick') %>">
+          <label>🗣 <%= t('dialect.speak_in') %>
+            <select name="dialect_pick"><option value=""><%= t('dialect.literary') %></option><% vd.forEach(function (d) { %><option value="<%= d %>"><%= t('dialect.' + d) %></option><% }) %></select></label>
+          <button type="button" class="btn btn-sm btn-ghost" data-dialect-btn data-busy="<%= t('dialect.busy') %>">🔄 <%= t('dialect.convert') %></button>
+          <span class="muted small dialect-status"><%= t('dialect.hint') %></span>
         </div>
         <% } %>
         <div class="tts-meta">
@@ -213,6 +222,10 @@
         <label><%= t('voice.purpose') %>
           <input type="text" name="purpose" maxlength="300" required placeholder="<%= t('voice.purpose_ph') %>">
         </label>
+        <% var od = voice.dialects ? String(voice.dialects).split(',') : []; if (od.length) { %>
+        <label>🗣 <%= t('dialect.order') %>
+          <select name="dialect"><option value=""><%= t('dialect.literary') %></option><% od.forEach(function (d) { %><option value="<%= d %>"><%= t('dialect.' + d) %></option><% }) %></select></label>
+        <% } %>
         <label><%= t('voice.script') %>
           <textarea name="script" rows="5" maxlength="20000" placeholder="<%= t('voice.script_ph') %>" <%= voice.is_minor ? 'required' : '' %>></textarea>
         </label>

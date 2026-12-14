@@ -14,7 +14,7 @@ const VOICE_COLS = `v.id, v.title, v.description, v.gender, v.age_group, v.langu
   v.profession, v.price_cents, v.plays, v.created_at, u.name AS owner_name, u.display_name AS owner_display, v.owner_id,
   (v.ai_consent = 1 AND v.ai_enabled = 1 AND v.ai_approved = 1 AND v.is_minor = 0) AS ai_on, v.ai_price_cents, v.is_minor,
   v.legend_name, v.legend_years, v.rating_sum, v.rating_count,
-  (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count, v.photo_path`;
+  (SELECT COUNT(*) FROM voice_demos d WHERE d.voice_id = v.id) AS demo_count, v.photo_path, v.dialects`;
 
 const SORTS = {
   // Standart: taniqlilar, keyin baholanganlar va ko'p tinglanganlar
@@ -23,7 +23,7 @@ const SORTS = {
   new: 'v.created_at DESC',
   price: 'v.price_cents ASC, v.plays DESC',
 };
-function listVoices({ category, gender, age, language, q, ai, sort, limit = 60 }) {
+function listVoices({ category, gender, age, language, q, ai, sort, dialect, limit = 60 }) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0'];
   // Afsonaviy bo'lim o'chiq bo'lsa, bunday ovozlar hech qayerda ko'rinmaydi
   if (!config.LEGEND_ENABLED) where.push("v.category != 'legend'");
@@ -36,6 +36,7 @@ function listVoices({ category, gender, age, language, q, ai, sort, limit = 60 }
     params.push(language);
   }
   if (ai) where.push('v.ai_consent = 1 AND v.ai_enabled = 1 AND v.ai_approved = 1 AND v.is_minor = 0');
+  if (require('../dialect').DIALECTS.includes(dialect)) { where.push("(',' || COALESCE(v.dialects, '') || ',') LIKE ?"); params.push('%,' + dialect + ',%'); }
   if (q) {
     // Bola ovozlarida ota-onaning ismi bo'yicha qidirib bo'lmaydi
     // Bola va afsonaviy ovozlarda egasining (ota-ona / merosxo'r) ismi bo'yicha qidirib bo'lmaydi
@@ -108,6 +109,7 @@ function catalog(category) {
       q: (req.query.q || '').trim(),
       ai: req.query.ai === '1',
       sort: SORTS[req.query.sort] ? req.query.sort : 'popular',
+      dialect: require('../dialect').DIALECTS.includes(req.query.dialect) ? req.query.dialect : '',
     };
     const famous = category === 'famous';
     // AI qidiruv: "30–40 yoshli jiddiy erkak ovoz" -> filtrlar + kalit so'zlar

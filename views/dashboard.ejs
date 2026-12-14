@@ -144,7 +144,17 @@
           </form><% } %></td>
         <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>
           <% if (v.status === 'rejected' && v.reject_reason) { %><div class="muted small"><%= t('dash.reason') %>: <%= v.reject_reason %></div><% } %></td>
-        <td><%= v.plays %></td>
+        <td><%= v.plays %>
+          <% if (!v.is_minor && v.category !== 'legend' && v.status !== 'rejected') { var mine = v.dialects ? String(v.dialects).split(',') : []; %>
+          <details class="dialect-edit"><summary class="small">🗣 <%= mine.length ? mine.map(function (d) { return t('dialect.' + d); }).join(', ') : t('dialect.set') %></summary>
+            <form method="post" action="/voices/<%= v.id %>/dialects" class="form tight">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <p class="muted small"><%= t('dialect.owner_hint') %></p>
+              <div class="dialect-grid"><% ['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].forEach(function (d) { %><label class="check small"><input type="checkbox" name="dialects" value="<%= d %>" <%= mine.includes(d) ? 'checked' : '' %>> <span><%= t('dialect.' + d) %></span></label><% }) %></div>
+              <button class="btn btn-sm">✓ <%= t('common.save') %></button>
+            </form>
+          </details>
+          <% } %></td>
         <td><% if (v.is_minor) { %><span class="tag tag-child">👶 <%= t('voice.minor_badge') %></span>
           <% } else if (v.category === 'legend' || v.status === 'rejected') { %><span class="muted small">—</span>
           <% } else { %>

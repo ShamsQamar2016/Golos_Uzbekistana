@@ -15,8 +15,9 @@ export default function Voice() {
   const [speed, setSpeed] = useState('normal');
   const [mood, setMood] = useState('lively');
   const [effect, setEffect] = useState('');
+  const [dl, setDl] = useState({ pick: '', busy: false, msg: null });
   const [tts, setTts] = useState({ busy: false, error: null, job: null });
-  const [ord, setOrd] = useState({ lic: 'standard', pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false });
+  const [ord, setOrd] = useState({ lic: 'standard', pkg: 'spot30', hours: '1', purpose: '', script: '', minor: false, busy: false, error: null, ok: false, dialect: '' });
 
   if (loading && !data) return <Loading />;
   if (!data) return <Screen><ErrorBox error={error} onRetry={() => reload()} /></Screen>;
@@ -37,7 +38,7 @@ export default function Voice() {
   const order = async () => {
     setOrd((o) => ({ ...o, busy: true, error: null }));
     try {
-      await post(`/voices/${v.id}/order`, { package: ord.pkg, license: ord.lic, hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor });
+      await post(`/voices/${v.id}/order`, { package: ord.pkg, license: ord.lic, hours, purpose: ord.purpose, script: ord.script, minor_ok: ord.minor, dialect: ord.dialect });
       setOrd((o) => ({ ...o, busy: false, ok: true }));
       refreshUser();
     } catch (e) { setOrd((o) => ({ ...o, busy: false, error: e })); }
@@ -95,6 +96,20 @@ export default function Voice() {
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 {['calm', 'normal', 'lively'].concat(v.ai_fun ? ['comic'] : []).map((o) => <Chip key={o} title={t('voice.mood_' + o)} active={mood === o} onPress={() => setMood(o)} />)}
               </View>
+              {v.dialects && v.dialects.length ? (
+                <>
+                  <T small>🗣 {t('dl.speak_in')}</T>
+                  <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                    <Chip title={t('dl.literary')} active={!dl.pick} onPress={() => setDl({ ...dl, pick: '' })} />
+                    {v.dialects.map((x) => <Chip key={x} title={t('dl.' + x)} active={dl.pick === x} onPress={() => setDl({ ...dl, pick: x })} />)}
+                  </View>
+                  {dl.pick ? <Button small kind="ghost" title={'🔄 ' + t('dl.convert')} busy={dl.busy} disabled={!txt.trim()} onPress={async () => {
+                    setDl({ ...dl, busy: true, msg: null });
+                    try { const r = await post(`/voices/${v.id}/dialect`, { text: txt, dialect: dl.pick }); setText(r.text); setDl({ ...dl, busy: false, msg: t('dl.done') }); } catch (e) { setDl({ ...dl, busy: false, msg: String(e.message) }); }
+                  }} /> : null}
+                  {dl.msg ? <T muted small>{dl.msg}</T> : null}
+                </>
+              ) : null}
               {v.ai_fun ? (
                 <>
                   <T small>{t('fx.title')}</T>
@@ -136,6 +151,15 @@ export default function Voice() {
               </View>
               {ord.pkg === 'hourly' ? <Field label={t('voice.hours')} value={ord.hours} onChangeText={(x) => setOrd((o) => ({ ...o, hours: x.replace(/\D/g, '') }))} keyboardType="number-pad" /> : null}
               <Field label={t('voice.purpose')} value={ord.purpose} onChangeText={(x) => setOrd((o) => ({ ...o, purpose: x }))} />
+              {v.dialects && v.dialects.length ? (
+                <>
+                  <T small>🗣 {t('dl.order')}</T>
+                  <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                    <Chip title={t('dl.literary')} active={!ord.dialect} onPress={() => setOrd((o) => ({ ...o, dialect: '' }))} />
+                    {v.dialects.map((x) => <Chip key={x} title={t('dl.' + x)} active={ord.dialect === x} onPress={() => setOrd((o) => ({ ...o, dialect: x }))} />)}
+                  </View>
+                </>
+              ) : null}
               <Field label={t('voice.script')} multiline value={ord.script} onChangeText={(x) => setOrd((o) => ({ ...o, script: x }))} />
               {v.is_minor ? <Check label={t('voice.minor_ok')} value={ord.minor} onChange={(x) => setOrd((o) => ({ ...o, minor: x }))} /> : null}
               <ErrorBox error={ord.error} />

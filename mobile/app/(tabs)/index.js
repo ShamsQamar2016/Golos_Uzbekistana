@@ -14,8 +14,9 @@ export default function Voices() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [gender, setGender] = useState('');
+  const [dialect, setDialect] = useState('');
   const [search, setSearch] = useState('');
-  const qs = new URLSearchParams({ q: search, category, gender }).toString();
+  const qs = new URLSearchParams({ q: search, category, gender, dialect }).toString();
   const { data, error, loading, reload } = useLoad(() => get('/voices?' + qs), [qs]);
 
   const header = (
@@ -48,6 +49,9 @@ export default function Voices() {
         <Chip title={t('voices.male')} active={gender === 'male'} onPress={() => setGender(gender === 'male' ? '' : 'male')} />
         <Chip title={t('voices.female')} active={gender === 'female'} onPress={() => setGender(gender === 'female' ? '' : 'female')} />
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        {['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].map((x) => <Chip key={x} title={'🗣 ' + t('dl.' + x)} active={dialect === x} onPress={() => setDialect(dialect === x ? '' : x)} />)}
+      </ScrollView>
       <ErrorBox error={error} onRetry={() => reload()} />
     </View>
   );

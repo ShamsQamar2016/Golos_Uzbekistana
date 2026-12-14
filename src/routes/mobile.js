@@ -153,7 +153,7 @@ router.get('/voice-form', needUser, (req, res) => {
     ai_label: req.t('new.ai_label'), ai_hint: req.t('new.ai_hint'),
     title_options: req.t('new.title_options'),
     display_name: req.user.display_name || require('../performer').label({ owner_name: req.user.name }),
-    genders: ['male', 'female'], ages: ['young', 'adult', 'senior'], languages: ['uz', 'ru', 'uz_ru'],
+    genders: ['male', 'female'], ages: ['young', 'adult', 'senior'], languages: ['uz', 'ru', 'uz_ru'], dialects: require('../dialect').DIALECTS,
   });
 });
 
@@ -262,6 +262,7 @@ function voiceJson(req, v) {
     price_per_hour_cents: v.price_cents,
     ai_on: Boolean(v.ai_on),
     ai_fun: v.ai_fun !== 0 && v.category !== 'legend', // kulgili ohang va effektlar ruxsati
+    dialects: require('../dialect').parse(v.dialects),
     ai_price_per_1000_cents: v.ai_price_cents,
     video_rate_per_100_words_cents: video.liveRate(v),
     plays: v.plays,
@@ -274,12 +275,26 @@ function voiceJson(req, v) {
 router.get('/voices', async (req, res) => {
   const q = req.query;
   const category = ['regular', 'famous', 'retro', 'legend'].includes(q.category) ? q.category : null;
-  const filters = { gender: q.gender || '', age: q.age || '', language: q.language || '', q: String(q.q || '').trim() };
+  const filters = { gender: q.gender || '', age: q.age || '', language: q.language || '', q: String(q.q || '').trim(), dialect: require('../dialect').DIALECTS.includes(q.dialect) ? q.dialect : '' };
   const limit = Math.min(Number(q.limit) || 60, 200);
   // «Reklama uchun jarangdor ovoz» kabi tasvir — AI/so'z tahlili bilan (bo'sh natija qaytmaydi)
   const smart = filters.q ? await require('../voice-search').smartSearch((f) => listVoices({ ...f, category, limit }), filters, req.ip) : null;
   const rows = smart ? smart.voices : listVoices({ ...filters, category, limit });
   res.json({ voices: rows.slice(0, limit).map((v) => voiceJson(req, v)), smart: Boolean(smart && smart.ai) });
+});
+
+// AI ovoz: matnni diktor shevasiga o'girish { text, dialect } -> { text }
+router.post('/voices/:id/dialect', needUser, async (req, res) => {
+  const dl = require('../dialect');
+  const b = req.body || {};
+  const v = get("SELECT id, dialects FROM voices WHERE id = ? AND status = 'approved'", Number(req.params.id));
+  if (!v || !dl.parse(v.dialects).includes(b.dialect)) return fail(res, 400, 'BAD_DIALECT', 'dialect.err_bad');
+  try {
+    res.json({ text: await dl.convert({ text: b.text, dialect: b.dialect, userId: req.user.id }) });
+  } catch (err) {
+    if (!(err instanceof dl.DialectError)) throw err;
+    fail(res, err.status, err.code, { DAY_LIMIT: 'dialect.err_limit', TEXT_REQUIRED: 'tts.err_text', AI_FAILED: 'dialect.err_ai' }[err.code] || 'dialect.err_bad');
+  }
 });
 
 router.get('/voices/:id', (req, res) => {
@@ -420,7 +435,8 @@ router.post('/voices/:id/order', needUser, (req, res) => {
   const b = req.body || {};
   try {
     const id = orders.create({
-      buyerId: req.user.id, voiceId: req.params.id, hours: b.hours, pkg: b.package, license: b.license, purpose: b.purpose, script: b.script, minorOk: Boolean(b.minor_ok),
+      buyerId: req.user.id, voiceId: req.params.id, hours: b.hours, pkg: b.package, license: b.license, script: b.script, minorOk: Boolean(b.minor_ok),
+      purpose: require('../dialect').DIALECTS.includes(b.dialect) ? `🗣 ${req.t('dialect.' + b.dialect)} — ${String(b.purpose || '')}`.slice(0, 300) : b.purpose,
     });
     res.status(201).json({ order_id: id });
   } catch (err) {

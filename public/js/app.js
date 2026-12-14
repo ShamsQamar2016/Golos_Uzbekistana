@@ -843,6 +843,30 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   });
+  // ---- AI ovoz: matnni diktor shevasiga o'girish ----
+  document.querySelectorAll('[data-dialect-btn]').forEach(function (btn) {
+    var box = btn.closest('.dialect-box');
+    var form = btn.closest('form');
+    var st = box.querySelector('.dialect-status');
+    btn.addEventListener('click', function () {
+      var d = box.querySelector('select[name=dialect_pick]').value;
+      var ta = form.querySelector('textarea[name=text]');
+      if (!d) { st.textContent = box.dataset.pick || '—'; return; }
+      if (!ta.value.trim()) { ta.focus(); return; }
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = btn.dataset.busy;
+      var body = new URLSearchParams(); body.append('text', ta.value); body.append('dialect', d);
+      fetch(box.dataset.dialectUrl, { method: 'POST', body: body, headers: { 'x-csrf-token': csrf }, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) { st.textContent = res.j.error || 'Error'; return; }
+          ta.value = res.j.text; ta.dispatchEvent(new Event('input', { bubbles: true }));
+          st.textContent = '✓ ' + (box.dataset.done || '');
+        })
+        .catch(function () { st.textContent = 'Error'; })
+        .then(function () { btn.disabled = false; btn.textContent = label; });
+    });
+  });
   var vw = document.getElementById('video-wait');
   if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
 })();

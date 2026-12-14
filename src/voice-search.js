@@ -100,6 +100,7 @@ async function smartSearch(list, filters, ip) {
   if (!looksLikeDescription(q)) return { voices: direct, ai: null }; // 1–2 so'z (ism, nom) — oddiy qidiruv
   const ai = (await interpret(q, ip)) || simpleParse(q);
   const f = {
+    dialect: filters.dialect || require('./dialect').detect(q) || '',
     gender: filters.gender || (ai.gender !== 'any' ? ai.gender : ''),
     age: filters.age || (ai.age !== 'any' ? ai.age : ''),
     language: filters.language || (ai.language !== 'any' ? ai.language : ''),
@@ -110,6 +111,7 @@ async function smartSearch(list, filters, ip) {
   if (!found.length && f.age) found = list({ ...base, age: '' });
   if (!found.length && f.language) found = list({ ...base, age: '', language: '' });
   if (!found.length) found = list({ ...base, age: '', language: '', gender: '' });
+  if (!found.length && f.dialect) found = list({ ...base, age: '', language: '', gender: '', dialect: '' });
   return { voices: rank(direct.concat(found.filter((v) => !direct.some((d) => d.id === v.id))), ai.keywords), ai: { ...f, keywords: ai.keywords } };
 }
 

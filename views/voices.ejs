@@ -33,6 +33,10 @@
       <option value=""><%= t('filter.age') %>: <%= t('filter.all') %></option>
       <% ['child','teen','young','adult','senior'].forEach(function (a) { %><option value="<%= a %>" <%= filters.age === a ? 'selected' : '' %>><%= t('age.' + a) %></option><% }) %>
     </select>
+    <select name="dialect" aria-label="<%= t('dialect.title') %>">
+      <option value="">🗣 <%= t('dialect.title') %>: <%= t('filter.all') %></option>
+      <% ['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].forEach(function (d) { %><option value="<%= d %>" <%= filters.dialect === d ? 'selected' : '' %>>🗣 <%= t('dialect.' + d) %></option><% }) %>
+    </select>
     <select name="sort" aria-label="<%= t('filter.sort') %>">
       <% ['popular','rating','new','price'].forEach(function (s) { %><option value="<%= s %>" <%= filters.sort === s ? 'selected' : '' %>><%= t('filter.sort') %>: <%= t('sort.' + s) %></option><% }) %>
     </select>
