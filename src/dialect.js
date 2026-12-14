@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const { get, run } = require('./db');
 const config = require('./config');
 
-const DIALECTS = ['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'];
+const DIALECTS = ['adabiy', 'toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'];
 
 /** "xorazm,andijon" -> ['xorazm','andijon'] (faqat ma'lumlari, tartib saqlanadi) */
 function parse(value) {
@@ -19,6 +19,7 @@ const serialize = (list) => parse((Array.isArray(list) ? list : [list]).join(','
 
 /** Shevalarning qisqa tavsifi — AI uchun (inglizcha) */
 const NOTES = {
+  adabiy: 'Standard literary Uzbek (adabiy til): rewrite any dialect words and endings into correct standard literary Uzbek as used on TV and radio; keep it natural, not bookish.',
   toshkent: 'Tashkent dialect: Russian-influenced everyday speech, "-yapti" → "-vot(ti)"/"-yapti" mixed, frequent "-da" particles, "boryapman" → "boryapman/boravotman", "nima" → "nima gap", words like "brat", "zo\'r", "nimaga".',
   fargona: 'Fergana dialect (Fergana valley): "-yapti" → "-votti", softer vowels, "nima qilyapsan" → "nima qilvotsan", "kelyapti" → "kelvotti", "qayoqqa" for "qayerga".',
   andijon: 'Andijan dialect (Fergana valley, Kipchak influence): "-yapti" → "-votti/-vatti", "boryapman" → "borvottim/barvottiman", "nima" → "nima", "qayerga" → "qayoqqa", "ha" → "xo\'p", lively intonation.',
@@ -92,6 +93,7 @@ async function convert({ text, dialect, userId }) {
 function detect(text) {
   const s = String(text || '').toLowerCase();
   const map = [
+    ['adabiy', /adabiy|адабий|литератур/],
     ['xorazm', /xorazm|хоразм|хорезм/], ['andijon', /andijon|андижон|андижан/], ['namangan', /namangan|наманган/],
     ['fargona', /farg.?ona|фарғона|фаргона|фергана/], ['samarqand', /samarqand|самарқанд|самарканд/], ['buxoro', /buxoro|бухоро|бухара/],
     ['toshkent', /toshkent|тошкент|ташкент/], ['qashqadaryo', /qashqadaryo|қашқадарё|кашкадар/], ['surxondaryo', /surxondaryo|сурхондарё|сурхандар/],

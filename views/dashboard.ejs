@@ -150,7 +150,7 @@
             <form method="post" action="/voices/<%= v.id %>/dialects" class="form tight">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <p class="muted small"><%= t('dialect.owner_hint') %></p>
-              <div class="dialect-grid"><% ['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].forEach(function (d) { %><label class="check small"><input type="checkbox" name="dialects" value="<%= d %>" <%= mine.includes(d) ? 'checked' : '' %>> <span><%= t('dialect.' + d) %></span></label><% }) %></div>
+              <div class="dialect-grid"><% ['adabiy', 'toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].forEach(function (d) { %><label class="check small"><input type="checkbox" name="dialects" value="<%= d %>" <%= mine.includes(d) ? 'checked' : '' %>> <span><%= t('dialect.' + d) %></span></label><% }) %></div>
               <button class="btn btn-sm">✓ <%= t('common.save') %></button>
             </form>
           </details>

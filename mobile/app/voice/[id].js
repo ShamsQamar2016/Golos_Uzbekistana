@@ -155,7 +155,7 @@ export default function Voice() {
                 <>
                   <T small>🗣 {t('dl.order')}</T>
                   <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                    <Chip title={t('dl.literary')} active={!ord.dialect} onPress={() => setOrd((o) => ({ ...o, dialect: '' }))} />
+                    <Chip title={t('dl.any')} active={!ord.dialect} onPress={() => setOrd((o) => ({ ...o, dialect: '' }))} />
                     {v.dialects.map((x) => <Chip key={x} title={t('dl.' + x)} active={ord.dialect === x} onPress={() => setOrd((o) => ({ ...o, dialect: x }))} />)}
                   </View>
                 </>

@@ -7,7 +7,7 @@ const { run } = require('../src/db');
 const dl = require('../src/dialect');
 
 test('shevalar ro\'yxati tozalanadi va saqlanadi', () => {
-  assert.deepStrictEqual(dl.parse('xorazm, nomalum ,andijon'), ['andijon', 'xorazm']);
+  assert.deepStrictEqual(dl.parse('xorazm, nomalum ,andijon,adabiy'), ['adabiy', 'andijon', 'xorazm']);
   assert.strictEqual(dl.serialize(['xorazm', 'xorazm', 'bad']), 'xorazm');
   assert.strictEqual(dl.serialize([]), null);
   assert.strictEqual(dl.detect('Xorazmcha gapiradigan diktor'), 'xorazm');

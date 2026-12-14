@@ -82,7 +82,7 @@
       <details class="dialect-edit">
         <summary>🗣 <%= t('dialect.set') %> <span class="muted small">(<%= t('common.optional') %>)</span></summary>
         <p class="muted small"><%= t('dialect.owner_hint') %></p>
-        <div class="dialect-grid"><% ['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].forEach(function (d) { %><label class="check small"><input type="checkbox" name="dialects" value="<%= d %>" <%= [].concat(form.dialects || []).includes(d) ? 'checked' : '' %>> <span><%= t('dialect.' + d) %></span></label><% }) %></div>
+        <div class="dialect-grid"><% ['adabiy', 'toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].forEach(function (d) { %><label class="check small"><input type="checkbox" name="dialects" value="<%= d %>" <%= [].concat(form.dialects || []).includes(d) ? 'checked' : '' %>> <span><%= t('dialect.' + d) %></span></label><% }) %></div>
       </details>
 
       <div class="kind-wrap" <%= form.who === 'child' ? 'hidden' : '' %>>

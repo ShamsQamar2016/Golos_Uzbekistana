@@ -50,7 +50,7 @@ export default function Voices() {
         <Chip title={t('voices.female')} active={gender === 'female'} onPress={() => setGender(gender === 'female' ? '' : 'female')} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
-        {['toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].map((x) => <Chip key={x} title={'🗣 ' + t('dl.' + x)} active={dialect === x} onPress={() => setDialect(dialect === x ? '' : x)} />)}
+        {['adabiy', 'toshkent', 'fargona', 'andijon', 'namangan', 'samarqand', 'buxoro', 'xorazm', 'qashqadaryo', 'surxondaryo', 'qoraqalpoq'].map((x) => <Chip key={x} title={'🗣 ' + t('dl.' + x)} active={dialect === x} onPress={() => setDialect(dialect === x ? '' : x)} />)}
       </ScrollView>
       <ErrorBox error={error} onRetry={() => reload()} />
     </View>
