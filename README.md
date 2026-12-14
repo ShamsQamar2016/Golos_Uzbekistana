@@ -245,6 +245,11 @@ Mobil ilova (Expo SDK 58, `mobile/` papkasi) shu API orqali ishlaydi.
 QR-kodni skanerlang (telefon va kompyuter bitta Wi-Fi'da bo'lsin; bo'lmasa — `mobile-tunnel.bat`).
 Ilova `mobile/app.json` dagi `extra.apiUrl` manziliga (`https://sonomedia.uz`) ulanadi.
 
+**Yangilash (EAS Update).** Ilova o'zi yangilanadi: `update.bat` (Windows) o'zgarishlarni `preview` kanaliga yuboradi,
+o'rnatilgan ilovalar keyingi ochilishda yuklab oladi va «Yangilash» taklif qiladi. `runtimeVersion` = ilova versiyasi
+(`app.json` → `version`): yangi **native** paket (kamera, galereya, mikrofon va h.k.) qo'shilsa — `version` ni oshiring
+va `apk.bat` bilan yangi APK yig'ing; faqat JS/ekran o'zgarishlari uchun `update.bat` yetadi.
+
 Ilovada: ovozlar katalogi va namunalar, AI ovoz, jonli buyurtmalar (mijoz va ijrochi/ota-ona tomoni),
 matndan video (bepul ssenariy, tahrirlash, o'z rasmlari, tirik diktor), kabinet, AI yordamchi, 3 til, kunduzgi/tungi rejim.
 Ovoz joylash va afsonaviy ovozlar — faqat saytda (ilova saytni ochadi).

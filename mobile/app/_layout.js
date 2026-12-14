@@ -1,10 +1,43 @@
+import { useEffect, useRef } from 'react';
+import { Alert, AppState } from 'react-native';
+import * as Updates from 'expo-updates';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from '../src/app-context';
 import { Loading } from '../src/ui';
 
+/**
+ * Ilovaning o'zi yangilanishi (EAS Update): ochilganda va har 30 daqiqada (ilovaga qaytilganda) yangi versiya
+ * bormi — tekshiradi, bo'lsa orqa fonda yuklab oladi va «Yangilash» taklif qiladi. APK qayta o'rnatish shart emas.
+ */
+function useAutoUpdate(t) {
+  const last = useRef(0);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return undefined;
+    const check = async () => {
+      if (asked.current || Date.now() - last.current < 30 * 60 * 1000) return;
+      last.current = Date.now();
+      try {
+        const r = await Updates.checkForUpdateAsync();
+        if (!r.isAvailable) return;
+        await Updates.fetchUpdateAsync();
+        asked.current = true;
+        Alert.alert('🎉 ' + t('upd.title'), t('upd.text'), [
+          { text: t('upd.later'), style: 'cancel' },
+          { text: t('upd.now'), onPress: () => Updates.reloadAsync().catch(() => {}) },
+        ]);
+      } catch { /* internet yo'q — keyingi safar */ }
+    };
+    check();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    return () => sub.remove();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function Root() {
   const { c, t, ready, dark } = useApp();
+  useAutoUpdate(t);
   if (!ready) return <Loading />;
   return (
     <>

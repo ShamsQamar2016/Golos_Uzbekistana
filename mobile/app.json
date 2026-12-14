@@ -2,7 +2,7 @@
   "expo": {
     "name": "Golos Uzbekistana",
     "slug": "golos-uzbekistana",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -59,6 +59,14 @@
         "projectId": "f1d7572e-8baf-44d4-84a6-4ec826e82459"
       }
     },
-    "owner": "golos-uzbekistana"
+    "owner": "golos-uzbekistana",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f1d7572e-8baf-44d4-84a6-4ec826e82459",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

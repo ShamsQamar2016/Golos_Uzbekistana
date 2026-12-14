@@ -2,6 +2,8 @@
 import { useCallback, useState } from 'react';
 import { Alert, Image, Linking, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import { router, useFocusEffect } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { API_URL, get, money, post, upload } from '../../src/api';
@@ -174,6 +176,9 @@ export default function Account() {
           </>
         )}
       </Card>
+      <T muted small style={{ textAlign: 'center' }}>
+        v{(Constants.expoConfig && Constants.expoConfig.version) || ''}{Updates.updateId ? ' · ' + String(Updates.updateId).slice(0, 8) : ''}
+      </T>
     </Screen>
   );
 }
