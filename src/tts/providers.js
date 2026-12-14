@@ -75,6 +75,16 @@ async function readError(res) {
   return err;
 }
 
+/** ElevenLabs modeli: admin panelda tanlangani (sozlama), bo'lmasa — Render'dagi ELEVENLABS_MODEL */
+const ELEVEN_MODELS = ['eleven_multilingual_v2', 'eleven_v3', 'eleven_flash_v2_5', 'eleven_turbo_v2_5'];
+function elevenModel() {
+  try {
+    const row = require('../db').get("SELECT value FROM settings WHERE key = 'eleven_model'");
+    if (row && ELEVEN_MODELS.includes(row.value)) return row.value;
+  } catch { /* baza hali tayyor emas */ }
+  return config.ELEVENLABS_MODEL;
+}
+
 /* ---------------- Demo: kalitsiz, mahalliy sinov uchun ---------------- */
 // Haqiqiy ovoz yaratmaydi: matndagi har bir so'z uchun qisqa signal chaladi.
 // Sayt, balans, API va to'lovlar zanjirini tekshirish uchun.
@@ -139,16 +149,20 @@ const elevenlabs = {
     if (!res.ok && res.status !== 404) throw await readError(res);
   },
   async synthesize(voice, providerVoiceId, text, opts = {}) {
+    const model = opts.model || elevenModel();
+    let stability = MOODS[opts.mood] ? MOODS[opts.mood].stability : config.ELEVENLABS_STABILITY;
+    // v3 modeli barqarorlikni faqat 0 / 0.5 / 1 qiymatlarida qabul qiladi
+    if (/^eleven_v3/.test(model)) stability = stability < 0.25 ? 0 : stability < 0.75 ? 0.5 : 1;
     const res = await fetch(`${ELEVEN}/text-to-speech/${encodeURIComponent(providerVoiceId)}?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': config.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
       body: JSON.stringify({
         text,
-        model_id: opts.model || config.ELEVENLABS_MODEL,
+        model_id: model,
         // O'xshashlikni oshirish: ovoz egasiga imkon qadar yaqin
         voice_settings: {
           // Kayfiyat: vazmin — barqarorroq, jonli — ohang erkinroq va ifodaliroq
-          stability: MOODS[opts.mood] ? MOODS[opts.mood].stability : config.ELEVENLABS_STABILITY,
+          stability,
           similarity_boost: config.ELEVENLABS_SIMILARITY,
           style: MOODS[opts.mood] ? MOODS[opts.mood].style : 0,
           use_speaker_boost: true,
@@ -376,4 +390,11 @@ async function speakWith(fb, voice, text, opts) {
   }
 }
 
-module.exports = { fallbackProvider, current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };
+/** Admin solishtiruvi uchun: to'g'ridan-to'g'ri zaxira xizmatda */
+function speakWithFallback(voice, text, opts) {
+  const fb = fallbackProvider();
+  if (!fb) throw new ProviderError('zaxira xizmat sozlanmagan');
+  return speakWith(fb, voice, text, opts);
+}
+
+module.exports = { speakWithFallback, elevenModel, ELEVEN_MODELS, PROVIDERS, fallbackProvider, current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };

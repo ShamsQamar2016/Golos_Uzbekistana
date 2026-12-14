@@ -225,12 +225,12 @@ router.post('/backups', verifyCsrf, (req, res) => {
 
 /* ---------- AI ovoz sinovi: ikki modelni solishtirish ---------- */
 
-const COMPARE_MODELS = ['eleven_v3', 'eleven_multilingual_v2'];
+const COMPARE_MODELS = ['eleven_multilingual_v2', 'eleven_v3'];
 function aiVoicesList() {
   return all("SELECT id, title FROM voices WHERE status = 'approved' AND ai_consent = 1 AND ai_enabled = 1 AND ai_approved = 1 AND is_minor = 0 AND category != 'legend' ORDER BY title");
 }
 router.get('/tts-test', (req, res) => {
-  res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results: null, form: {}, error: null, models: COMPARE_MODELS });
+  res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results: null, form: {}, error: null, models: COMPARE_MODELS, active: require('../tts/providers').elevenModel() });
 });
 router.post('/tts-test', verifyCsrf, async (req, res) => {
   const config = require('../config');
@@ -238,20 +238,43 @@ router.post('/tts-test', verifyCsrf, async (req, res) => {
   const voice = require('../tts/service').aiVoice(req.body.voice_id);
   const text = String(req.body.text || '').trim().slice(0, 500);
   const form = { voice_id: Number(req.body.voice_id), text };
-  const render = (results, error) => res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results, form, error, models: COMPARE_MODELS });
+  const render = (results, error) => res.render('admin/tts-test', { title: res.locals.t('admin.tts_test'), voices: aiVoicesList(), results, form, error, models: COMPARE_MODELS, active: providers.elevenModel() });
   if (!voice || !text) return render(null, res.locals.t('auth.err_required'));
   if (config.TTS_PROVIDER !== 'elevenlabs') return render(null, 'TTS_PROVIDER=elevenlabs emas');
   const results = [];
+  const active = providers.elevenModel();
   for (const model of COMPARE_MODELS) {
     try {
-      const out = await providers.speak(voice, text, { model });
-      results.push({ model, src: `data:${out.mime};base64,${out.buffer.toString('base64')}`, current: model === config.ELEVENLABS_MODEL });
+      const pv = providers.PROVIDERS.elevenlabs;
+      const out = await pv.synthesize(voice, await providers.voiceIdFor(voice), require('../tts/normalize-uz').normalize(text), { model, mood: 'lively' });
+      results.push({ model, src: `data:${out.mime};base64,${out.buffer.toString('base64')}`, current: model === active, choosable: true });
     } catch (err) {
-      results.push({ model, error: String(err.message).slice(0, 300) });
+      results.push({ model, error: String(err.message).slice(0, 300), choosable: true });
+    }
+  }
+  // Zaxira xizmat (NeuronAI) ham — solishtirish uchun
+  const fb = providers.fallbackProvider();
+  if (fb) {
+    try {
+      const n = await providers.speakWithFallback(voice, require('../tts/normalize-uz').normalize(text), { mood: 'lively' });
+      results.push({ model: fb.name + ' (zaxira)', src: `data:${n.mime};base64,${n.buffer.toString('base64')}` });
+    } catch (err) {
+      results.push({ model: fb.name + ' (zaxira)', error: String(err.message).slice(0, 300) });
     }
   }
   const sample = `/audio/${voice.id}`;
   render({ results, sample, similarity: config.ELEVENLABS_SIMILARITY, stability: config.ELEVENLABS_STABILITY }, null);
+});
+
+// Admin ElevenLabs modelini tanlaydi (Render'ga kirmasdan). Bo'sh — Render'dagi ELEVENLABS_MODEL
+router.post('/tts-model', verifyCsrf, (req, res) => {
+  const m = String(req.body.model || '');
+  const providers = require('../tts/providers');
+  if (providers.ELEVEN_MODELS.includes(m)) run("INSERT INTO settings (key, value) VALUES ('eleven_model', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", m);
+  else run("DELETE FROM settings WHERE key = 'eleven_model'");
+  require('../telegram').notifyAdmin(`🎧 ElevenLabs modeli o'zgartirildi: ${providers.elevenModel()} (${req.user.name})`);
+  res.flash('flash.saved');
+  res.redirect('/admin/tts-test');
 });
 
 /* ---------- Videolar ---------- */
