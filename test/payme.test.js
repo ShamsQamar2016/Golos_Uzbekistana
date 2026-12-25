@@ -47,3 +47,31 @@ test('ChangePassword: yangi kalit qabul qilinadi, eskisi rad etiladi', async () 
   assert.strictEqual((await rpc('CheckTransaction', { id: 'yoq' })).error.code, -32504, 'eski kalit endi ishlamaydi');
   require('../src/db').run("DELETE FROM settings WHERE key = 'payme_key_changed'");
 });
+
+test('test rejimi (PAYME_TEST=1): to\'ldirish faqat admin uchun, oddiy foydalanuvchiga pul tushmaydi', async () => {
+  const pay = require('../src/payments');
+  const { get } = require('../src/db');
+  const uid = makeUser('oddiy@t.uz');
+  const boss = makeUser('boss@t.uz', { role: 'admin' });
+  // Test rejimi yoqilishidan oldin ochilgan ikki so'rov: biri yangi, biri Payme'da boshlangan
+  const eski = pay.createTopup(uid, 'payme', 100000);
+  const boshlangan = pay.createTopup(uid, 'payme', 100000);
+  const amount = 100000 * 100;
+  assert.ok((await rpc('CreateTransaction', { id: 'tx-old', time: Date.now(), amount, account: { order_id: String(boshlangan) } })).result);
+  process.env.PAYME_TEST = '1';
+  try {
+    assert.throws(() => pay.createTopup(uid, 'payme', 100000), (e) => e.code === 'PROVIDER_OFF');
+    assert.strictEqual(pay.anyEnabled(), false);
+    assert.strictEqual(pay.anyEnabled(get('SELECT * FROM users WHERE id = ?', uid)), false);
+    assert.strictEqual((await rpc('CheckPerformTransaction', { amount, account: { order_id: String(eski) } })).error.code, -31050);
+    assert.strictEqual((await rpc('CreateTransaction', { id: 'tx-new', time: Date.now(), amount, account: { order_id: String(eski) } })).error.code, -31050);
+    assert.strictEqual((await rpc('PerformTransaction', { id: 'tx-old' })).error.code, -31008);
+    assert.strictEqual(balance(uid), 0);
+    // Admin hisobi bilan Payme tekshiruvi to'liq ishlayveradi
+    const id = pay.createTopup(boss, 'payme', 100000);
+    assert.strictEqual((await rpc('CheckPerformTransaction', { amount, account: { order_id: String(id) } })).result.allow, true);
+    assert.ok((await rpc('CreateTransaction', { id: 'tx-boss', time: Date.now(), amount, account: { order_id: String(id) } })).result);
+    assert.strictEqual((await rpc('PerformTransaction', { id: 'tx-boss' })).result.state, 2);
+    assert.strictEqual((await rpc('CancelTransaction', { id: 'tx-boss', reason: 5 })).result.state, -2);
+  } finally { delete process.env.PAYME_TEST; }
+});

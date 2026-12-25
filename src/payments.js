@@ -19,12 +19,16 @@ const PAYME_TIMEOUT_MS = 12 * 3600 * 1000; // Payme talabi: 12 soatda yakunlanma
 
 const payme = {
   enabled: () => Boolean(process.env.PAYME_MERCHANT_ID && process.env.PAYME_KEY),
-  checkoutBase: () => (process.env.PAYME_TEST === '1' ? 'https://checkout.test.paycom.uz' : 'https://checkout.paycom.uz'),
+  // Test muhit (PAYME_TEST=1): test kartalari haqiqiy pul emas, shuning uchun to'ldirish faqat admin hisobi uchun ochiq
+  testMode: () => process.env.PAYME_TEST === '1',
+  openFor: (user) => payme.enabled() && (!payme.testMode() || Boolean(user && user.role === 'admin')),
+  checkoutBase: () => (payme.testMode() ? 'https://checkout.test.paycom.uz' : 'https://checkout.paycom.uz'),
 };
 const click = {
   enabled: () => Boolean(process.env.CLICK_SERVICE_ID && process.env.CLICK_MERCHANT_ID && process.env.CLICK_SECRET_KEY),
 };
-const anyEnabled = () => payme.enabled() || click.enabled();
+/** Shu foydalanuvchi (berilmasa — oddiy mijoz) onlayn to'ldira oladimi */
+const anyEnabled = (user) => payme.openFor(user) || click.enabled();
 
 /* ---------- Valyuta kursi ---------- */
 let rateCache = { value: 0, at: 0 };
@@ -61,9 +65,11 @@ class PayError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
+const userById = (id) => get('SELECT id, role FROM users WHERE id = ?', Number(id) || 0);
+
 function createTopup(userId, provider, amountUzs) {
   const amount = Math.round(Number(amountUzs));
-  if (!['payme', 'click'].includes(provider) || !(provider === 'payme' ? payme.enabled() : click.enabled())) throw new PayError('PROVIDER_OFF');
+  if (!['payme', 'click'].includes(provider) || !(provider === 'payme' ? payme.openFor(userById(userId)) : click.enabled())) throw new PayError('PROVIDER_OFF');
   if (!(amount >= MIN_UZS && amount <= MAX_UZS)) throw new PayError('BAD_AMOUNT');
   const r = rate();
   if (!r) throw new PayError('NO_RATE');
@@ -164,7 +170,7 @@ function paymeReceiptDetail(t) {
 
 function findOrder(account, amount) {
   const t = get("SELECT * FROM topups WHERE id = ? AND provider = 'payme'", Number((account || {}).order_id));
-  if (!t) return { err: PE.ORDER };
+  if (!t || !payme.openFor(userById(t.user_id))) return { err: PE.ORDER };
   if (Number(amount) !== t.amount_uzs * 100) return { err: PE.AMOUNT };
   return { t };
 }
@@ -199,7 +205,7 @@ function paymeHandle(method, p = {}) {
       const t = byPaymeId(p.id);
       if (!t) return { error: PE.TRANS };
       if (t.pstate === 2) return { result: { transaction: String(t.id), perform_time: t.perform_time, state: 2 } };
-      if (t.pstate !== 1) return { error: PE.CANT };
+      if (t.pstate !== 1 || !payme.openFor(userById(t.user_id))) return { error: PE.CANT };
       if (now - t.create_time > PAYME_TIMEOUT_MS) {
         run("UPDATE topups SET pstate = -1, state = 'cancelled', reason = 4, cancel_time = ? WHERE id = ?", now, t.id);
         return { error: PE.CANT };

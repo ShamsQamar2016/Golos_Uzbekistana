@@ -225,6 +225,7 @@ router.get('/config', (req, res) => {
     ai_min_charge_cents: config.AI_MIN_CHARGE_CENTS,
     min_payout_cents: config.MIN_PAYOUT_CENTS,
     legend_enabled: config.LEGEND_ENABLED,
+    online_topup: require('../payments').anyEnabled(req.user), // balansni onlayn to'ldirish shu odamga ochiqmi (Payme test rejimida — faqat admin)
     video: {
       prices: video.priceTable(),
       durations: video.DURATIONS,

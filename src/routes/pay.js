@@ -74,4 +74,4 @@ router.get('/admin/topups', requireAdmin, (req, res) => {
 module.exports = { callbacks, router };
 
 // Ishga tushganda kursni darhol olamiz (forma birinchi ochilishdayoq ko'rinsin)
-if (pay.anyEnabled() && !process.env.USD_UZS_RATE) pay.refreshRate();
+if ((pay.payme.enabled() || pay.click.enabled()) && !process.env.USD_UZS_RATE) pay.refreshRate();
