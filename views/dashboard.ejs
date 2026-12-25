@@ -47,7 +47,7 @@
         <label class="chip-radio"><input type="radio" name="preset" value="<%= a %>" <%= i === 1 ? 'checked' : '' %>><span><%= a.toLocaleString('ru-RU') %></span></label><% }) %></div>
       <label class="small"><%= t('topup.amount') %>
         <input type="number" name="amount" min="<%= pay.min %>" step="1000" value="100000" required data-rate="<%= pay.rate %>"></label>
-      <p class="muted small topup-usd">≈ <b>$<%= (Math.floor(100000 / pay.rate * 100) / 100).toFixed(2) %></b> · <%= t('topup.rate', { rate: Math.round(pay.rate).toLocaleString('ru-RU') }) %></p>
+      <p class="muted small topup-usd"><%= t('topup.how') %></p>
       <div class="topup-btns">
         <% if (pay.payme) { %><button class="btn btn-payme" name="provider" value="payme">Payme</button><% } %>
         <% if (pay.click) { %><button class="btn btn-click" name="provider" value="click">Click</button><% } %>
@@ -65,7 +65,7 @@
     <h2 class="h3"><%= t('dash.payout_title') %></h2>
     <form method="post" action="/payouts" class="form form-inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <label><%= t('dash.payout_amount') %><input type="number" name="amount" min="1" step="0.01" required></label>
+      <label><%= t('dash.payout_amount') %><% if (uzsRate) { %><input type="number" name="amount_uzs" min="<%= Math.ceil(somValue(minPayout)) %>" step="100" required><% } else { %><input type="number" name="amount" min="1" step="0.01" required><% } %></label>
       <label class="grow"><%= t('dash.payout_method') %><input type="text" name="method" maxlength="200" required placeholder="<%= t('dash.payout_method_ph') %>"></label>
       <button class="btn"><%= t('dash.payout_btn') %></button>
     </form>
@@ -139,7 +139,7 @@
           <% if (v.status === 'approved' && v.category !== 'legend') { %>
           <form method="post" action="/voices/<%= v.id %>/video-rate" class="form-inline tight video-rate" title="<%= t('video.rate_hint') %>">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <span class="small">🎥 $</span><input type="number" name="rate" min="0.5" max="50" step="0.1" placeholder="<%= (videoRates[v.id] / 100).toFixed(2) %>" value="<%= v.video_rate_cents ? (v.video_rate_cents / 100).toFixed(2) : '' %>">
+            <% if (uzsRate) { %><span class="small">🎥</span><input type="number" name="rate_uzs" min="0" step="100" placeholder="<%= somValue(videoRates[v.id]) %>" value="<%= v.video_rate_cents ? somValue(v.video_rate_cents) : '' %>"><span class="small"><%= somWord %></span><% } else { %><span class="small">🎥 $</span><input type="number" name="rate" min="0.5" max="50" step="0.1" placeholder="<%= (videoRates[v.id] / 100).toFixed(2) %>" value="<%= v.video_rate_cents ? (v.video_rate_cents / 100).toFixed(2) : '' %>"><% } %>
             <span class="small">/ 100 <%= t('video.words') %></span><button class="btn btn-sm btn-ghost">✓</button>
           </form><% } %></td>
         <td><span class="status status-<%= v.status %>"><%= t('voice.status.' + v.status) %></span>

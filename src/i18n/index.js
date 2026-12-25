@@ -11,9 +11,8 @@ function fill(str, vars) {
   return str.replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? String(vars[k]) : m));
 }
 
-function money(cents) {
-  return '$' + (cents / 100).toFixed(2).replace(/\.00$/, '');
-}
+const som = require('../som');
+const money = som.usd; // ichki (admin) sahifalar uchun
 
 /** SQLite UTC vaqtini Toshkent vaqtida ko'rsatadi: 2026-11-24 15:30 */
 function dt(sqlUtc) {
@@ -28,9 +27,10 @@ function translator(locale) {
   const fallback = LOCALES[DEFAULT].dict;
   const defaults = {
     share: config.OWNER_SHARE_PERCENT,
-    price: money(config.REGULAR_PRICE_CENTS),
-    ai: money(config.AI_PRICE_CENTS_PER_1K),
-    min: money(config.MIN_PAYOUT_CENTS),
+    price: som.money(config.REGULAR_PRICE_CENTS, locale),
+    ai: som.money(config.AI_PRICE_CENTS_PER_1K, locale),
+    min: som.money(config.MIN_PAYOUT_CENTS, locale),
+    rate_min: som.money(50, locale), rate_max: som.money(5000, locale),
     review: config.REVIEW_DAYS,
     rev: config.MAX_REVISIONS,
   };
@@ -71,7 +71,10 @@ function middleware(req, res, next) {
   res.locals.htmlLang = LOCALES[locale].htmlLang;
   res.locals.locales = Object.entries(LOCALES).map(([code, l]) => ({ code, label: l.label, short: l.short }));
   res.locals.t = translator(locale);
-  res.locals.money = money;
+  // Narx va balans so'mda; admin sahifalarida dollarda (u yerda narxlar dollarda kiritiladi)
+  const admin = req.path.startsWith('/admin');
+  res.locals.money = (cents) => (admin ? money(cents) : som.money(cents, locale));
+  res.locals.somValue = (cents) => som.value(cents);
   res.locals.dt = dt;
   // Buyurtma paketlari: narx va nomi
   res.locals.pkgPrice = (base, pkg) => require('../orders').packagePrice(base, pkg, 1);
@@ -79,16 +82,8 @@ function middleware(req, res, next) {
     ? res.locals.t('pkg.' + o.package) : res.locals.t('pkg.what_hourly', { h: o.hours }))
     + (o.license === 'broadcast' ? ' · 📺 ' + res.locals.t('lic.broadcast_short') : '');
   res.locals.licMult = config.LICENSE_BROADCAST_MULT;
-  // Narx so'mda (taxminiy, Markaziy bank kursi bo'yicha): "≈ 87 000 so'm". Kurs noma'lum bo'lsa — bo'sh.
-  res.locals.uzsRate = (() => { try { return require('../payments').rate() || 0; } catch { return 0; } })();
-  res.locals.somWord = { ru: 'сум', 'uz-cyrl': 'сўм' }[res.locals.locale] || "so'm";
-  res.locals.som = (cents) => {
-    const r = res.locals.uzsRate;
-    if (!r || !cents) return '';
-    const v = (cents / 100) * r;
-    const n = v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
-    return '≈ ' + n.toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' ' + res.locals.somWord;
-  };
+  res.locals.uzsRate = som.rate();
+  res.locals.somWord = som.WORD[locale];
   res.locals.performer = (v) => require('../performer').label(v);
   res.locals.userAvatar = (u) => require('../avatar').url(u);
   res.locals.voicePhoto = (v) => (v && v.photo_path && !v.is_minor && v.category !== 'legend' ? '/voice-photo/' + v.photo_path : null);

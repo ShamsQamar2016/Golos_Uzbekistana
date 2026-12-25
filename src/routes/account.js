@@ -123,6 +123,7 @@ router.get('/dashboard', requireUser, (req, res) => {
     refBonus: config.REF_BONUS_CENTS,
     pay: { on: require('../payments').anyEnabled(req.user), payme: require('../payments').payme.openFor(req.user), click: require('../payments').click.enabled(), rate: require('../payments').rate(), min: require('../payments').MIN_UZS },
     refMin: config.REF_MIN_ORDER_CENTS,
+    minPayout: config.MIN_PAYOUT_CENTS,
   });
 });
 
@@ -453,7 +454,8 @@ router.post('/voices/:id/video-rate', requireUser, verifyCsrf, (req, res) => {
   const v = get('SELECT id FROM voices WHERE id = ? AND owner_id = ?', Number(req.params.id), req.user.id);
   if (v) {
     const raw = String(req.body.rate || '').trim().replace(',', '.');
-    const cents = raw ? Math.round(Number(raw) * 100) : null;
+    const uzs = String(req.body.rate_uzs || '').trim();
+    const cents = uzs ? require('../som').toCents(uzs) : raw ? Math.round(Number(raw) * 100) : null;
     if (cents === null || (Number.isFinite(cents) && cents >= 50 && cents <= 5000)) {
       run('UPDATE voices SET video_rate_cents = ? WHERE id = ?', cents, v.id);
       res.flash('flash.saved');
@@ -611,7 +613,11 @@ router.get('/orders/:id/result', requireUser, async (req, res, next) => {
 /* ---------- Pul yechib olish ---------- */
 
 router.post('/payouts', requireUser, verifyCsrf, (req, res) => {
-  const cents = Math.round(Number(String(req.body.amount || '').replace(',', '.')) * 100);
+  const som = require('../som');
+  // So'mda kiritiladi, balansdan kurs bo'yicha yechiladi. Yaxlitlash tufayli 1 sent farq bo'lsa — butun balans olinadi
+  let cents = req.body.amount_uzs ? som.toCents(req.body.amount_uzs) : Math.round(Number(String(req.body.amount || '').replace(',', '.')) * 100);
+  if (cents > req.user.balance_cents && cents - req.user.balance_cents <= 1) cents = req.user.balance_cents;
+  const uzs = som.rate() ? som.value(cents) : null;
   const method = String(req.body.method || '').trim().slice(0, 200);
   if (!Number.isFinite(cents) || cents < config.MIN_PAYOUT_CENTS || !method) {
     res.flash('flash.payout_invalid', 'err');
@@ -619,7 +625,7 @@ router.post('/payouts', requireUser, verifyCsrf, (req, res) => {
   }
   try {
     tx(() => {
-      const r = run('INSERT INTO payouts (user_id, amount_cents, method) VALUES (?, ?, ?)', req.user.id, cents, method);
+      const r = run('INSERT INTO payouts (user_id, amount_cents, amount_uzs, method) VALUES (?, ?, ?, ?)', req.user.id, cents, uzs, method);
       changeBalance(req.user.id, -cents, 'payout', `#${r.lastInsertRowid}`);
     });
   } catch (err) {
@@ -630,7 +636,7 @@ router.post('/payouts', requireUser, verifyCsrf, (req, res) => {
     throw err;
   }
   const sum = (cents / 100).toFixed(2);
-  require('../telegram').notifyAdmin(`💳 Pul yechish so'rovi: ${req.user.name} — ${sum} USD\n${config.PUBLIC_URL || ''}/admin/payouts`);
+  require('../telegram').notifyAdmin(`💳 Pul yechish so'rovi: ${req.user.name} — ${uzs ? som.group(uzs) + " so'm (" + sum + ' USD)' : sum + ' USD'}\n${config.PUBLIC_URL || ''}/admin/payouts`);
   res.flash('flash.payout_requested');
   res.redirect('/dashboard');
 });

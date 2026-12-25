@@ -9,7 +9,7 @@
     <tr>
       <td><%= p.id %></td>
       <td><b><%= p.user_name %></b><div class="muted small"><%= p.user_email %> · <%= dt(p.created_at) %></div></td>
-      <td class="num"><b><%= money(p.amount_cents) %></b></td>
+      <td class="num"><b><%= p.amount_uzs ? p.amount_uzs.toLocaleString('ru-RU') + ' ' + somWord : money(p.amount_cents) %></b><% if (p.amount_uzs) { %> <small class="muted"><%= money(p.amount_cents) %></small><% } %></td>
       <td><code><%= p.method %></code></td>
       <td><span class="status status-<%= p.status %>"><%= t('payout.status.' + p.status) %></span></td>
       <td><% if (p.status === 'pending') { %>

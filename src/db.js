@@ -406,6 +406,7 @@ if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email_
   addColumn('users', 'email_verified_at', 'TEXT');    // pochta tasdiqlangan vaqt; avval ochilgan hisoblar tasdiqlangan hisoblanadi
   db.exec("UPDATE users SET email_verified_at = COALESCE(created_at, datetime('now'))");
 }
+addColumn('payouts', 'amount_uzs', 'INTEGER');       // so'rov vaqtidagi so'm miqdori (admin shuncha o'tkazadi)
 addColumn('orders', 'reminded_at', 'TEXT');           // muddatdan 24 soat oldin eslatma yuborilgan
 addColumn('orders', 'overdue_notified', 'INTEGER NOT NULL DEFAULT 0'); // muddat o'tgani haqida xabar
 addColumn('orders', 'license', 'TEXT');               // standard | broadcast

@@ -13,7 +13,7 @@ const crypto = require('node:crypto');
 const { get, run } = require('./db');
 const config = require('./config');
 
-const usd = (c) => '$' + (c / 100).toFixed(2);
+const usd = (c, lang) => require('./som').money(c, lang).replace(/\u00a0/g, ' '); // narx so'mda
 const site = () => config.PUBLIC_URL || 'https://sonomedia.uz';
 
 const TXT = {
@@ -188,13 +188,13 @@ async function handleMessage(msg, tg) {
     const v = ttsVoice(pick[1]);
     if (!v) { await tg.send(chatId, tr(lang, 'voice_bad')); return true; }
     run('UPDATE tg_accounts SET voice_id = ? WHERE chat_id = ?', v.id, chatId);
-    await tg.send(chatId, tr(lang, 'voice_set', { title: v.title, id: v.id, price: usd(v.ai_price_cents) }));
+    await tg.send(chatId, tr(lang, 'voice_set', { title: v.title, id: v.id, price: usd(v.ai_price_cents, lang) }));
     return true;
   }
   if (!acc) return false; // ulanmagan: avvalgidek admin bilan aloqa
 
   if (/^\/(start|help|yordam)\b/i.test(text)) { await tg.send(chatId, tr(lang, 'help')); return true; }
-  if (/^\/balans\b/i.test(text)) { await tg.send(chatId, tr(lang, 'balance', { balance: usd(acc.balance_cents) })); return true; }
+  if (/^\/balans\b/i.test(text)) { await tg.send(chatId, tr(lang, 'balance', { balance: usd(acc.balance_cents, lang) })); return true; }
   if (/^\/sozlama\b/i.test(text)) { await tg.send(chatId, tr(lang, 'settings'), { reply_markup: settingsKeyboard(lang, acc) }); return true; }
   if (/^\/ovoz\b/i.test(text)) {
     const v = acc.voice_id && ttsVoice(acc.voice_id);
@@ -216,11 +216,11 @@ async function handleMessage(msg, tg) {
   if (clean.length > config.AI_MAX_CHARS) { await tg.send(chatId, tr(lang, 'too_long', { max: config.AI_MAX_CHARS })); return true; }
   const price = require('./tts/service').priceFor(voice, clean.length);
   await tg.send(chatId, tr(lang, 'quote', {
-    title: voice.title, chars: clean.length, price: usd(price), balance: usd(acc.balance_cents),
+    title: voice.title, chars: clean.length, price: usd(price, lang), balance: usd(acc.balance_cents, lang),
     speed: TXT[lang].speed[acc.speed || 'normal'], mood: TXT[lang].mood[acc.mood || 'lively'],
   }), {
     reply_to_message_id: msg.message_id,
-    reply_markup: { inline_keyboard: [[{ text: tr(lang, 'btn_tts', { price: usd(price) }), callback_data: 'tts:' + key }], [adminBtn]] },
+    reply_markup: { inline_keyboard: [[{ text: tr(lang, 'btn_tts', { price: usd(price, lang) }), callback_data: 'tts:' + key }], [adminBtn]] },
   });
   return true;
 }
@@ -262,14 +262,14 @@ async function handleCallback(cq, tg) {
     const balance = get('SELECT balance_cents FROM users WHERE id = ?', acc.user_id).balance_cents;
     const file = path.join(config.UPLOAD_DIR, job.result_path);
     await tg.sendAudio(chatId, fs.readFileSync(file), `golos-${job.id}${path.extname(file)}`, {
-      caption: tr(lang, 'done', { title: voice.title, price: usd(job.price_cents), balance: usd(balance) }),
+      caption: tr(lang, 'done', { title: voice.title, price: usd(job.price_cents, lang), balance: usd(balance, lang) }),
       title: voice.title, performer: 'Golos Uzbekistana', reply_to_message_id: p.messageId,
     });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) { console.error('Telegram TTS:', err.message); return tg.send(chatId, tr(lang, 'failed')); }
     const bal = get('SELECT balance_cents FROM users WHERE id = ?', acc.user_id).balance_cents;
     const key = { INSUFFICIENT_FUNDS: 'funds', TEXT_TOO_LONG: 'too_long', VOICE_NOT_AVAILABLE: 'voice_bad' }[err.code] || 'failed';
-    await tg.send(chatId, tr(lang, key, { balance: usd(bal), max: config.AI_MAX_CHARS }));
+    await tg.send(chatId, tr(lang, key, { balance: usd(bal, lang), max: config.AI_MAX_CHARS }));
   } finally {
     if (wait && wait.message_id) tg.api('deleteMessage', { chat_id: chatId, message_id: wait.message_id }).catch(() => {});
   }
@@ -299,7 +299,7 @@ function notifyUser(userId, key, vars = {}) {
 
 function fillVars(lang, vars) {
   const v = { ...vars };
-  for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0);
+  for (const k of Object.keys(v)) if (k.endsWith('_cents')) v[k.slice(0, -6)] = usd(Number(v[k]) || 0, lang);
   if (v.due) v.due = require('./i18n').dt(v.due);
   if (v.pkg) v.what = String(TXT[lang].pkg[v.pkg] || TXT[lang].pkg.hourly).replace('{hours}', v.hours)
     + (v.license === 'broadcast' ? (lang === 'ru' ? ' · 📺 ТВ/радио' : ' · 📺 TV/radio') : '');

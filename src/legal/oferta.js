@@ -11,7 +11,7 @@ module.exports = {
     [
      "Mijoz — Saytda ovoz, AI ovozlashtirish, video yoki audio reklama xizmatini buyurtma qiluvchi shaxs.",
      "Ovoz egasi (ijrochi) — o'z ovozini Saytga joylagan va buyurtmalarni bajaruvchi shaxs.",
-     "Balans — foydalanuvchining Saytdagi shaxsiy hisobi (AQSH dollarida yuritiladi).",
+     "Balans — foydalanuvchining Saytdagi shaxsiy hisobi (hisobi AQSH dollarida yuritiladi, Saytda Markaziy bank kursi bo'yicha so'mda ko'rsatiladi).",
      "Jonli buyurtma — ovoz egasi matnni o'zi o'qib, tayyor audiofaylni topshiradigan xizmat.",
      "AI xizmatlari — ovoz egasi ruxsati bilan sun'iy intellekt yordamida tayyorlanadigan audio va video."
     ]
@@ -134,7 +134,7 @@ module.exports = {
     [
      "Мижоз — Сайтда овоз, AI овозлаштириш, видео ёки аудио реклама хизматини буюртма қилувчи шахс.",
      "Овоз эгаси (ижрочи) — ўз овозини Сайтга жойлаган ва буюртмаларни бажарувчи шахс.",
-     "Баланс — фойдаланувчининг Сайтдаги шахсий ҳисоби (АҚШ долларида юритилади).",
+     "Баланс — фойдаланувчининг Сайтдаги шахсий ҳисоби (ҳисоби АҚШ долларида юритилади, Сайтда Марказий банк курси бўйича сўмда кўрсатилади).",
      "Жонли буюртма — овоз эгаси матнни ўзи ўқиб, тайёр аудиофайлни топширадиган хизмат.",
      "AI хизматлари — овоз эгаси рухсати билан сунъий интеллект ёрдамида тайёрланадиган аудио ва видео."
     ]
@@ -257,7 +257,7 @@ module.exports = {
     [
      "Клиент — лицо, заказывающее на Сайте голос, AI-озвучку, видео или аудиорекламу.",
      "Владелец голоса (исполнитель) — лицо, разместившее свой голос на Сайте и выполняющее заказы.",
-     "Баланс — личный счёт пользователя на Сайте (ведётся в долларах США).",
+     "Баланс — личный счёт пользователя на Сайте (учёт ведётся в долларах США, на Сайте суммы показываются в сумах по курсу Центрального банка).",
      "Живой заказ — услуга, при которой владелец голоса сам читает текст и сдаёт готовый аудиофайл.",
      "AI-услуги — аудио и видео, создаваемые с помощью искусственного интеллекта с разрешения владельца голоса."
     ]
