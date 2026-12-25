@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useApp } from '../../src/app-context';
 import { post } from '../../src/api';
-import { Button, Field, KeyboardSafe, T } from '../../src/ui';
+import { Button, Field, KeyboardSafe, ReportButton, T } from '../../src/ui';
 
 export default function Chat() {
   const { t, c } = useApp();
@@ -43,7 +43,7 @@ export default function Chat() {
             <T style={{ color: m.role === 'user' ? c.onPrimary : m.error ? c.red : c.text, fontStyle: m.note ? 'italic' : 'normal' }}>{m.text}</T>
           </View>
         )}
-        ListFooterComponent={busy ? <T muted>…</T> : null}
+        ListFooterComponent={busy ? <T muted>…</T> : msgs.some((m) => m.role === 'assistant' && !m.error) ? <ReportButton target="chat" /> : null}
       />
       <View style={{ flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
         <View style={{ flex: 1 }}><Field placeholder={t('chat.ph')} value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" maxLength={1000} onFocus={() => setTimeout(() => listRef.current && listRef.current.scrollToEnd({ animated: true }), 300)} /></View>

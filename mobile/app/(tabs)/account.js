@@ -6,14 +6,14 @@ import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { router, useFocusEffect } from 'expo-router';
 import { useApp } from '../../src/app-context';
-import { API_URL, get, money, post, upload } from '../../src/api';
-import { Avatar, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, NeedLogin, Notice, PasswordField, Screen, T, useLoad } from '../../src/ui';
+import { API_URL, dt, get, hasRate, money, post, upload } from '../../src/api';
+import { Avatar, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, LegalLinks, NeedLogin, Notice, PasswordField, Screen, T, useLoad } from '../../src/ui';
 
 const LANGS = [['uz', "O'zbekcha"], ['uz-cyrl', 'Ўзбекча'], ['ru', 'Русский']];
 
 export default function Account() {
   const { t, c, user, lang, setLang, logout, refreshUser } = useApp();
-  const dash = useLoad(() => (user ? get('/dashboard') : Promise.resolve(null)), [user && user.id]);
+  const dash = useLoad(() => (user ? get('/dashboard') : Promise.resolve(null)), [user && user.id, lang]);
   const cfg = useLoad(() => get('/config'), []);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('');
@@ -43,11 +43,11 @@ export default function Account() {
       </View>
     </Card>
   );
-  if (!user) return <Screen><NeedLogin />{langPicker}<Button kind="ghost" title={t('acc.site')} onPress={() => Linking.openURL(API_URL)} /></Screen>;
+  if (!user) return <Screen><NeedLogin />{langPicker}<Button kind="ghost" title={t('acc.site')} onPress={() => Linking.openURL(API_URL)} /><LegalLinks /></Screen>;
 
   const requestPayout = async () => {
     setPay({ busy: true, error: null, ok: false });
-    try { await post('/payouts', { amount_usd: amount, method }); setPay({ busy: false, error: null, ok: true }); setAmount(''); dash.reload(true); refreshUser(); } catch (e) { setPay({ busy: false, error: e, ok: false }); }
+    try { await post('/payouts', hasRate() ? { amount_uzs: amount.replace(/[^\d]/g, ''), method } : { amount_usd: amount, method }); setPay({ busy: false, error: null, ok: true }); setAmount(''); dash.reload(true); refreshUser(); } catch (e) { setPay({ busy: false, error: e, ok: false }); }
   };
   const d = dash.data;
 
@@ -65,6 +65,7 @@ export default function Account() {
 
   return (
     <Screen onRefresh={() => { dash.reload(); refreshUser(); }}>
+      {user.email_pending ? <Card highlight><T>✉️ {t('verify.need')}</T><Button small kind="accent" title={t('verify.btn_open')} onPress={() => router.push('/verify')} /></Card> : null}
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Pressable onPress={() => setAv((x) => ({ ...x, open: !x.open }))} accessibilityRole="button" accessibilityLabel={t('avatar.change')}>
@@ -110,7 +111,7 @@ export default function Account() {
 
       <Card>
         <H size={16}>{t('acc.payout')}</H>
-        <Field label={t('acc.payout_amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+        <Field label={t('acc.payout_amount')} value={amount} onChangeText={setAmount} keyboardType={hasRate() ? 'number-pad' : 'decimal-pad'} />
         <Field label={t('acc.payout_method')} value={method} onChangeText={setMethod} />
         {cfg.data ? <T muted small>{t('acc.payout_min', { sum: money(cfg.data.min_payout_cents) })}</T> : null}
         <ErrorBox error={pay.error} />
@@ -134,7 +135,7 @@ export default function Account() {
         <ErrorBox error={dash.error} onRetry={() => dash.reload()} />
         {d && d.history.slice(0, 20).map((h) => (
           <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <T small muted style={{ flex: 1 }} numberOfLines={1}>{String(h.created_at).slice(0, 10)} · {h.note || h.type}</T>
+            <T small muted style={{ flex: 1 }} numberOfLines={1}>{dt(h.created_at)} · {h.note || h.type}</T>
             <T small style={{ color: h.amount_cents >= 0 ? c.green : c.text, fontWeight: '600' }}>{h.amount_cents >= 0 ? '+' : ''}{money(h.amount_cents)}</T>
           </View>
         ))}
@@ -176,6 +177,7 @@ export default function Account() {
           </>
         )}
       </Card>
+      <LegalLinks />
       <T muted small style={{ textAlign: 'center' }}>
         v{(Constants.expoConfig && Constants.expoConfig.version) || ''}{Updates.updateId ? ' · ' + String(Updates.updateId).slice(0, 8) : ''}
       </T>

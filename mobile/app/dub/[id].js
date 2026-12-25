@@ -6,10 +6,11 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useApp } from '../../src/app-context';
 import { get, mediaSource, money, patch, post } from '../../src/api';
 import { VideoShareBar } from '../../src/video-share';
-import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
+import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, ReportButton, Screen, T, useLoad, useSoleSound } from '../../src/ui';
 
 function Player({ path }) {
   const player = useVideoPlayer(mediaSource(path));
+  useSoleSound(player);
   return <VideoView player={player} nativeControls style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', borderRadius: 12 }} contentFit="contain" />;
 }
 const ts = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -132,6 +133,7 @@ export default function DubProject() {
           </Card>
         </>
       ) : null}
+      <ReportButton target={'dub:' + p.id} />
     </Screen>
   );
 }

@@ -4,12 +4,12 @@ import { ScrollView, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../src/app-context';
 import { get, money, post } from '../../src/api';
-import { AudioButton, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
+import { AudioButton, Badge, Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, ReportButton, Screen, T, useLoad } from '../../src/ui';
 
 export default function Voice() {
   const { id } = useLocalSearchParams();
-  const { t, user, refreshUser } = useApp();
-  const { data, error, loading, reload } = useLoad(() => Promise.all([get(`/voices/${id}`), get('/config')]), [id]);
+  const { t, user, refreshUser, lang } = useApp();
+  const { data, error, loading, reload } = useLoad(() => Promise.all([get(`/voices/${id}`), get('/config')]), [id, lang]);
   const [text, setText] = useState(null); // null — hali tegilmagan: namuna matn ko'rsatiladi
   const txt = text === null ? t('ttsx.t_greet') : text;
   const [speed, setSpeed] = useState('normal');
@@ -56,7 +56,7 @@ export default function Voice() {
         {v.description ? <T>{v.description}</T> : null}
         <T muted small>{v.is_minor ? t('voice.minor_owner') : v.owner_name ? `${t('voice.owner')}: ${v.owner_name}` : ''}</T>
         {v.rating ? <T>⭐ {v.rating} <T muted small>({v.rating_count})</T></T> : null}
-        <AudioButton path={v.sample_url} playTitle={t('voice.listen')} stopTitle={t('voice.stop')} />
+        <AudioButton path={v.sample_url} voiceId={v.id} playTitle={t('voice.listen')} stopTitle={t('voice.stop')} />
         {demos.map((d) => (
           <AudioButton key={d.id} small path={d.url} playTitle={'▶ ' + t('demo.' + d.kind) + (d.title ? ' — ' + d.title : '')} stopTitle={t('voice.stop')} />
         ))}
@@ -174,6 +174,7 @@ export default function Voice() {
           )}
         </Card>
       ) : null}
+      {isOwner ? null : <ReportButton target={'voice:' + v.id} />}
     </Screen>
   );
 }

@@ -10,13 +10,13 @@ import {
 } from 'expo-audio';
 import { useApp } from '../src/app-context';
 import { API_URL, get, upload } from '../src/api';
-import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, NeedLogin, Notice, Screen, T, useLoad } from '../src/ui';
+import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, NeedLogin, Notice, Screen, T, claimSound, playOnly, useLoad } from '../src/ui';
 
 const fmt = (ms) => { const s = Math.floor((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export default function VoiceNew() {
-  const { t, c, user } = useApp();
-  const info = useLoad(() => (user ? get('/voice-form') : Promise.resolve(null)), [user && user.id]);
+  const { t, c, user, lang } = useApp();
+  const info = useLoad(() => (user ? get('/voice-form') : Promise.resolve(null)), [user && user.id, lang]); // o'qiladigan matn tanlangan tilda
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const rec = useAudioRecorderState(recorder, 300);
   const [file, setFile] = useState(null); // { uri, name, mimeType, durationMs }
@@ -56,6 +56,7 @@ export default function VoiceNew() {
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) { Alert.alert('🎙', t('vn.mic_denied')); return; }
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    claimSound(player); // yozayotganda boshqa tovush chalinmasin
     setFile(null);
     await recorder.prepareToRecordAsync();
     recorder.record();
@@ -146,7 +147,7 @@ export default function VoiceNew() {
         </View>
         {file ? (
           <View style={{ gap: 6 }}>
-            <Button small kind="ghost" title={pst.playing ? '⏸ ' + t('vn.pause') : '▶ ' + t('vn.listen')} onPress={() => (pst.playing ? player.pause() : (pst.didJustFinish && player.seekTo(0), player.play()))} />
+            <Button small kind="ghost" title={pst.playing ? '⏸ ' + t('vn.pause') : '▶ ' + t('vn.listen')} onPress={() => (pst.playing ? player.pause() : (pst.didJustFinish && player.seekTo(0), playOnly(player)))} />
             {tooShort ? <Notice tone="gold">⚠️ {t('vn.too_short', { n: d.min_sample_sec })}</Notice> : <T small style={{ color: c.green }}>✓ {t('vn.recorded')}</T>}
           </View>
         ) : null}

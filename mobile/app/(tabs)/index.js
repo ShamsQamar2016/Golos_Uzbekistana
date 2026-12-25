@@ -10,14 +10,14 @@ import { Avatar, Badge, Button, Card, Chip, ErrorBox, Field, Hero, Loading, T, u
 const SUGGEST = ['ad', 'book', 'cartoon', 'formal', 'warm', 'young', 'senior', 'ru', 'kids', 'radio'];
 
 export default function Voices() {
-  const { t, c } = useApp();
+  const { t, c, lang, features } = useApp();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [gender, setGender] = useState('');
   const [dialect, setDialect] = useState('');
   const [search, setSearch] = useState('');
   const qs = new URLSearchParams({ q: search, category, gender, dialect }).toString();
-  const { data, error, loading, reload } = useLoad(() => get('/voices?' + qs), [qs]);
+  const { data, error, loading, reload } = useLoad(() => get('/voices?' + qs), [qs, lang]);
 
   const header = (
     <View style={{ gap: 10, marginBottom: 6 }}>
@@ -44,8 +44,8 @@ export default function Voices() {
       </ScrollView>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip title={t('voices.all')} active={!category} onPress={() => setCategory('')} />
-        <Chip title={t('voices.famous')} active={category === 'famous'} onPress={() => setCategory('famous')} />
-        <Chip title={t('voices.retro')} active={category === 'retro'} onPress={() => setCategory('retro')} />
+        {features.famous === false ? null : <Chip title={t('voices.famous')} active={category === 'famous'} onPress={() => setCategory('famous')} />}
+        {features.retro === false ? null : <Chip title={t('voices.retro')} active={category === 'retro'} onPress={() => setCategory('retro')} />}
         <Chip title={t('voices.male')} active={gender === 'male'} onPress={() => setGender(gender === 'male' ? '' : 'male')} />
         <Chip title={t('voices.female')} active={gender === 'female'} onPress={() => setGender(gender === 'female' ? '' : 'female')} />
       </View>

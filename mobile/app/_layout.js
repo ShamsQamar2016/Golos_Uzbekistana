@@ -53,6 +53,7 @@ function Root() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: t('auth.login'), presentation: 'modal' }} />
         <Stack.Screen name="register" options={{ title: t('auth.register'), presentation: 'modal' }} />
+        <Stack.Screen name="verify" options={{ title: t('verify.title'), presentation: 'modal' }} />
         <Stack.Screen name="voice/[id]" options={{ title: '' }} />
         <Stack.Screen name="video/[id]" options={{ title: t('video.script') }} />
         <Stack.Screen name="voice-new" options={{ title: t('vn.screen') }} />

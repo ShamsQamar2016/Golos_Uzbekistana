@@ -1712,4 +1712,5 @@ module.exports = {
   "new.err_send": "Не удалось отправить. Проверьте интернет и нажмите ещё раз: ваша запись на месте.",
   "try.sample_uz": "Assalomu alaykum! Ertalabki choy, issiq non va do'stlar suhbati — kuningiz shunday go'zal boshlansin.",
   "topup.how": "Платите в сумах, деньги зачисляются на баланс по курсу Центрального банка.",
+  "verify.later": "Подтвердить позже",
 };

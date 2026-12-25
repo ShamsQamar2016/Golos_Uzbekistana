@@ -89,7 +89,24 @@ export function upload(path, field, file, extra) {
   return api('POST', path, fd);
 }
 
+/** Narxlar so'mda (Markaziy bank kursi, /config dan). Kurs hali kelmagan bo'lsa — dollarda. Sayt bilan bir xil yaxlitlash (src/som.js) */
+let uzsRate = 0;
+export function setRate(r) { uzsRate = Number(r) > 1000 ? Number(r) : 0; }
+export const hasRate = () => uzsRate > 0;
+const WORD = { ru: 'сум', 'uz-cyrl': 'сўм', uz: "so'm" };
 export const money = (cents) => {
   const n = Number(cents || 0);
-  return (n < 0 ? '−$' : '$') + (Math.abs(n) / 100).toFixed(2).replace(/\.00$/, '');
+  const sign = n < 0 ? '−' : '';
+  if (!uzsRate) return sign + '$' + (Math.abs(n) / 100).toFixed(2).replace(/\.00$/, '');
+  const v = (Math.abs(n) / 100) * uzsRate;
+  const step = v >= 1000 ? 100 : 10;
+  return sign + String(Math.round(v / step) * step).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0' + (WORD[lang] || WORD.uz);
+};
+
+/** Server vaqti (UTC) -> Toshkent vaqti: 2026-12-26 15:30 */
+export const dt = (s, len = 16) => {
+  if (!s) return '';
+  const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? '' : 'Z'));
+  if (Number.isNaN(d.getTime())) return String(s).slice(0, len);
+  return new Date(d.getTime() + 5 * 3600 * 1000).toISOString().slice(0, len).replace('T', ' ');
 };

@@ -119,7 +119,7 @@ function requireUser(req, res, next) {
   if (!req.user) return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
   // Yangi hisob pochtasini tasdiqlamagan: sahifalarni ko'radi, lekin amal bajarish uchun avval kod kerak
   const write = !['GET', 'HEAD'].includes(req.method) || req.path === '/voices/new';
-  if (write && !/^\/me\/(delete|lang)/.test(req.path) && !/^\/hisob/.test(req.path) && require('./email-verify').pending(req.user)) {
+  if (write && !/^\/me\/(delete|lang)/.test(req.path) && !/^\/hisob/.test(req.path) && require('./email-verify').blocks(req.user)) {
     if (req.get('x-csrf-token') !== undefined) return res.status(403).json({ error: res.locals.t('verify.need') });
     res.flash('verify.need', 'err');
     return res.redirect('/verify?next=' + encodeURIComponent(['GET', 'HEAD'].includes(req.method) ? req.originalUrl : '/dashboard'));

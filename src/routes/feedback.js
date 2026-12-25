@@ -26,6 +26,21 @@ const upload = multer({
 });
 const ipHash = (ip) => crypto.createHash('sha256').update('fb:' + String(ip)).digest('hex').slice(0, 24);
 
+/** Fikr yoki shikoyatni saqlaydi va adminga xabar beradi (sayt va ilova uchun bitta qoida). Qaytaradi: { id } yoki { error } */
+function submit({ user, ip, kind, text, contact, page, image }) {
+  text = String(text || '').trim().slice(0, 3000);
+  if (text.length < 5) return { error: 'fb.err_text' };
+  const h = ipHash(ip);
+  if (get("SELECT COUNT(*) AS n FROM feedback WHERE ip_hash = ? AND created_at > datetime('now', '-1 day')", h).n >= PER_DAY) return { error: 'fb.err_limit' };
+  kind = KINDS.includes(kind) ? kind : 'idea';
+  contact = String(contact || '').trim().slice(0, 120) || (user ? user.email : '');
+  const r = run('INSERT INTO feedback (user_id, kind, text, contact, page, image_path, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    user ? user.id : null, kind, text, contact || null, String(page || '').slice(0, 200) || null, image || null, h);
+  const icon = { idea: '💡', bug: '🐞', complaint: '😟', praise: '👍' }[kind];
+  require('../telegram').notifyAdmin(`${icon} Yangi taklif #${r.lastInsertRowid} (${kind})${user ? ' — ' + user.name : ''}\n${text.slice(0, 600)}${contact ? '\n📇 ' + contact : ''}\n${config.PUBLIC_URL || ''}/admin/feedback`);
+  return { id: Number(r.lastInsertRowid) };
+}
+
 router.get('/taklif', (req, res) => {
   res.render('feedback', {
     title: res.locals.t('fb.title'), description: res.locals.t('fb.sub'),
@@ -44,21 +59,8 @@ router.post('/taklif', (req, res, next) => {
       const b = req.body;
       // Spam tuzog'i: odam ko'rmaydigan maydon to'ldirilgan bo'lsa — jim o'tkazib yuboramiz
       if (b.website) { drop(); res.flash('fb.thanks'); return res.redirect('/taklif'); }
-      const text = String(b.text || '').trim().slice(0, 3000);
-      if (text.length < 5) { drop(); res.flash('fb.err_text', 'err'); return res.redirect('/taklif'); }
-      const h = ipHash(req.ip);
-      if (get("SELECT COUNT(*) AS n FROM feedback WHERE ip_hash = ? AND created_at > datetime('now', '-1 day')", h).n >= PER_DAY) {
-        drop(); res.flash('fb.err_limit', 'err'); return res.redirect('/taklif');
-      }
-      const kind = KINDS.includes(b.kind) ? b.kind : 'idea';
-      const contact = String(b.contact || '').trim().slice(0, 120) || (req.user ? req.user.email : '');
-      const r = run(
-        'INSERT INTO feedback (user_id, kind, text, contact, page, image_path, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        req.user ? req.user.id : null, kind, text, contact || null, String(b.from || '').slice(0, 200) || null,
-        req.file ? path.basename(req.file.path) : null, h,
-      );
-      const icon = { idea: '💡', bug: '🐞', complaint: '😟', praise: '👍' }[kind];
-      require('../telegram').notifyAdmin(`${icon} Yangi taklif #${r.lastInsertRowid} (${kind})${req.user ? ' — ' + req.user.name : ''}\n${text.slice(0, 600)}${contact ? '\n📇 ' + contact : ''}\n${config.PUBLIC_URL || ''}/admin/feedback`);
+      const r = submit({ user: req.user, ip: req.ip, kind: b.kind, text: b.text, contact: b.contact, page: b.from, image: req.file && path.basename(req.file.path) });
+      if (r.error) { drop(); res.flash(r.error, 'err'); return res.redirect('/taklif'); }
       res.flash('fb.thanks');
       res.redirect('/taklif');
     });
@@ -98,3 +100,4 @@ router.get('/admin/feedback/img/:name', requireAdmin, (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.submit = submit;

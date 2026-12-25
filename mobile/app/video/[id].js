@@ -7,19 +7,20 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useApp } from '../../src/app-context';
 import { fullUrl, get, mediaSource, money, patch, post, upload, authHeaders } from '../../src/api';
 import { VideoShareBar } from '../../src/video-share';
-import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, Screen, T, useLoad } from '../../src/ui';
+import { Button, Card, Check, Chip, ErrorBox, Field, H, Loading, Notice, PreviewButton, ReportButton, Screen, T, useLoad, useSoleSound } from '../../src/ui';
 
 function Player({ path, aspect }) {
   const player = useVideoPlayer(mediaSource(path));
+  useSoleSound(player);
   const ratio = { '9:16': 9 / 16, '16:9': 16 / 9, '1:1': 1 }[aspect] || 16 / 9;
   return <VideoView player={player} nativeControls style={{ width: '100%', aspectRatio: ratio, maxHeight: 520, backgroundColor: '#000', borderRadius: 12 }} contentFit="contain" />;
 }
 
 export default function VideoProject() {
   const { id } = useLocalSearchParams();
-  const { t, c, user, refreshUser } = useApp();
+  const { t, c, user, refreshUser, features, lang } = useApp();
   const { data, error, loading, reload, setData } = useLoad(() => get(`/videos/${id}`), [id]);
-  const voices = useLoad(() => get('/video/voices'), []);
+  const voices = useLoad(() => get('/video/voices'), [lang]);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState(null);
   const [edit, setEdit] = useState(false);
@@ -141,7 +142,7 @@ export default function VideoProject() {
             ) : null}
             {currentVoice ? <PreviewButton small path={`/videos/${p.id}/preview-voice`} body={() => ({ voice: currentVoice })} title={t('video.preview_voice')} /> : null}
             <Check label={t('video.subtitles')} value={p.subtitles} onChange={(x) => act('sub', () => patch(`/videos/${p.id}`, { subtitles: x }))} />
-            <Check label={t('video.music')} value={p.music} onChange={(x) => act('mus', () => patch(`/videos/${p.id}`, { music: x }))} />
+            {features.music === false ? null : <Check label={t('video.music')} value={p.music} onChange={(x) => act('mus', () => patch(`/videos/${p.id}`, { music: x }))} />}
           </Card>
 
           {p.roles && p.roles.length ? (
@@ -206,6 +207,7 @@ export default function VideoProject() {
           </Card>
         </>
       ) : <ErrorBox error={err} />}
+      <ReportButton target={'video:' + p.id} />
     </Screen>
   );
 }

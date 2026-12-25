@@ -114,7 +114,7 @@ router.post('/register', auth.verifyCsrf, async (req, res) => {
 
 /* ---------- Pochtani tasdiqlash ---------- */
 const verifyPage = (req, res, next, error, status = 200) => res.status(status).render('verify', {
-  title: res.locals.t('verify.title'), next, error: error ? res.locals.t(error) : null, noindex: true,
+  title: res.locals.t('verify.title'), next, error: error ? res.locals.t(error) : null, noindex: true, canSkip: !require('../email-verify').blocks(req.user),
 });
 router.get('/verify', (req, res) => {
   if (!req.user) return res.redirect('/login?next=/verify');

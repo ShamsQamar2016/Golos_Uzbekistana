@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../src/app-context';
-import { API_URL } from '../src/api';
-import { Button, Check, ErrorBox, Field, PasswordField, Screen, T } from '../src/ui';
+import { Button, Check, ErrorBox, Field, LegalLinks, PasswordField, Screen, T } from '../src/ui';
 
 export default function Register() {
   const { t, register } = useApp();
@@ -16,7 +14,7 @@ export default function Register() {
     if (f.password.length < 8) return setError(new Error(t('auth.password_hint')));
     if (f.password !== f.password2) return setError(new Error(t('auth.err_match')));
     setBusy(true); setError(null);
-    try { await register({ ...f, email: f.email.trim() }); router.back(); } catch (e) { setError(e); }
+    try { const u = await register({ ...f, email: f.email.trim() }); if (u.email_pending) router.replace('/verify'); else router.back(); } catch (e) { setError(e); }
     setBusy(false);
   };
   return (
@@ -28,7 +26,7 @@ export default function Register() {
       <PasswordField label={t('auth.password2')} value={f.password2} onChangeText={set('password2')} />
       {mismatch ? <T small style={{ color: '#E5534B' }}>{t('auth.err_match')}</T> : null}
       <Check label={t('auth.agree')} value={f.agree} onChange={set('agree')} />
-      <Button kind="ghost" small title={t('auth.rules')} onPress={() => Linking.openURL(API_URL + '/rules')} />
+      <LegalLinks />
       <ErrorBox error={error} />
       <Button kind="accent" title={t('auth.register')} onPress={submit} busy={busy} disabled={!f.name || !f.email || !f.password || !f.password2 || mismatch || !f.agree} />
       <Button kind="ghost" title={t('auth.have_account')} onPress={() => router.replace('/login')} />

@@ -39,7 +39,7 @@ Ovozlarni tinglang, yoqqanini tanlang va buyurtma bering. Diktor matningizni o'z
 Ovoz egasi ruxsat bergan ovozlarda matningizni bir necha soniyada o'qitib oling. Tezlik va ohangni tanlang. Raqam, sana va qisqartmalar o'zbekcha to'g'ri o'qiladi.
 
 🎥 VIDEO YARATISH
-G'oyangizni yozing — ssenariy, rasmlar, diktor ovozi va musiqa bilan tayyor video.
+G'oyangizni yozing — ssenariy, rasmlar va diktor ovozi bilan tayyor video.
 
 🎧 AVVAL ESHITING
 Har bir ovozning namunalari bor. Matningizning boshini bepul eshitib, keyin buyurtma bering.
@@ -76,7 +76,7 @@ Golos Uzbekistana — маркетплейс профессиональных г
 Озвучьте текст за секунды голосом, владелец которого дал разрешение. Выбирайте скорость и интонацию. Числа, даты и сокращения на узбекском читаются правильно.
 
 🎥 СОЗДАНИЕ ВИДЕО
-Опишите идею — получите готовое видео со сценарием, картинками, голосом диктора и музыкой.
+Опишите идею — получите готовое видео со сценарием, картинками и голосом диктора.
 
 🎧 СНАЧАЛА ПОСЛУШАЙТЕ
 У каждого голоса есть демо. Послушайте начало своего текста бесплатно, затем заказывайте.
@@ -130,7 +130,7 @@ Kategoriya: **All other app types** (Reference, News, Productivity…).
 | Controlled substances (alkogol, tamaki, giyohvand) | No |
 | Gambling | No |
 | **User-generated content / foydalanuvchilar o'zaro aloqasi** | **Yes** — foydalanuvchilar ovoz va sharh joylaydi |
-| Moderation | Yes — ovozlar va sharhlar admin tekshiruvidan o'tadi, shikoyat qilish mumkin |
+| Moderation | Yes — oddiy ovoz darhol chiqadi va keyin tekshiriladi, qolganlari oldindan tekshiriladi; ilovada ovoz, video, dublyaj va AI suhbat ustidan «Shikoyat qilish» tugmasi bor (admin /admin/feedback da ko'radi) |
 | Shares user location | No |
 | Digital purchases | **No** (ilova ichida xarid yo'q) |
 

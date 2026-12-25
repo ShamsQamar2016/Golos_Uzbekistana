@@ -10,6 +10,7 @@
     <label><%= t('verify.code') %><span class="ifield" data-ic="🔢"><input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autocomplete="one-time-code" autofocus></span></label>
     <button class="btn btn-accent btn-lg btn-block"><%= t('verify.btn') %></button>
   </form>
+  <% if (canSkip) { %><p class="center" style="margin-top:14px"><a href="<%= next %>"><%= t('verify.later') %></a></p><% } %>
   <details class="small" style="margin-top:16px">
     <summary><%= t('verify.not_came') %></summary>
     <p class="muted"><%= t('verify.spam') %></p>

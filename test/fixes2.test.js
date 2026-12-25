@@ -41,7 +41,12 @@ test('yangi hisob: kod bilan tasdiqlanadi va tanlagan ovoziga qaytadi', async ()
   assert.equal(r.headers.get('location'), '/verify?next=%2Fvoices%2F1%23order');
   assert.equal(mailbox.length, 1);
   assert.equal(mailbox[0].to[0], 'yangi@test.uz');
-  // Tasdiqlanmaguncha amal bajarilmaydi, sahifalar ochiq
+  // Xat yetib borishi hali isbotlanmagan: hech kim to'xtatilmaydi, kod keyinroq ham kiritiladi
+  assert.equal((await b.get('/voices/new')).status, 200);
+  assert.ok((await (await b.get('/verify?next=/voices/new')).text()).includes('Keyinroq tasdiqlayman'));
+  run("INSERT INTO settings (key, value) VALUES ('email_verify_proof', datetime('now', '-1 hour'))");
+  assert.ok(!(await (await b.get('/verify')).text()).includes('Keyinroq tasdiqlayman'));
+  // Isbotlangan: tasdiqlanmaguncha amal bajarilmaydi, sahifalar ochiq
   assert.equal((await b.get('/dashboard')).status, 200);
   assert.ok((await b.get('/voices/new')).headers.get('location').startsWith('/verify'));
   assert.ok((await b.post('/api-keys', {}, '/verify')).status !== 200);
@@ -49,6 +54,19 @@ test('yangi hisob: kod bilan tasdiqlanadi va tanlagan ovoziga qaytadi', async ()
   const ok = await b.post('/verify', { code: codeOf(mailbox[0]), next: '/voices/1#order' }, '/verify');
   assert.equal(ok.headers.get('location'), '/voices/1#order');
   assert.equal((await b.get('/voices/new')).status, 200);
+});
+
+test('ketma-ket 5 kishi kodsiz qolsa yo\'l ochiladi, bitta to\'g\'ri kod tartibni tiklaydi', async () => {
+  const ev = require('../src/email-verify'); mailbox = [];
+  run("UPDATE settings SET value = datetime('now', '-1 hour') WHERE key = 'email_verify_proof'");
+  const ids = [];
+  for (let i = 0; i < 5; i++) { const id = makeUser(`kodsiz${i}@test.uz`); run('UPDATE users SET email_verified_at = NULL WHERE id = ?', id); ids.push(id); assert.equal(ev.trusted(), true); await ev.start(id, (k, v) => (v && v.code) || k); }
+  assert.equal(ev.trusted(), false);
+  const u = get('SELECT * FROM users WHERE id = ?', ids[0]);
+  assert.equal(ev.pending(u), true); assert.equal(ev.blocks(u), false);
+  assert.equal(ev.check(ids[4], codeOf(mailbox.at(-1))), null);
+  assert.equal(ev.trusted(), true); assert.equal(ev.blocks(u), true);
+  for (const id of ids) ev.markVerified(id);
 });
 
 test('pochtani xato yozgan bo\'lsa tuzatadi, birovning manzilini ololmaydi', async () => {
@@ -122,4 +140,29 @@ test('ovoz qo\'shishda xato: skriptga JSON qaytadi (yozuv sahifada qoladi)', asy
   const r = await b.post('/voices/new', { title: '' }, '/voices/new', { 'x-csrf-token': 'x' });
   assert.equal(r.status, 400);
   assert.ok((await r.json()).error);
+});
+
+test('ilova: shikoyat saqlanadi, namuna ochilganda emas tinglanganda sanaladi, pul yechish so\'mda', async () => {
+  const fs = require('node:fs'); const path = require('node:path'); const config = require('../src/config');
+  const o = makeUser('ilova@test.uz', { balance: 1501 }); const v = makeVoice(o);
+  fs.mkdirSync(path.join(config.UPLOAD_DIR, 'audio'), { recursive: true }); fs.writeFileSync(path.join(config.UPLOAD_DIR, 'audio', 'nm.mp3'), 'x');
+  run("UPDATE voices SET sample_path = 'audio/nm.mp3', consent_path = 'audio/boshqa.mp3' WHERE id = ?", v);
+  const api = (m, p, b, h = {}) => fetch(app.url + '/api/m/v1' + p, { method: m, headers: { 'Content-Type': 'application/json', ...h }, body: b && JSON.stringify(b) });
+  const rep = await api('POST', '/report', { target: 'voice:' + v, text: "Birovning ovozi: ruxsatsiz qo'yilgan" });
+  assert.equal(rep.status, 201);
+  const f = get('SELECT kind, page FROM feedback ORDER BY id DESC LIMIT 1');
+  assert.deepEqual({ ...f }, { kind: 'complaint', page: 'ilova: voice:' + v });
+  assert.equal((await api('POST', '/report', { text: '' })).status, 400);
+  const plays = () => get('SELECT plays FROM voices WHERE id = ?', v).plays;
+  assert.equal((await api('GET', `/voices/${v}/sample`, undefined, { 'x-play': '0' })).status, 200);
+  assert.equal(plays(), 0);
+  await api('POST', `/voices/${v}/play`); await api('POST', `/voices/${v}/play`);
+  assert.equal(plays(), 1);
+  const { token } = await (await api('POST', '/auth/login', { email: 'ilova@test.uz', password: 'Shoshilinch1' })).json();
+  const pay = await api('POST', '/payouts', { amount_uzs: '187600', method: 'Click' }, { Authorization: 'Bearer ' + token });
+  assert.equal(pay.status, 201);
+  assert.equal(get('SELECT balance_cents AS b FROM users WHERE id = ?', o).b, 0);
+  const cfg = await (await api('GET', '/config')).json();
+  assert.equal(cfg.uzs_rate, 12500);
+  assert.equal(cfg.features.calls, false);
 });

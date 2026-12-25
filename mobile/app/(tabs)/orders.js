@@ -4,11 +4,10 @@ import { Alert, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useApp } from '../../src/app-context';
-import { get, money, post, upload } from '../../src/api';
+import { dt, get, money, post, upload } from '../../src/api';
 import { AudioButton, Badge, Button, Card, Chip, ErrorBox, Field, Loading, NeedLogin, Notice, Screen, T, useLoad } from '../../src/ui';
 
 const TONE = { pending: 'gold', delivered: 'primary', disputed: 'red', completed: 'green', cancelled: 'muted', refunded: 'muted' };
-const date = (s) => (s ? String(s).slice(0, 16).replace('T', ' ') : '');
 
 function OrderCard({ o, onChanged }) {
   const { t, refreshUser } = useApp();
@@ -43,7 +42,7 @@ function OrderCard({ o, onChanged }) {
       {o.role === 'owner' && o.is_minor && o.status === 'pending' ? <Notice tone="gold">{t('orders.minor_note')}</Notice> : null}
       <T small><T small style={{ fontWeight: '600' }}>{t('orders.purpose')}: </T>{o.purpose}</T>
       {o.script ? <T small numberOfLines={mode === 'full' ? undefined : 6} onPress={() => setMode(mode === 'full' ? '' : 'full')}><T small style={{ fontWeight: '600' }}>{t('orders.text')}: </T>{o.script}</T> : null}
-      {o.status === 'pending' && o.due_at ? <T muted small>{t('orders.due', { d: date(o.due_at) })}</T> : null}
+      {o.status === 'pending' && o.due_at ? <T muted small>{t('orders.due', { d: dt(o.due_at) })}</T> : null}
       {o.revision_note && o.status === 'pending' ? <Notice tone="gold">✏️ {o.revision_note}</Notice> : null}
       {o.result_url ? <AudioButton small path={o.result_url} playTitle={t('orders.listen')} stopTitle={t('voice.stop')} /> : null}
       {o.video_id ? <Button small kind="ghost" title={'🎥 ' + t('tab.video')} onPress={() => router.push(`/video/${o.video_id}`)} /> : null}
@@ -79,9 +78,9 @@ function OrderCard({ o, onChanged }) {
 }
 
 export default function Orders() {
-  const { t, user } = useApp();
+  const { t, user, lang } = useApp();
   const [tab, setTab] = useState('mine');
-  const { data, error, loading, reload } = useLoad(() => (user ? get('/orders') : Promise.resolve(null)), [user && user.id]);
+  const { data, error, loading, reload } = useLoad(() => (user ? get('/orders') : Promise.resolve(null)), [user && user.id, lang]);
   useFocusEffect(useCallback(() => { if (user) reload(true); }, [user && user.id])); // eslint-disable-line react-hooks/exhaustive-deps
   if (!user) return <Screen><NeedLogin /></Screen>;
   const items = data ? data[tab] : [];

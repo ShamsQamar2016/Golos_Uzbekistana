@@ -81,7 +81,7 @@ router.use((req, res, next) => {
 
 function needUser(req, res, next) {
   if (!req.user) return fail(res, 401, 'AUTH_REQUIRED', 'm.err_auth');
-  if (req.method !== 'GET' && !/^\/(me\/delete|auth\/)/.test(req.path) && emailVerify.pending(req.user)) return fail(res, 403, 'EMAIL_UNVERIFIED', 'verify.need');
+  if (req.method !== 'GET' && !/^\/(me\/delete|auth\/)/.test(req.path) && emailVerify.blocks(req.user)) return fail(res, 403, 'EMAIL_UNVERIFIED', 'verify.need');
   next();
 }
 
@@ -89,6 +89,7 @@ function userJson(u) {
   return {
     id: u.id, name: u.name, email: u.email, phone: u.phone || null,
     email_pending: emailVerify.pending(u),
+    email_required: emailVerify.blocks(u),
     role: u.role, balance_cents: u.balance_cents, balance_usd: usd(u.balance_cents),
     display_name: u.display_name || null, public_name: require('../performer').label({ owner_name: u.name, owner_display: u.display_name }),
     avatar: u.avatar || null, avatar_url: require('../avatar').url(u, { png: true }),
@@ -244,6 +245,8 @@ router.get('/config', (req, res) => {
     ai_min_charge_cents: config.AI_MIN_CHARGE_CENTS,
     min_payout_cents: config.MIN_PAYOUT_CENTS,
     legend_enabled: config.LEGEND_ENABLED,
+    uzs_rate: require('../som').rate(), // narxlar so'mda ko'rsatiladi (1 USD necha so'm)
+    features: require('../features').features(), // bo'sh yoki tayyor bo'lmagan bo'limlar ilovada ham ko'rinmaydi
     online_topup: require('../payments').anyEnabled(req.user), // balansni onlayn to'ldirish shu odamga ochiqmi (Payme test rejimida — faqat admin)
     video: {
       prices: video.priceTable(),
@@ -930,19 +933,32 @@ router.get('/dashboard', needUser, (req, res) => {
 
 router.post('/payouts', needUser, (req, res) => {
   const b = req.body || {};
-  const cents = Math.round(Number(String(b.amount_usd || '').replace(',', '.')) * 100);
+  const som = require('../som');
+  let cents = b.amount_uzs ? som.toCents(b.amount_uzs) : Math.round(Number(String(b.amount_usd || '').replace(',', '.')) * 100);
+  if (cents > req.user.balance_cents && cents - req.user.balance_cents <= 1) cents = req.user.balance_cents;
+  const uzs = som.rate() ? som.value(cents) : null;
   const method = String(b.method || '').trim().slice(0, 200);
   if (!Number.isFinite(cents) || cents < config.MIN_PAYOUT_CENTS || !method) return fail(res, 400, 'BAD_INPUT', 'flash.payout_invalid');
   try {
     tx(() => {
-      const r = run('INSERT INTO payouts (user_id, amount_cents, method) VALUES (?, ?, ?)', req.user.id, cents, method);
+      const r = run('INSERT INTO payouts (user_id, amount_cents, amount_uzs, method) VALUES (?, ?, ?, ?)', req.user.id, cents, uzs, method);
       changeBalance(req.user.id, -cents, 'payout', `#${r.lastInsertRowid}`);
     });
   } catch (err) {
     if (err.code === 'INSUFFICIENT_FUNDS') return fail(res, 402, 'INSUFFICIENT_FUNDS', 'flash.payout_invalid');
     throw err;
   }
-  require('../telegram').notifyAdmin(`💳 Pul yechish so'rovi (ilova): ${req.user.name} — ${(cents / 100).toFixed(2)} USD\n${config.PUBLIC_URL || ''}/admin/payouts`);
+  require('../telegram').notifyAdmin(`💳 Pul yechish so'rovi (ilova): ${req.user.name} — ${uzs ? som.group(uzs) + " so'm (" + (cents / 100).toFixed(2) + ' USD)' : (cents / 100).toFixed(2) + ' USD'}\n${config.PUBLIC_URL || ''}/admin/payouts`);
+  res.status(201).json({ ok: true });
+});
+
+/* ---------- Shikoyat (Google Play talabi: AI va foydalanuvchi kontenti ustidan ilova ichida) ---------- */
+router.post('/report', (req, res) => {
+  const b = req.body || {};
+  const r = require('./feedback').submit({
+    user: req.user, ip: req.ip, kind: 'complaint', text: b.text, contact: b.contact, page: 'ilova: ' + String(b.target || '').replace(/[^\w:/ -]/g, '').slice(0, 80),
+  });
+  if (r.error) return fail(res, r.error === 'fb.err_limit' ? 429 : 400, 'BAD_INPUT', r.error);
   res.status(201).json({ ok: true });
 });
 

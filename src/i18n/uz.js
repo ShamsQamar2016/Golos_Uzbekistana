@@ -1712,4 +1712,5 @@ module.exports = {
   "new.err_send": "Yuborib bo'lmadi. Internetni tekshirib, qayta bosing: yozgan ovozingiz joyida turibdi.",
   "try.sample_uz": "Assalomu alaykum! Ertalabki choy, issiq non va do'stlar suhbati — kuningiz shunday go'zal boshlansin.",
   "topup.how": "So'mda to'laysiz, puli Markaziy bank kursi bo'yicha balansga tushadi.",
+  "verify.later": "Keyinroq tasdiqlayman",
 };

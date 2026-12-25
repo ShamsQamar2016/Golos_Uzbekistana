@@ -1,10 +1,10 @@
 // Umumiy UI bo'laklari: ekran, karta, tugma, maydon, audio tugma va h.k.
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router } from 'expo-router';
 import { useApp } from './app-context';
-import { mediaSource, post } from './api';
+import { API_URL, mediaSource, post } from './api';
 
 /**
  * Klaviatura ochilganda ekran pastini klaviatura tepasigacha ko'taradi (yozilayotgan matn doim ko'rinsin).
@@ -208,17 +208,38 @@ export function NeedLogin() {
   );
 }
 
-/** Audio tinglash tugmasi (token sarlavhasi bilan) */
-export function AudioButton({ path, playTitle, stopTitle, small }) {
-  const player = useAudioPlayer(mediaSource(path));
+/** Bir vaqtda faqat bitta tovush: yangisi boshlansa, avvalgisi to'xtaydi (audio, video, yozuvni eshitish) */
+let nowPlaying = null;
+export function claimSound(player) {
+  if (nowPlaying && nowPlaying !== player) { try { nowPlaying.pause(); } catch { /* ekran yopilgan — pleyer yo'q */ } }
+  nowPlaying = player;
+}
+export function playOnly(player) { claimSound(player); player.play(); }
+/** Video pleyer o'z tugmasi bilan boshlansa ham boshqa tovush to'xtaydi */
+export function useSoleSound(player) {
+  useEffect(() => {
+    const sub = player.addListener('playingChange', (e) => { if (e.isPlaying) claimSound(player); });
+    return () => sub.remove();
+  }, [player]);
+}
+
+/** Audio tinglash tugmasi (token sarlavhasi bilan). voiceId — ovoz namunasi: tinglash bosilganda sanaladi, ochilganda emas */
+export function AudioButton({ path, playTitle, stopTitle, small, voiceId }) {
+  const src = mediaSource(path);
+  const player = useAudioPlayer(voiceId ? { ...src, headers: { ...src.headers, 'x-play': '0' } } : src);
   const status = useAudioPlayerStatus(player);
+  const counted = useRef(false);
+  const play = () => {
+    playOnly(player);
+    if (voiceId && !counted.current) { counted.current = true; post(`/voices/${voiceId}/play`).catch(() => {}); }
+  };
   useEffect(() => { if (status.didJustFinish) player.seekTo(0); }, [status.didJustFinish, player]);
   return (
     <Button
       small={small}
       kind="ghost"
       title={status.playing ? stopTitle : playTitle}
-      onPress={() => (status.playing ? player.pause() : player.play())}
+      onPress={() => (status.playing ? player.pause() : play())}
     />
   );
 }
@@ -234,7 +255,7 @@ export function PreviewButton({ path, body, title, small, disabled }) {
     try {
       const r = await post(path, body());
       player.replace(mediaSource(r.url));
-      player.play();
+      playOnly(player);
       if (r.text) setMsg({ ok: true, text: '▶ «' + r.text + '»' });
     } catch (e) { setMsg({ ok: false, text: String(e.message) }); }
     setBusy(false);
@@ -250,13 +271,56 @@ export function PreviewButton({ path, body, title, small, disabled }) {
 /** So'rov holati uchun kichik yordamchi: data, error, loading, reload */
 export function useLoad(fn, deps) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
+  const seq = useRef(0); // tez almashtirilganda kech kelgan eski javob yangisini bosib ketmasin
   const load = async (quiet) => {
+    const my = ++seq.current;
     if (!quiet) setState((st) => ({ ...st, loading: true }));
-    try { setState({ data: await fn(), error: null, loading: false }); } catch (e) { setState((st) => ({ ...st, error: e, loading: false })); }
+    try {
+      const data = await fn();
+      if (my === seq.current) setState({ data, error: null, loading: false });
+    } catch (e) { if (my === seq.current) setState((st) => ({ ...st, error: e, loading: false })); }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, deps);
   return { ...state, reload: load, setData: (d) => setState((st) => ({ ...st, data: d })) };
+}
+
+/** Shikoyat: yomon AI natija yoki foydalanuvchi kontenti. target — nima haqida ('voice:5', 'video:3', 'chat') */
+export function ReportButton({ target }) {
+  const { t, user } = useApp();
+  const [r, setR] = useState({ open: false, why: '', text: '', contact: '', busy: false, error: null, ok: false });
+  const set = (k) => (v) => setR((x) => ({ ...x, [k]: v }));
+  if (r.ok) return <Notice tone="green">{t('rep.thanks')}</Notice>;
+  if (!r.open) return <Button small kind="ghost" title={'⚑ ' + t('rep.btn')} onPress={() => set('open')(true)} />;
+  const send = async () => {
+    setR((x) => ({ ...x, busy: true, error: null }));
+    try { await post('/report', { target, text: [r.why && t('rep.' + r.why), r.text.trim()].filter(Boolean).join(': '), contact: r.contact }); setR((x) => ({ ...x, busy: false, ok: true })); } catch (e) { setR((x) => ({ ...x, busy: false, error: e })); }
+  };
+  return (
+    <Card>
+      <H size={16}>⚑ {t('rep.title')}</H>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {['offensive', 'fraud', 'stolen', 'other'].map((k) => <Chip key={k} title={t('rep.' + k)} active={r.why === k} onPress={() => set('why')(k)} />)}
+      </View>
+      <Field multiline placeholder={t('rep.ph')} value={r.text} onChangeText={set('text')} maxLength={2000} />
+      {!user ? <Field placeholder={t('rep.contact')} value={r.contact} onChangeText={set('contact')} maxLength={100} /> : null}
+      <ErrorBox error={r.error} />
+      <Button small title={t('send')} busy={r.busy} disabled={!r.why || (r.why === 'other' && r.text.trim().length < 5)} onPress={send} />
+      <Button small kind="ghost" title={t('cancel')} onPress={() => set('open')(false)} />
+    </Card>
+  );
+}
+
+/** Qoidalar, oferta va maxfiylik sahifalari */
+export function LegalLinks() {
+  const { t, c } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 }}>
+      {[['legal.privacy', '/maxfiylik'], ['legal.oferta', '/oferta'], ['legal.rules', '/rules']].map(([k, p]) => (
+        <Text key={k} accessibilityRole="link" onPress={() => Linking.openURL(API_URL + p)} style={{ color: c.primary, fontSize: 14, textDecorationLine: 'underline', paddingVertical: 6 }}>{t(k)}</Text>
+      ))}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({
