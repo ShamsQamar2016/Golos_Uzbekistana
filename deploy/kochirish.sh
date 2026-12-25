@@ -8,7 +8,7 @@
 #   bash deploy/kochirish.sh caddy      # 4. kochish.sonomedia.uz сертификати
 #      -> Render'да BRIDGE_TO=https://kochish.sonomedia.uz. Шу дақиқадан сайт «техник иш» дейди, базага ҳеч ким ёзмайди
 #   bash deploy/kochirish.sh ol         # 5. охирги нусха, солиштириш, сайт ва бот шу ерда ёқилади. Кўприк ўзи улайди
-#      -> DNS: sonomedia.uz A шу серверга, www CNAME sonomedia.uz
+#      -> DNS: sonomedia.uz ва www A шу серверга (dns.tdc.uz'да CNAME таҳрирланмайди: ўчириб, A яратилади)
 #   bash deploy/kochirish.sh sayt       # 6. sonomedia.uz сертификати, автомат янгиланиш, вақтинча калит ўчади
 #   bash deploy/kochirish.sh orqaga     # қайтиш: шу ердаги янги маълумот Render'га ёзилади, кейин BRIDGE_TO олиб ташланади
 set -euo pipefail
@@ -132,7 +132,8 @@ sayt)
   [[ -e "$DATA/.ishga-tushgan" ]] || fail "avval: ol"
   caddy_qosh sonomedia.caddy sonomedia.uz
   printf '%s\n' "*/3 * * * * root bash $ROOT/deploy/update.sh >> /var/log/sonomedia-update.log 2>&1" > /etc/cron.d/sonomedia-update
-  chmod 644 /etc/cron.d/sonomedia-update
+  printf '%s\n' "15 4 * * * root docker exec $(get_env "$ENVF" STACK)-sonomedia-app-1 node --disable-warning=ExperimentalWarning scripts/files-backup.js >> /var/log/sonomedia-nusxa.log 2>&1" > /etc/cron.d/sonomedia-nusxa
+  chmod 644 /etc/cron.d/sonomedia-update /etc/cron.d/sonomedia-nusxa
   printf '/var/log/sonomedia-*.log {\n\tmonthly\n\trotate 6\n\tcompress\n\tmissingok\n\tnotifempty\n}\n' > /etc/logrotate.d/sonomedia
   kalit_ochir
   echo "sonomedia.uz shu serverda. Vaqtinchalik kalit o'chdi, Render'dagisini ham o'chirish kerak."

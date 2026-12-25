@@ -181,7 +181,11 @@ o'chirilmaydi, `backups/before-restore_...` ga ko'chiriladi.
 nusxasi admin chatiga yuboriladi (`golos_<sana>.db.gz`). Render'da `BACKUP_PASSWORD` qo'yilsa, fayl parol bilan
 shifrlanadi (`.enc`). Tiklash: faylni yuklab oling →
 `BACKUP_PASSWORD=parol node scripts/decrypt-backup.js golos_....db.gz.enc` → chiqqan `golos.db` ni `data/` ga qo'ying.
-Hujjatlar va audio fayllar Telegram'ga yuborilmaydi.
+Audio, video va rasmlar alohida shifrlangan qismlarda boradi (`scripts/files-backup.js`, faqat o'zgarganda). Pasport va
+shartnomalar hamda `docs.key` yuborilmaydi.
+
+**Server:** sayt 2026-12-25 dan Avgo VPS'da (`/opt/sonomedia`, `deploy/`). `main` yangilansa, server 3 daqiqada testdan
+o'tkazib o'zi qo'yadi (`deploy/update.sh`). Qaytish yo'li: `deploy/kochirish.sh orqaga`.
 
 **Maxfiy hujjatlar** (pasport, guvohnoma, notarial) diskda shifrlangan. Kalit: `DOCS_KEY` (64 hex belgi) yoki
 avtomatik yaratiladigan `data/docs.key`. **Kalitni yo'qotsangiz, hujjatlarni ochib bo'lmaydi** — `DOCS_KEY` ni

@@ -31,7 +31,7 @@ module.exports = {
     [
      "Ovoz egasi AI ga ruxsat bergan bo'lsa, ovoz namunasi AI ovoz yaratish xizmatiga (ElevenLabs; u ishlamay qolganda — O'zbekistondagi NeuronAI) yuboriladi. Ruxsatni istalgan vaqtda kabinetdan o'chirishingiz mumkin.",
      "Video uchun rasm va kliplar fal.ai xizmatida, ssenariy va reklama matnlari hamda AI yordamchi javoblari Anthropic (Claude) xizmatida tayyorlanadi.",
-     "Email xatlar Resend xizmati orqali yuboriladi. Sayt Render xizmatining serverlarida joylashgan.",
+     "Email xatlar Resend xizmati orqali yuboriladi. Saytning o'zi O'zbekistondagi (Toshkent) serverda joylashgan.",
      "Bu xizmatlar O'zbekistondan tashqarida joylashgan, shuning uchun ma'lumotlarning bir qismi chet elga uzatiladi. Har bir xizmatga faqat o'z vazifasini bajarish uchun kerakli ma'lumot beriladi."
     ]
    ],
@@ -114,7 +114,7 @@ module.exports = {
     [
      "Овоз эгаси AI га рухсат берган бўлса, овоз намунаси AI овоз яратиш хизматига (ElevenLabs; у ишламай қолганда — Ўзбекистондаги NeuronAI) юборилади. Рухсатни исталган вақтда кабинетдан ўчиришингиз мумкин.",
      "Видео учун расм ва клиплар fal.ai хизматида, сценарий ва реклама матнлари ҳамда AI ёрдамчи жавоблари Anthropic (Claude) хизматида тайёрланади.",
-     "Email хатлар Resend хизмати орқали юборилади. Сайт Render хизматининг серверларида жойлашган.",
+     "Email хатлар Resend хизмати орқали юборилади. Сайтнинг ўзи Ўзбекистондаги (Тошкент) серверда жойлашган.",
      "Бу хизматлар Ўзбекистондан ташқарида жойлашган, шунинг учун маълумотларнинг бир қисми чет элга узатилади. Ҳар бир хизматга фақат ўз вазифасини бажариш учун керакли маълумот берилади."
     ]
    ],
@@ -197,7 +197,7 @@ module.exports = {
     [
      "Если владелец голоса разрешил AI, образец голоса передаётся сервису создания AI-голоса (ElevenLabs; если он недоступен — NeuronAI в Узбекистане). Разрешение можно отключить в кабинете в любой момент.",
      "Картинки и клипы для видео создаются в сервисе fal.ai, сценарии, рекламные тексты и ответы AI-помощника — в сервисе Anthropic (Claude).",
-     "Письма отправляются через Resend. Сайт размещён на серверах Render.",
+     "Письма отправляются через Resend. Сам сайт размещён на сервере в Узбекистане (Ташкент).",
      "Эти сервисы находятся за пределами Узбекистана, поэтому часть данных передаётся за рубеж. Каждому сервису передаётся только то, что нужно для его задачи."
     ]
    ],
