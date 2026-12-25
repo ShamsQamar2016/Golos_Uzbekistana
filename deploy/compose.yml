@@ -1,0 +1,43 @@
+# Sonomedia ўз серверимизда: битта дастур, маълумоти (SQLite база, файллар, docs.key) DATA_ROOT папкасида.
+#   docker compose --env-file .env.sinov -f deploy/compose.yml up -d
+name: ${STACK:?STACK йўқ}
+services:
+  sonomedia-app:
+    image: ${STACK}-app
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      network: ${BUILD_NET:-default}
+      args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-bookworm-slim}" }
+    restart: unless-stopped
+    init: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    env_file: ["${APP_ENV:?APP_ENV йўқ}"]
+    environment:
+      PORT: "3000"
+      DATA_DIR: /var/data/data
+      UPLOAD_DIR: /var/data/uploads
+      BACKUP_DIR: /var/data/backups
+      # Чекловсиз ffmpeg 4 тагача видеони бирга йиғиб, қўшни сайтларни секинлаштиради.
+      VIDEO_RENDER_SLOTS: "1"
+      DUB_MAX_ACTIVE: "1"
+    volumes: ["${DATA_ROOT:?DATA_ROOT йўқ}:/var/data"]
+    ports: ["127.0.0.1:${APP_PORT:?APP_PORT йўқ}:3000"]
+    networks: [default, edge]
+    mem_limit: 900m
+    cpus: 1.2
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+networks:
+  default:
+  # Синов нусхасида бу ўзининг алоҳида тармоғи: умумий Caddy уни кўрмайди.
+  edge:
+    name: ${EDGE_NET:?EDGE_NET йўқ}
+    external: true

@@ -1,0 +1,8 @@
+.git
+mobile
+node_modules
+data
+uploads
+backups
+.env*
+*.bat
