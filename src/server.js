@@ -63,6 +63,7 @@ app.use((req, res, next) => {
   }
   res.flash = (key, type = 'ok') => res.cookie('gu_flash', `${type}:${key}`, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
   res.locals.path = req.path;
+  res.locals.feat = require('./features').features();
   res.locals.v = ASSET_VERSION;
   res.locals.legendEnabled = config.LEGEND_ENABLED;
   res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
@@ -110,7 +111,7 @@ app.use('/admin', require('./routes/admin-showcase'));
 app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) => {
-  res.status(404).render('error', { title: res.locals.t('error.title'), message: res.locals.t('error.not_found') });
+  res.status(404).render('error', { title: res.locals.t('error.title'), message: res.locals.t('error.not_found'), noindex: true });
 });
 
 // eslint-disable-next-line no-unused-vars
@@ -148,7 +149,9 @@ if (require.main === module) {
     console.warn('⚠️ PUBLIC_URL qo\'yilmagan — havolalarda https://sonomedia.uz ishlatiladi. Render → Environment → PUBLIC_URL=https://sonomedia.uz');
   }
   require('./telegram').start();
-  // Yarim qolgan videolarni davom ettirish
+  // Yarim qolgan AI ovozlar: pul qaytadi; videolar davom etadi
+  require('./tts/service').resume();
+  require('./public-sample').backfill().catch((e) => console.error('Ochiq namunalar:', e.message));
   require('./video/service').resume();
   require('./dub/service').resume();
   // Avtomatik zaxira: ishga tushganda (oxirgisidan 24 soat o'tgan bo'lsa) va keyin har soatda tekshiriladi

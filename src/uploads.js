@@ -144,4 +144,4 @@ function absPath(rel) {
   return p;
 }
 
-module.exports = { sniffFiles, handleVideo, handle, removeFiles, fileOf, relPath, absPath, MAX_DOC_BYTES: config.MAX_DOC_MB * 1024 * 1024 };
+module.exports = { DIRS, sniffFiles, handleVideo, handle, removeFiles, fileOf, relPath, absPath, MAX_DOC_BYTES: config.MAX_DOC_MB * 1024 * 1024 };

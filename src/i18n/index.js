@@ -34,7 +34,11 @@ function translator(locale) {
     review: config.REVIEW_DAYS,
     rev: config.MAX_REVISIONS,
   };
+  const music = () => { try { return require('../features').features().music; } catch { return true; } };
   return function t(key, vars) {
+    // Fon musiqasi hali yuklanmagan bo'lsa — musiqa va'da qilinmagan variant («kalit.nm»)
+    const nm = key + '.nm';
+    if (nm in dict && !music()) key = nm;
     const v = key in dict ? dict[key] : fallback[key];
     if (v === undefined) return key;
     const all = { ...defaults, ...vars };

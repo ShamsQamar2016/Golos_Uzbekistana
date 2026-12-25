@@ -7,7 +7,7 @@
   <ol class="stepper" id="ad-steps">
     <li class="on"><b>1</b><span><strong><%= t('ad.st1') %></strong><small><%= t('ad.st1_s') %></small></span></li>
     <li><b>2</b><span><strong><%= t('ad.st2') %></strong><small><%= t('ad.st2_s') %></small></span></li>
-    <li><b>3</b><span><strong><%= t('ad.st3') %></strong><small><%= t('ad.st3_s') %></small></span></li>
+    <% if (musicMoods.length) { %><li><b>3</b><span><strong><%= t('ad.st3') %></strong><small><%= t('ad.st3_s') %></small></span></li><% } %>
   </ol>
 
   <% if (!voices.length) { %>
@@ -58,7 +58,8 @@
         </div>
       </div>
 
-      <!-- 3. Musiqa -->
+      <!-- 3. Musiqa (yuklangan bo'lsa) -->
+      <% if (musicMoods.length) { %>
       <div class="card ad2-block">
         <h2 class="ad2-h o">🎵 3. <%= t('ad.st3') %></h2>
         <div class="ad2-music" id="ad-music">
@@ -69,8 +70,8 @@
           <label class="ad2-card o"><input type="radio" name="music" value="none" <%= musicMoods.length ? '' : 'checked' %>>
             <span class="ad2-ic">🔇</span><span class="ad2-ct"><b><%= t('ad.no_music') %></b></span><span class="ad2-tick">✓</span></label>
         </div>
-        <% if (!musicMoods.length) { %><p class="muted small"><%= t('ad.music_soon') %></p><% } %>
       </div>
+      <% } %>
     </div>
 
     <!-- O'ng: oldindan eshitish -->

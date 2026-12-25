@@ -4,8 +4,10 @@ const auth = require('../auth');
 
 const router = express.Router();
 
+/** Kirgandan keyin faqat shu saytning o'z sahifasiga qaytariladi (teskari chiziq ham taqiqlangan: brauzer uni oddiy chiziq deb o'qiydi) */
 function safeNext(n) {
-  return typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/dashboard';
+  if (typeof n !== 'string' || n.length > 500 || !/^\/(?![/\\])[^\\\s\u0000-\u001f\u007f]*$/.test(n)) return '/dashboard';
+  try { return new URL(n, 'http://sayt.local').origin === 'http://sayt.local' ? n : '/dashboard'; } catch { return '/dashboard'; }
 }
 
 router.get('/login', (req, res) => {

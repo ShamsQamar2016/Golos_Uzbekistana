@@ -341,6 +341,8 @@ async function createVoice(req, t, source = '') {
     const voiceId = Number(ins.lastInsertRowid);
     // Diktor gapira oladigan shevalar (ixtiyoriy)
     if (req.body.dialects && !minor && !legend) run('UPDATE voices SET dialects = ? WHERE id = ?', require('../dialect').serialize([].concat(req.body.dialects)), voiceId);
+    // Katalog uchun namuna (rozilik gapisiz) — fonda tayyorlanadi
+    if (combined) setImmediate(() => { require('../public-sample').pathFor(get('SELECT * FROM voices WHERE id = ?', voiceId)); });
     // Oddiy ovoz: darhol katalogga (admin keyin ko'rib, kerak bo'lsa yashiradi yoki rad etadi)
     if (config.AUTO_APPROVE_REGULAR && requested === 'regular' && !minor && !legend) {
       run("UPDATE voices SET status = 'approved', auto_approved = 1 WHERE id = ?", voiceId);
@@ -398,6 +400,8 @@ router.post('/voices/:id/ai', requireUser, verifyCsrf, (req, res) => {
     return res.redirect('/dashboard#my-voices');
   }
   run('UPDATE voices SET ai_enabled = 1 - ai_enabled WHERE id = ?', v.id);
+  // Egasi AI'ni o'chirdi — nusxasi xizmatdan ham o'chadi (qayta yoqsa, kerak bo'lganda yangidan yaratiladi)
+  if (v.ai_enabled) require('../tts/providers').removeClones(v).catch(() => {});
   if (!v.ai_enabled && v.ai_approved === 0) {
     require('../telegram').notifyAdmin(`✨ AI tasdiq kutmoqda: «${v.title}» — ${req.user.name}\n${config.PUBLIC_URL || ''}/admin/voices?status=ai`);
   }

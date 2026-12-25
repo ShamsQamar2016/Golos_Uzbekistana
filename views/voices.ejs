@@ -18,7 +18,7 @@
     <a href="<%= qs('gender', 'male') %>" class="cchip o <%= filters.gender === 'male' ? 'on' : '' %>">♂ <%= t('gender.male') %></a>
     <a href="<%= qs('gender', 'female') %>" class="cchip o <%= filters.gender === 'female' ? 'on' : '' %>">♀ <%= t('gender.female') %></a>
     <a href="<%= qs('ai', '1') %>" class="cchip o <%= filters.ai ? 'on' : '' %>">✨ AI</a>
-    <% if (!famous) { %><a href="/famous" class="cchip o">★ <%= t('nav.famous') %></a><% } %>
+    <% if (!famous && feat.famous) { %><a href="/famous" class="cchip o">★ <%= t('nav.famous') %></a><% } %>
   </div>
   <form class="filters cat-filters" method="get" action="<%= action %>">
     <input type="hidden" name="gender" value="<%= filters.gender %>">

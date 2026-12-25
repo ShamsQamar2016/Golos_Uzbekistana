@@ -322,12 +322,22 @@ router.get('/demos/:id', (req, res) => {
   res.sendFile(up.absPath(d.path));
 });
 
-router.get('/voices/:id/sample', (req, res) => {
+router.get('/voices/:id/sample', async (req, res) => {
   const r = loadVisibleVoice(req);
   if (!r) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
-  run("UPDATE voices SET plays = plays + 1 WHERE id = ? AND status = 'approved'", r.v.id);
+  const file = await require('../public-sample').pathFor(r.v);
+  if (!file) return fail(res, 404, 'NOT_FOUND', 'error.not_found');
+  // Eski ilovalar tinglashni alohida aytmaydi: shu so'rovning o'zi (bir odam uchun yarim soatda bir marta) sanaladi
+  if (req.get('x-play') !== '0') require('../plays').count(r.v.id, req.ip);
   res.set('Cache-Control', 'private, max-age=3600');
-  res.sendFile(up.absPath(r.v.sample_path));
+  res.sendFile(up.absPath(file));
+});
+
+// Ilova: namuna rostdan ham ijro etila boshlaganda
+router.post('/voices/:id/play', (req, res) => {
+  const r = loadVisibleVoice(req);
+  if (r) require('../plays').count(r.v.id, req.ip);
+  res.json({ ok: true });
 });
 
 /* ---------- AI ovozlashtirish ---------- */

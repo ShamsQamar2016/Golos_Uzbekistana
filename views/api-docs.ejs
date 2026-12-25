@@ -11,7 +11,7 @@
     <a class="btn btn-sm btn-ghost" href="/api-docs/openapi.json" download>⚙️ OpenAPI (Postman)</a>
     <span class="muted small"><%= t('docs.save_hint') %></span>
   </div>
-  <a class="card cc-promo no-print" href="/qongiroq-markazi">📞 <b><%= t('cc.title') %></b> — <span class="muted"><%= t('cc.promo') %></span> →</a>
+  <% if (feat.calls) { %><a class="card cc-promo no-print" href="/qongiroq-markazi">📞 <b><%= t('cc.title') %></b> — <span class="muted"><%= t('cc.promo') %></span> →</a><% } %>
   <ol class="steps-list">
     <li><%- t('docs.step1') %></li>
     <li><%= t('docs.step2') %></li>

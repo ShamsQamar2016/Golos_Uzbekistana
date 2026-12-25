@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { get, run, tx, changeBalance } = require('../db');
+const { get, all, run, tx, changeBalance } = require('../db');
 const config = require('../config');
 const providers = require('./providers');
 
@@ -48,7 +48,34 @@ function normalizeText(text) {
  *  2) AI xizmatini chaqiradi
  *  3) muvaffaqiyatli bo'lsa egasiga ulush o'tadi, xato bo'lsa pul to'liq qaytadi
  */
-async function generate({ userId, voiceId, text, source, apiKeyId = null, purpose = null, speed, mood, effect }) {
+const same = new Map(); // bir xil so'rov (tugma ikki marta bosilgan) — bitta ish, bitta to'lov
+function generate(args) {
+  if (args.source === 'api') return generateNow(args); // dasturlar ataylab bir xil matn yuborishi mumkin
+  const fun = (get('SELECT ai_fun FROM voices WHERE id = ?', args.voiceId) || {}).ai_fun;
+  const key = [args.userId, args.voiceId, fun, args.speed || '', args.mood || '', args.effect || '', args.purpose || '', normalizeText(args.text)].join('\u0001');
+  if (same.has(key)) return same.get(key);
+  const job = generateNow(args);
+  same.set(key, job);
+  const drop = () => { if (same.get(key) === job) same.delete(key); };
+  job.then(() => setTimeout(drop, 5000).unref(), drop);
+  return job;
+}
+
+/** Server o'chib qolganda yarim yo'lda qolgan ishlar: pul to'liq qaytadi (server ishga tushganda chaqiriladi) */
+function resume() {
+  let n = 0;
+  for (const j of all("SELECT id, user_id, price_cents FROM tts_jobs WHERE status = 'processing'")) {
+    tx(() => {
+      if (!run("UPDATE tts_jobs SET status = 'failed', error = 'server restarted' WHERE id = ? AND status = 'processing'", j.id).changes) return;
+      if (j.price_cents > 0) changeBalance(j.user_id, j.price_cents, 'tts_refund', `AI #${j.id}`);
+      n++;
+    });
+  }
+  if (n) console.log(`AI ovoz: ${n} ta uzilgan ishning puli qaytarildi`);
+  return n;
+}
+
+async function generateNow({ userId, voiceId, text, source, apiKeyId = null, purpose = null, speed, mood, effect }) {
   const vo = voiceOpts(speed, mood, effect);
   const voice = aiVoice(voiceId);
   if (!voice) throw new TtsError('VOICE_NOT_AVAILABLE', 404);
@@ -213,4 +240,4 @@ async function preview({ voiceId, text, ip, speed, mood, effect }) {
   }
 }
 
-module.exports = { voiceOpts, preview, getPreview, previewText, freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };
+module.exports = { resume, voiceOpts, preview, getPreview, previewText, freeTry, generate, priceFor, aiVoice, approveReview, rejectReview, TtsError };

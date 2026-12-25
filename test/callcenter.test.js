@@ -142,7 +142,12 @@ test('AI o\'rtoq: bepul daqiqa, daqiqabay to\'lov, egasiga ulush, pul yetmasa', 
 
 test('sahifalar: mehmonga ochiq, boshqaning operatori yopiq', async () => {
   const app = await startApp();
+  const feats = require('../src/features');
   try {
+    // Kalit yo'q — «tayyorlanmoqda» sahifasi, bepul sinov va'da qilinmaydi
+    feats.reset();
+    assert.ok(!(await (await fetch(app.url + '/qongiroq-markazi')).text()).includes('/login?next=/qongiroq-markazi'));
+    process.env.OPENAI_API_KEY = 'test'; feats.reset();
     const r = await fetch(app.url + '/qongiroq-markazi');
     assert.strictEqual(r.status, 200);
     assert.ok((await r.text()).includes('/login?next=/qongiroq-markazi'));
@@ -152,5 +157,5 @@ test('sahifalar: mehmonga ochiq, boshqaning operatori yopiq', async () => {
     assert.strictEqual(r3.status, 200);
     const r4 = await fetch(app.url + '/suhbat/1/speak', { method: 'POST', redirect: 'manual' });
     assert.strictEqual(r4.status, 302);
-  } finally { app.close(); }
+  } finally { delete process.env.OPENAI_API_KEY; feats.reset(); app.close(); }
 });

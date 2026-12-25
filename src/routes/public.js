@@ -126,6 +126,7 @@ function catalog(category) {
       aiSearch,
       voices: voices || listVoices({ ...filters, category }),
       action: famous ? '/famous' : '/voices',
+      noindex: famous && !require('../features').features().famous,
     });
   };
 }
@@ -146,6 +147,7 @@ router.get('/retro', (req, res) => {
     title: res.locals.t('retro.title'),
     legends: config.LEGEND_ENABLED ? listVoices({ category: 'legend' }) : [],
     styles: listVoices({ category: 'retro' }),
+    noindex: !require('../features').features().retro,
   });
 });
 router.get('/famous', catalog('famous'));
@@ -209,15 +211,18 @@ router.get('/diktor/:id', (req, res, next) => {
   });
 });
 
-router.get('/audio/:id', (req, res, next) => {
+router.get('/audio/:id', async (req, res, next) => {
   const r = loadVisibleVoice(req);
   if (!r) return next();
+  // Rozilik gapi (ism-familiya) kesilgan namuna; to'liq yozuvni faqat admin eshitadi
+  const file = await require('../public-sample').pathFor(r.v);
+  if (!file) return next();
   res.set('Cache-Control', 'private, max-age=3600');
-  res.sendFile(absPath(r.v.sample_path));
+  res.sendFile(absPath(file));
 });
 
 router.post('/voices/:id/play', verifyCsrf, (req, res) => {
-  run("UPDATE voices SET plays = plays + 1 WHERE id = ? AND status = 'approved'", Number(req.params.id));
+  require('../plays').count(req.params.id, req.ip);
   res.status(204).end();
 });
 
@@ -319,7 +324,9 @@ router.get('/robots.txt', (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
+  const feat = require('../features').features();
   const pages = ['/', '/sinov', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/dub', '/qongiroq-markazi', '/ai-ortoq', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
+    .filter((p) => ({ '/famous': feat.famous, '/retro': feat.retro, '/namunalar': feat.showcase, '/qongiroq-markazi': feat.calls, '/ai-ortoq': feat.calls })[p] !== false)
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
     .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id))
     .concat([...new Set(listVoices({ limit: 1000 }).filter((v) => !v.is_minor && v.category !== 'legend').map((v) => v.owner_id))].map((id) => '/diktor/' + id));

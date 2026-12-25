@@ -249,9 +249,11 @@
       setSom(ttsTotal, c);
     });
     ttsForm.addEventListener('submit', function () {
-      var b = ttsForm.querySelector('button');
-      setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0);
+      var b = ttsForm.querySelector('.tts-actions button:not([type=button])');
+      if (b) setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0);
     });
+    // Tayyor matn turgan bo'lsa — belgilar soni va narx darhol to'g'ri ko'rinsin
+    ttsForm.text.dispatchEvent(new Event('input'));
   }
 
   /* ---------- Parolni ko'rsatish va mosligini tekshirish ---------- */

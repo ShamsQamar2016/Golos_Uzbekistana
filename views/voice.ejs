@@ -178,7 +178,7 @@
     <div class="vp-price-row"><b class="vp-big"><%= t('pkg.from_price', { p: money(pkgPrice(voice.price_cents, 'spot30')) }) %></b></div>
     <% if (som(pkgPrice(voice.price_cents, 'spot30'))) { %><div class="som vp-som"><%= som(pkgPrice(voice.price_cents, 'spot30')) %></div><% } %>
     <div class="vp-dur">⏱ <%= t('vp.dur30') %></div>
-    <a href="#order-form" class="btn btn-block btn-lg">✓ <%= t('vp.choose') %></a>
+    <% if (!isOwner) { %><a href="<%= !user ? '/login?next=/voices/' + voice.id + '%23order' : '#order' %>" class="btn btn-block btn-lg">✓ <%= t('vp.choose') %></a><% } %>
     <% if (aiOn) { %><a href="#ai" class="btn btn-block btn-outline-accent">✨ <%= t('vp.via_ai') %></a><% } %>
   </div>
   <div class="card vp-rights">
@@ -196,7 +196,7 @@
       <p class="muted"><%= t('voice.own_voice') %></p>
     <% } else if (!user) { %>
       <p class="muted"><%= t('voice.order_text') %></p>
-      <a class="btn btn-block" href="/login?next=/voices/<%= voice.id %>"><%= t('voice.login_to_order') %></a>
+      <a class="btn btn-block" href="/login?next=/voices/<%= voice.id %>%23order"><%= t('voice.login_to_order') %></a>
     <% } else if (canOrder) { %>
       <p class="muted small"><%= t('voice.order_text') %></p>
       <form method="post" action="/voices/<%= voice.id %>/order" class="form" id="order-form" data-price="<%= voice.price_cents %>">

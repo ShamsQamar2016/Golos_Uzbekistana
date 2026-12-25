@@ -84,6 +84,21 @@ function decodedDuration(absFile) {
   });
 }
 
+/** Yozuvdagi pauzalar: [{ start, end }] (soniya) */
+function silences(absFile) {
+  return new Promise((resolve) => {
+    const p = spawn(bin(), ['-hide_banner', '-nostdin', '-i', absFile, '-vn', '-af', 'silencedetect=noise=-32dB:d=0.3', '-f', 'null', '-'], { windowsHide: true });
+    let out = '';
+    p.stderr.on('data', (d) => { out += d; if (out.length > 200000) out = out.slice(-100000); });
+    p.on('error', () => resolve([]));
+    p.on('close', () => {
+      const res = [];
+      for (const m of out.matchAll(/silence_start: (-?[\d.]+)[\s\S]*?silence_end: ([\d.]+)/g)) res.push({ start: Math.max(0, Number(m[1])), end: Number(m[2]) });
+      resolve(res);
+    });
+  });
+}
+
 const SIZES = {
   economy: { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [1080, 1080] },
   standard: { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [1080, 1080] },
@@ -194,4 +209,4 @@ async function assembleRaw({ cwd, videoParts, audioParts, assFile, music, total,
   await run(args, cwd);
 }
 
-module.exports = { heavy, decodedDuration, SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };
+module.exports = { heavy, decodedDuration, silences, SLOTS, memoryLimitMb, run, duration, size, kenBurns, fitClip, colorImage, silence, normAudio, writeAss, assemble, bin };

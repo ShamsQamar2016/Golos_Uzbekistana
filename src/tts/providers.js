@@ -299,7 +299,14 @@ function current() {
  * kerak bo'lganda o'zi qayta yaratiladi (bir necha soniya ko'proq vaqt oladi).
  * Sayt bazasida yo'q klonlarga (boshqa dasturlaringizniki) hech qachon tegmaydi.
  */
-async function voiceIdFor(voice) {
+const creating = new Map(); // voice.id -> Promise: bir vaqtda kelgan ikki so'rov ikkita nusxa yaratmasin
+function voiceIdFor(voice) {
+  if (creating.has(voice.id)) return creating.get(voice.id);
+  const p = voiceIdNow(voice).finally(() => creating.delete(voice.id));
+  creating.set(voice.id, p);
+  return p;
+}
+async function voiceIdNow(voice) {
   const { get, run } = require('../db');
   const provider = current();
   const fresh = get('SELECT provider, provider_voice_id FROM voices WHERE id = ?', voice.id) || {};
@@ -328,6 +335,60 @@ async function voiceIdFor(voice) {
   }
   run("UPDATE voices SET ai_used_at = datetime('now') WHERE id = ?", voice.id);
   return id;
+}
+
+/** Ovozning AI nusxasini xizmatdan o'chiradi va bazadan uzadi. Xizmat javob bermasa — id bazada qoladi, false qaytadi. */
+async function removeClones(voice) {
+  const { get, run } = require('../db');
+  const v = get('SELECT * FROM voices WHERE id = ?', voice.id);
+  if (!v) return true;
+  let ok = true;
+  for (const [prov, col] of [[PROVIDERS[v.provider] || current(), 'provider_voice_id'], [neuronai, 'neuron_voice_id']]) {
+    if (!v[col]) continue;
+    try {
+      if (prov.removeVoice) await prov.removeVoice(v[col]);
+      run(`UPDATE voices SET ${col} = NULL WHERE id = ? AND ${col} = ?`, v.id, v[col]);
+    } catch (e) { ok = false; console.error(`Klon #${v.id} o'chirilmadi (${prov.name}):`, e.message); }
+  }
+  return ok;
+}
+
+/** Endi kerak bo'lmagan nusxalar: AI o'chirilgan, rad etilgan yoki hisobi o'chirilgan ovozlar + xizmatdagi ortiqcha «golos-N» */
+async function orphanClones() {
+  const { get, all } = require('../db');
+  const active = (v) => v && v.ai_consent === 1 && v.ai_enabled === 1 && v.ai_approved === 1 && !v.is_minor;
+  const out = [];
+  for (const v of all('SELECT * FROM voices WHERE provider_voice_id IS NOT NULL OR neuron_voice_id IS NOT NULL')) {
+    if (active(v)) continue;
+    if (v.provider_voice_id) out.push({ provider: v.provider || current().name, id: v.provider_voice_id, voice: v.id });
+    if (v.neuron_voice_id) out.push({ provider: 'neuronai', id: v.neuron_voice_id, voice: v.id });
+  }
+  if (config.ELEVENLABS_API_KEY) {
+    const res = await fetch(`${ELEVEN}/voices`, { headers: { 'xi-api-key': config.ELEVENLABS_API_KEY }, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw await readError(res);
+    for (const x of (await res.json()).voices || []) {
+      const m = /^golos-(\d+)$/.exec(x.name || '');
+      if (!m || out.some((o) => o.id === x.voice_id)) continue; // boshqa dasturlaringiz ovozlariga tegilmaydi
+      const v = get('SELECT * FROM voices WHERE id = ?', Number(m[1]));
+      if (active(v) && v.provider_voice_id === x.voice_id) continue;
+      out.push({ provider: 'elevenlabs', id: x.voice_id, voice: Number(m[1]) });
+    }
+  }
+  return out;
+}
+async function removeOrphans() {
+  const { run } = require('../db');
+  let n = 0;
+  for (const o of await orphanClones()) {
+    const prov = PROVIDERS[o.provider];
+    try {
+      if (prov && prov.removeVoice) await prov.removeVoice(o.id);
+      run('UPDATE voices SET provider_voice_id = NULL WHERE provider_voice_id = ?', o.id);
+      run('UPDATE voices SET neuron_voice_id = NULL WHERE neuron_voice_id = ?', o.id);
+      n++;
+    } catch (e) { console.error(`Ortiqcha klon o'chirilmadi (${o.provider}):`, e.message); }
+  }
+  return n;
 }
 
 /** Matnni ovozga aylantiradi. Klon tashqarida o'chirilgan bo'lsa — qayta yaratib, bir marta qayta urinadi. */
@@ -397,4 +458,4 @@ function speakWithFallback(voice, text, opts) {
   return speakWith(fb, voice, text, opts);
 }
 
-module.exports = { speakWithFallback, elevenModel, ELEVEN_MODELS, PROVIDERS, fallbackProvider, current, speak, voiceIdFor, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };
+module.exports = { speakWithFallback, elevenModel, ELEVEN_MODELS, PROVIDERS, fallbackProvider, current, speak, voiceIdFor, removeClones, orphanClones, removeOrphans, ProviderError, SPEEDS, MOODS, EFFECTS, applyEffect, funAllowed };

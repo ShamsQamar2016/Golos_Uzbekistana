@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<%- include('_nav') %>
+<h1><%= t('clean.title') %></h1>
+<p class="muted"><%= t('clean.intro') %></p>
+<div class="card">
+  <h2><%= t('clean.files_t') %></h2>
+  <p><%= t('clean.files', { users: left.users, files: left.files }) %></p>
+  <% if (left.files) { %>
+    <form method="post" action="/admin/tozalash/files" data-confirm="<%= t('clean.confirm') %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-danger"><%= t('clean.btn') %></button>
+    </form>
+  <% } %>
+</div>
+<div class="card">
+  <h2><%= t('clean.clones_t') %></h2>
+  <p><%= clones === null ? t('clean.clones_err') : t('clean.clones', { n: clones }) %></p>
+  <% if (clones) { %>
+    <form method="post" action="/admin/tozalash/clones" data-confirm="<%= t('clean.confirm') %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-danger"><%= t('clean.btn') %></button>
+    </form>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

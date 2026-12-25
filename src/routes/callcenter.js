@@ -25,7 +25,13 @@ function view(res, name, extra) {
   });
 }
 
-router.get(BASE, (req, res) => {
+/** Kalit qo'yilmagan bo'lsa — ishlamaydigan «bepul sinov» o'rniga «tayyorlanmoqda» */
+const soon = (key) => (req, res, next) => {
+  if (require('../features').features().calls || (req.user && req.user.role === 'admin')) return next();
+  res.render('error', { title: res.locals.t(key), message: res.locals.t('soon.text'), noindex: true });
+};
+
+router.get(BASE, soon('cc.title'), (req, res) => {
   view(res, 'callcenter-home', {
     agents: req.user ? all(`SELECT a.id, a.name, a.goal, a.language, a.created_at,
       (SELECT COUNT(*) FROM call_leads l WHERE l.agent_id = a.id) AS leads
@@ -121,7 +127,7 @@ router.post('/suhbat/:sid/minute', requireUser, verifyCsrf, (req, res) => {
 
 /* ---------- AI o'rtoq ---------- */
 
-router.get('/ai-ortoq', (req, res) => {
+router.get('/ai-ortoq', soon('fr.title'), (req, res) => {
   res.render('friend', {
     title: res.locals.t('fr.title'),
     siteVoices: cc.siteVoices(), enabled: cc.enabled(),

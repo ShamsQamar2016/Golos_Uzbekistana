@@ -118,7 +118,8 @@ function aiDecision(id, ok) {
     run('UPDATE voices SET ai_approved = 1 WHERE id = ?', v.id);
     require('../telegram-tts').notifyUser(v.owner_id, 'n_ai_approved', { id: v.id, voice: v.title });
   } else if (!ok) {
-    run('UPDATE voices SET ai_approved = -1, provider_voice_id = NULL WHERE id = ?', v.id);
+    run('UPDATE voices SET ai_approved = -1 WHERE id = ?', v.id);
+    require('../tts/providers').removeClones(v).catch(() => {}); // AI nusxasi xizmatda ham qolmasin
     require('../telegram-tts').notifyUser(v.owner_id, 'n_ai_rejected', { id: v.id, voice: v.title });
   }
   return true;
@@ -497,6 +498,22 @@ router.post('/orders/:id/resolve', verifyCsrf, (req, res) => {
 
 /* ---------- Pul yechib olish so'rovlari ---------- */
 
+/* ---------- Eski qoldiqlar: o'chirilgan hisoblar fayllari va ortiqcha AI nusxalar ---------- */
+router.get('/tozalash', async (req, res) => {
+  let clones = null;
+  try { clones = (await require('../tts/providers').orphanClones()).length; } catch (e) { console.error('Klonlar ro\'yxati:', e.message); }
+  res.render('admin/cleanup', { title: res.locals.t('clean.title'), left: require('../account-delete').leftovers(), clones });
+});
+router.post('/tozalash/files', verifyCsrf, (req, res) => {
+  require('../account-delete').removeLeftovers();
+  res.flash('clean.done');
+  res.redirect('/admin/tozalash');
+});
+router.post('/tozalash/clones', verifyCsrf, async (req, res) => {
+  try { await require('../tts/providers').removeOrphans(); res.flash('clean.done'); } catch (e) { console.error('Klonlar:', e.message); res.flash('clean.clones_err', 'err'); }
+  res.redirect('/admin/tozalash');
+});
+
 router.get('/payouts', (req, res) => {
   res.render('admin/payouts', {
     title: res.locals.t('admin.payouts'),
@@ -509,6 +526,7 @@ router.get('/payouts', (req, res) => {
 
 router.post('/payouts/:id/paid', verifyCsrf, (req, res) => {
   run("UPDATE payouts SET status = 'paid', processed_at = datetime('now') WHERE id = ? AND status = 'pending'", Number(req.params.id));
+  { const p = get('SELECT user_id FROM payouts WHERE id = ?', Number(req.params.id)); if (p) require('../account-delete').payoutDetails(p.user_id); }
   res.flash('flash.saved');
   res.redirect('/admin/payouts');
 });

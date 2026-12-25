@@ -8,6 +8,7 @@
   <title><%= title %> — <%= t('site.name') %></title>
   <% var metaDesc = (typeof description !== 'undefined' && description) ? description : t('meta.default'); %>
   <meta name="description" content="<%= metaDesc %>">
+  <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex"><% } %>
   <meta property="og:title" content="<%= title %> — <%= t('site.name') %>">
   <meta property="og:description" content="<%= metaDesc %>">
   <meta property="og:type" content="website">
@@ -56,13 +57,13 @@
         <div class="dd-menu">
           <a href="/">🏠 <%= t('nav.home') %></a>
     <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
-          <a href="/famous">★ <%= t('nav.famous') %></a>
+          <% if (feat.famous) { %><a href="/famous">★ <%= t('nav.famous') %></a><% } %>
           <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
-          <a href="/retro">📻 <%= t('nav.retro') %></a>
-          <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
+          <% if (feat.retro) { %><a href="/retro">📻 <%= t('nav.retro') %></a><% } %>
+          <% if (feat.showcase) { %><a href="/namunalar">🎬 <%= t('nav.showcase') %></a><% } %>
           <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
-          <a href="/qongiroq-markazi"><%= t('nav.cc_short') %></a>
-          <a href="/ai-ortoq"><%= t('nav.fr_short') %></a>
+          <% if (feat.calls) { %><a href="/qongiroq-markazi"><%= t('nav.cc_short') %></a><% } %>
+          <% if (feat.calls) { %><a href="/ai-ortoq"><%= t('nav.fr_short') %></a><% } %>
         </div>
       </details>
       <a href="/sinov" class="<%= path === '/sinov' ? 'active' : '' %>"><%= t('nav.try_short') %></a>
@@ -102,17 +103,17 @@
     <a href="/"<%= path === '/' ? ' class="active"' : '' %>>🏠 <%= t('nav.home') %></a>
     <% if (appUrl) { %><a href="<%= appUrl %>" target="_blank" rel="noopener" class="app-link">📱 <%= t('app.android') %></a><% } %>
     <a href="/voices">🎙 <%= t('nav.all_voices') %></a>
-    <a href="/famous">★ <%= t('nav.famous') %></a>
+    <% if (feat.famous) { %><a href="/famous">★ <%= t('nav.famous') %></a><% } %>
     <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
-    <a href="/retro">📻 <%= t('nav.retro') %></a>
-    <a href="/namunalar">🎬 <%= t('nav.showcase') %></a>
+    <% if (feat.retro) { %><a href="/retro">📻 <%= t('nav.retro') %></a><% } %>
+    <% if (feat.showcase) { %><a href="/namunalar">🎬 <%= t('nav.showcase') %></a><% } %>
     <a href="/sinov">🎧 <%= t('nav.try_short') %></a>
     <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
     <a href="/reklama">📢 <%= t('nav.ad') %></a>
     <a href="/video">🎥 <%= t('nav.video') %></a>
     <a href="/dub">🎬 <%= t('nav.dub') %></a>
-    <a href="/qongiroq-markazi"><%= t('nav.cc_short') %></a>
-    <a href="/ai-ortoq"><%= t('nav.fr_short') %></a>
+    <% if (feat.calls) { %><a href="/qongiroq-markazi"><%= t('nav.cc_short') %></a><% } %>
+    <% if (feat.calls) { %><a href="/ai-ortoq"><%= t('nav.fr_short') %></a><% } %>
     <a href="/voices/new">➕ <%= t('nav.add_voice') %></a>
     <a href="/api-docs" class="tnav-api-m">&lt;/&gt; API — <%= t('nav.api_hint') %></a>
     <% if (user) { %>

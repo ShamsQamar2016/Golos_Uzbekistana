@@ -48,6 +48,22 @@ function groupWords(words) {
 }
 const round = (n) => Math.round(Number(n) * 100) / 100;
 
+/** Audio boshidagi so'zlar vaqti bilan (til avtomatik): [{ text, start, end }] */
+async function words(absAudio) {
+  const fd = new FormData();
+  fd.append('model_id', process.env.DUB_STT_MODEL || 'scribe_v1');
+  fd.append('tag_audio_events', 'false');
+  fd.append('timestamps_granularity', 'word');
+  fd.append('file', new Blob([fs.readFileSync(absAudio)], { type: 'audio/mpeg' }), 'audio.mp3');
+  const res = await fetch(`${ELEVEN}/speech-to-text`, {
+    method: 'POST', headers: { 'xi-api-key': config.ELEVENLABS_API_KEY }, body: fd, signal: AbortSignal.timeout(120 * 1000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new DubAiError('STT_FAILED', `ElevenLabs STT HTTP ${res.status}: ${JSON.stringify(json).slice(0, 300)}`);
+  return (Array.isArray(json.words) ? json.words : []).filter((w) => !w.type || w.type === 'word')
+    .map((w) => ({ text: String(w.text || ''), start: Number(w.start), end: Number(w.end) }));
+}
+
 /** Audio fayldan matn: [{ start, end, speaker, text }] */
 async function transcribe(absAudio, srcLang, durationS) {
   if (!hasStt()) return demoSegments(durationS, srcLang);
@@ -153,4 +169,4 @@ async function translate(segments, srcLang, dstLang) {
   return out;
 }
 
-module.exports = { transcribe, translate, groupWords, hasStt, hasClaude, DubAiError, CHARS_PER_SEC };
+module.exports = { transcribe, words, translate, groupWords, hasStt, hasClaude, DubAiError, CHARS_PER_SEC };
