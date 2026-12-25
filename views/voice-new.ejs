@@ -15,7 +15,7 @@
   </div>
   <% } else { %>
   <p class="note small">💡 <%= t('new.quota_hint', { left: quota.left, max: quota.limit }) %></p>
-  <form data-legend-on="<%= legendEnabled ? 1 : 0 %>" method="post" action="/voices/new" enctype="multipart/form-data" class="form" id="voice-form">
+  <form data-err="<%= t('new.err_send') %>" data-legend-on="<%= legendEnabled ? 1 : 0 %>" method="post" action="/voices/new" enctype="multipart/form-data" class="form" id="voice-form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
 
     <fieldset class="card">

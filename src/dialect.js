@@ -60,7 +60,7 @@ const cache = new Map();
  */
 async function convert({ text, dialect, userId, limit }) {
   const d = DIALECTS.includes(dialect) ? dialect : null;
-  const src = String(text || '').trim().slice(0, 3000);
+  const src = String(text || '').trim().slice(0, config.AI_MAX_CHARS);
   if (!d) throw new DialectError('BAD_DIALECT');
   if (!src) throw new DialectError('TEXT_REQUIRED');
   const key = d + ':' + crypto.createHash('sha256').update(src).digest('hex');
@@ -74,7 +74,7 @@ async function convert({ text, dialect, userId, limit }) {
   try {
     msg = await anthropic().messages.create({
       model: process.env.DIALECT_MODEL || config.VIDEO_SCRIPT_MODELS.standard,
-      max_tokens: 4000,
+      max_tokens: 9000,
       system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `Dialect: ${NOTES[d]}\n\nText:\n${src}` }],
     });
@@ -82,8 +82,8 @@ async function convert({ text, dialect, userId, limit }) {
     console.error('Sheva AI:', err.message);
     throw new DialectError('AI_FAILED', 502);
   }
-  if (msg.stop_reason === 'refusal') throw new DialectError('AI_FAILED', 502);
-  const out = (msg.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim().slice(0, 4000) || src;
+  if (msg.stop_reason === 'refusal' || msg.stop_reason === 'max_tokens') throw new DialectError('AI_FAILED', 502);
+  const out = (msg.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim().slice(0, config.AI_MAX_CHARS * 2) || src;
   if (cache.size > 500) cache.clear();
   cache.set(key, out);
   return out;

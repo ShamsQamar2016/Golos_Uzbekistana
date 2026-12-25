@@ -341,6 +341,52 @@
     });
   });
 
+  /* ---------- Mehmon formasi: kirishdan oldin yozganlari saqlanadi, qaytganda tiklanadi (1 kun) ---------- */
+  document.querySelectorAll('form[data-draft]').forEach(function (f) {
+    var key = 'gu_draft_' + f.dataset.draft;
+    var fields = function () { return Array.prototype.filter.call(f.elements, function (el) { return el.name && el.name !== '_csrf' && el.type !== 'file' && el.type !== 'hidden' && el.name !== 'agree'; }); };
+    setTimeout(function () { try {
+      var d = JSON.parse(localStorage.getItem(key) || 'null');
+      if (d && Date.now() - d.at < 864e5) {
+        fields().forEach(function (el) {
+          if (!(el.name in d.v)) return;
+          if (el.type === 'radio') el.checked = el.value === d.v[el.name];
+          else if (el.type === 'checkbox') el.checked = d.v[el.name] === true;
+          else if (el.tagName !== 'SELECT' || Array.prototype.some.call(el.options, function (o) { return o.value === d.v[el.name]; })) el.value = d.v[el.name];
+        });
+        fields().forEach(function (el) { if (el.type !== 'radio' || el.checked) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } });
+      }
+      if (!f.dataset.login) localStorage.removeItem(key);
+    } catch (e) { /* xotira yopiq bo'lsa ham forma ishlayveradi */ } }, 0);
+    f.addEventListener('submit', function (e) {
+      if (!f.dataset.login) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var v = {};
+      fields().forEach(function (el) { if (el.type === 'radio') { if (el.checked) v[el.name] = el.value; } else v[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), v: v })); } catch (err) { /* mayli */ }
+      location.href = f.dataset.login;
+    });
+  });
+
+  /* ---------- Ovoz qo'shish: xato bo'lsa sahifa almashmaydi — yozilgan ovoz joyida qoladi ---------- */
+  var vForm = document.getElementById('voice-form');
+  if (vForm && window.FormData && window.fetch) {
+    vForm.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      var btns = vForm.querySelectorAll('button:not([type=button])');
+      var box = document.getElementById('voice-form-err');
+      if (!box) { box = document.createElement('div'); box.id = 'voice-form-err'; box.className = 'flash flash-err'; box.setAttribute('role', 'alert'); btns[btns.length - 1].before(box); }
+      box.hidden = true;
+      btns.forEach(function (b) { b.disabled = true; });
+      var fail = function (msg) { box.textContent = msg; box.hidden = false; btns.forEach(function (b) { b.disabled = false; }); box.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      fetch(vForm.action, { method: 'POST', body: new FormData(vForm), headers: { 'x-csrf-token': vForm._csrf.value }, credentials: 'same-origin' })
+        .then(function (r) { if (r.redirected) { location.href = r.url; return null; } return r.json(); })
+        .then(function (j) { if (!j) return; if (j.redirect) location.href = j.redirect; else fail(j.error || vForm.dataset.err); })
+        .catch(function () { fail(vForm.dataset.err); });
+    });
+  }
+
   /* ---------- O'chirishdan oldin so'rash ---------- */
   document.querySelectorAll('form[data-confirm]').forEach(function (f) {
     f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
@@ -870,5 +916,22 @@
     });
   });
   var vw = document.getElementById('video-wait');
-  if (vw) setTimeout(function () { location.reload(); }, Number(vw.dataset.refresh || 5) * 1000);
+  // Kutish sahifasi: faqat shu bo'lak yangilanadi (sahifa sakramaydi, yozilayotgan matn yo'qolmaydi). Tayyor bo'lsa — to'liq ochiladi
+  if (vw) {
+    var waitTick = function () {
+      setTimeout(function () {
+        if (document.hidden) return waitTick();
+        fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); }).then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('video-wait');
+          if (!fresh) return location.reload();
+          if (fresh.innerHTML !== vw.dataset.last) {
+            vw.dataset.last = fresh.innerHTML; vw.innerHTML = fresh.innerHTML;
+            vw.querySelectorAll('form[data-confirm]').forEach(function (f) { f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); }); });
+          }
+          waitTick();
+        }).catch(waitTick);
+      }, Number(vw.dataset.refresh || 5) * 1000);
+    };
+    waitTick();
+  }
 })();

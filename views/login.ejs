@@ -13,6 +13,6 @@
     <button class="btn btn-accent btn-lg btn-block"><%= t('auth.login_btn') %></button>
   </form>
   <p class="center"><a href="/forgot"><%= t('auth.forgot_link') %></a></p>
-  <p class="muted center"><%= t('auth.no_account') %> <a href="/register"><%= t('nav.register') %></a></p>
+  <p class="muted center"><%= t('auth.no_account') %> <a href="/register<%= next && next !== '/dashboard' ? '?next=' + encodeURIComponent(next) : '' %>"><%= t('nav.register') %></a></p>
 </section>
 <%- include('partials/footer') %>

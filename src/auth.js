@@ -29,14 +29,17 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 10);
  */
 async function verifyLogin(email, password, ip) {
   const rl = require('./rate-limit');
-  if (rl.tooMany('login_ip', ip) || rl.tooMany('login_email', email)) return { error: 'auth.err_too_many' };
+  const pair = ip + '|' + email;
+  if (rl.tooMany('login_ip', ip) || rl.tooMany('login_pair', pair) || rl.tooMany('login_email', email)) return { error: 'auth.err_too_many' };
   const user = email ? get('SELECT * FROM users WHERE email = ?', email) : null;
   const ok = await checkPasswordAsync(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || user.is_blocked || !ok) {
     rl.hit('login_ip', ip);
+    rl.hit('login_pair', pair);
     rl.hit('login_email', email);
     return { error: 'auth.err_invalid' };
   }
+  rl.clear('login_pair', pair);
   rl.clear('login_email', email);
   return { user };
 }
@@ -114,6 +117,13 @@ function verifyCsrf(req, res, next) {
 
 function requireUser(req, res, next) {
   if (!req.user) return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
+  // Yangi hisob pochtasini tasdiqlamagan: sahifalarni ko'radi, lekin amal bajarish uchun avval kod kerak
+  const write = !['GET', 'HEAD'].includes(req.method) || req.path === '/voices/new';
+  if (write && !/^\/me\/(delete|lang)/.test(req.path) && !/^\/hisob/.test(req.path) && require('./email-verify').pending(req.user)) {
+    if (req.get('x-csrf-token') !== undefined) return res.status(403).json({ error: res.locals.t('verify.need') });
+    res.flash('verify.need', 'err');
+    return res.redirect('/verify?next=' + encodeURIComponent(['GET', 'HEAD'].includes(req.method) ? req.originalUrl : '/dashboard'));
+  }
   next();
 }
 

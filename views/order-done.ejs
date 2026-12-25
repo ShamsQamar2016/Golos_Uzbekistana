@@ -7,7 +7,7 @@
   <div class="od-sum">
     <% var ph = voicePhoto({ photo_path: o.photo_path, is_minor: o.is_minor, category: o.category, id: o.vid }); %>
     <% if (ph) { %><img class="vm-av vm-photo" src="<%= ph %>" alt=""><% } else { %><span class="vm-av <%= o.gender %>"><%= (o.voice_title || '?').charAt(0).toUpperCase() %></span><% } %>
-    <div class="od-sum-t"><b><%= o.voice_title %></b><small class="muted"><%= orderWhat(o) %></small></div>
+    <div class="od-sum-t"><b><%= vt(o.voice_title) %></b><small class="muted"><%= orderWhat(o) %></small></div>
     <b class="od-price"><%= money(o.price_cents) %></b>
   </div>
   <p class="od-due">⏱ <%= t('order.due', { date: dt(o.due_at) }) %></p>

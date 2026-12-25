@@ -17,7 +17,7 @@
         <button type="button" class="show-var kind-<%= v.kind %> <%= i === 0 ? 'on' : '' %>" aria-pressed="<%= i === 0 %>"
           <% if (v.video_path) { %>data-src="/showcase/v/<%= v.id %>"<% } else { %>data-yt="<%= v.youtube_id %>"<% } %>
           data-voice="<%= v.voice_id && v.voice_public ? '/voices/' + v.voice_id : '' %>"
-          data-voice-title="<%= v.voice_id && v.voice_public ? v.voice_title : '' %>">
+          data-voice-title="<%= v.voice_id && v.voice_public ? vt(v.voice_title) : '' %>">
           <span aria-hidden="true"><%= icons[v.kind] %></span> <%= v.label %>
           <% if (v.label !== t('show.kind.' + v.kind)) { %><span class="show-kind"><%= t('show.kind.' + v.kind) %></span><% } %>
         </button>
@@ -25,7 +25,7 @@
     </div>
     <a class="btn btn-sm show-order" href="<%= first.voice_id && first.voice_public ? '/voices/' + first.voice_id : '#' %>"
        <%= first.voice_id && first.voice_public ? '' : 'hidden' %>>
-      <%= t('show.order') %>: <b class="show-voice-title"><%= first.voice_id && first.voice_public ? first.voice_title : '' %></b> →
+      <%= t('show.order') %>: <b class="show-voice-title"><%= first.voice_id && first.voice_public ? vt(first.voice_title) : '' %></b> →
     </a>
   </div>
 </article>

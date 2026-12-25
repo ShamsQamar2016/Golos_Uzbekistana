@@ -72,10 +72,10 @@
       <% }) %>
     </ol>
     <% if (roles.length && !q.live) { %>
-      <p class="small cast-line">🎭 <%= t('video.cast') %>: <% roles.forEach(function (r, k) { var v = voices.find(function (x) { return x.id === r.voice_id; }); %><%= k ? ' · ' : '' %><b><%= r.name %></b> — <%= v ? v.title : t('video.cast_narrator_voice') %><% }) %></p>
+      <p class="small cast-line">🎭 <%= t('video.cast') %>: <% roles.forEach(function (r, k) { var v = voices.find(function (x) { return x.id === r.voice_id; }); %><%= k ? ' · ' : '' %><b><%= r.name %></b> — <%= v ? vt(v.title) : t('video.cast_narrator_voice') %><% }) %></p>
     <% } %>
     <% if (q.lipScenes > 0) { %><p class="small">👄 <%= t('video.lipsync_on', { n: q.lipScenes }) %></p><% } %>
-    <p class="muted small">🎙 <%= q.live ? (q.live.is_minor ? '👶 ' : '') + q.live.title + ' — ' + t('video.live_short') : q.voice ? q.voice.title : t('video.no_voice') %> · <%= p.subtitles ? t('video.f_subtitles') : '' %><%= p.music ? ' · 🎵 ' + t('video.mood.' + (p.mood || 'happy')) : '' %></p>
+    <p class="muted small">🎙 <%= q.live ? (q.live.is_minor ? '👶 ' : '') + vt(q.live.title) + ' — ' + t('video.live_short') : q.voice ? vt(q.voice.title) : t('video.no_voice') %> · <%= p.subtitles ? t('video.f_subtitles') : '' %><%= p.music ? ' · 🎵 ' + t('video.mood.' + (p.mood || 'happy')) : '' %></p>
     <% if (!p.own_script && regenLeft > 0) { %>
       <form method="post" action="/video/<%= p.id %>/regen" class="inline-form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -150,9 +150,9 @@
           <select name="voice_id">
             <option value=""><%= t('video.no_voice') %></option>
             <% if (voices.length) { %><optgroup label="✨ <%= t('video.voice_ai_group') %>">
-              <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= !p.live_voice_id && p.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %></optgroup><% } %>
+              <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= !p.live_voice_id && p.voice_id === v.id ? 'selected' : '' %>><%= vt(v.title) %></option><% }) %></optgroup><% } %>
             <% if (liveVoices.length) { %><optgroup label="🎙 <%= t('video.voice_live_group') %>">
-              <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>" <%= p.live_voice_id === v.id ? 'selected' : '' %>><%= v.is_minor ? '👶 ' : '' %><%= v.title %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
+              <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>" <%= p.live_voice_id === v.id ? 'selected' : '' %>><%= v.is_minor ? '👶 ' : '' %><%= vt(v.title) %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
           </select></label>
       </div>
       <button type="button" class="btn btn-sm btn-ghost" data-preview="/video/<%= p.id %>/preview-voice" data-voice-select="#scenes select[name=voice_id]"
@@ -167,7 +167,7 @@
             <label><%= t('video.cast_voice') %>
               <select name="role_voice_<%= k %>">
                 <option value=""><%= t('video.cast_narrator_voice') %></option>
-                <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= r.voice_id === v.id ? 'selected' : '' %>><%= v.title %></option><% }) %>
+                <% voices.forEach(function (v) { %><option value="<%= v.id %>" <%= r.voice_id === v.id ? 'selected' : '' %>><%= vt(v.title) %></option><% }) %>
               </select></label>
             <label><%= t('tts.effect') %>
               <select name="role_fx_<%= k %>"><% ['', 'cartoon', 'giant', 'robot', 'radio'].forEach(function (o) { %><option value="<%= o %>" <%= (r.effect || '') === o ? 'selected' : '' %>><%= t('tts.effect_' + (o || 'none')) %></option><% }) %></select></label>

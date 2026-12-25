@@ -41,9 +41,11 @@ function listVoices({ category, gender, age, language, q, ai, sort, dialect, lim
     // Bola ovozlarida ota-onaning ismi bo'yicha qidirib bo'lmaydi
     // Bola va afsonaviy ovozlarda egasining (ota-ona / merosxo'r) ismi bo'yicha qidirib bo'lmaydi
     // Diktor bo'yicha: sahna nomi yoki ismi (familiya bo'yicha qidirilmaydi — u saytda ko'rsatilmaydi)
-    where.push("(v.title LIKE ? OR v.description LIKE ? OR v.legend_name LIKE ? OR (v.is_minor = 0 AND v.category != 'legend' AND (u.display_name LIKE ? OR u.name LIKE ?)))");
-    const like = '%' + String(q).slice(0, 80) + '%';
-    params.push(like, like, like, like, String(q).slice(0, 80) + '%');
+    where.push("(norm(v.title) LIKE ? OR norm(v.description) LIKE ? OR norm(v.legend_name) LIKE ? OR (v.is_minor = 0 AND v.category != 'legend' AND (norm(u.display_name) LIKE ? OR norm(u.name) LIKE ?)))");
+    const n = require('../norm').norm(String(q).slice(0, 80));
+    if (!n) return [];
+    const like = '%' + n + '%';
+    params.push(like, like, like, like, n + '%');
   }
   params.push(limit);
   return all(
@@ -54,14 +56,15 @@ function listVoices({ category, gender, age, language, q, ai, sort, dialect, lim
 }
 
 /** Bepul sinov uchun ovozlar: AI ruxsati bor, bola va afsonaviy emas, eng ko'p tinglanganlari. */
-function tryVoices({ gender, minorOk = false, limit = 6 } = {}) {
+/** locale — sahifa tili: ruscha sahifada avval ruscha gapiradigan ovozlar */
+function tryVoices({ gender, limit = 6, locale } = {}) {
   const where = ["v.status = 'approved'", 'u.is_blocked = 0', 'v.ai_consent = 1', 'v.ai_enabled = 1', 'v.ai_approved = 1', "v.category != 'legend'", 'v.is_minor = 0'];
   const params = [];
   if (GENDERS.includes(gender)) { where.push('v.gender = ?'); params.push(gender); }
   params.push(limit);
   return all(
     `SELECT v.id, v.title, v.gender, v.language, v.category FROM voices v JOIN users u ON u.id = v.owner_id
-     WHERE ${where.join(' AND ')} ORDER BY v.plays DESC, v.id LIMIT ?`,
+     WHERE ${where.join(' AND ')} ORDER BY ${locale === 'ru' ? "v.language IN ('ru', 'uz_ru') DESC," : "v.language != 'ru' DESC,"} v.plays DESC, v.id LIMIT ?`,
     ...params,
   );
 }
@@ -90,13 +93,13 @@ router.get('/', (req, res) => {
     latest: [],
     voices: listVoices({ sort: 'popular', limit: 10 }),
     showcases: require('../showcase').listPublished({ limit: 3 }),
-    tryList: tryVoices(),
+    tryList: tryVoices({ locale: req.locale }),
   });
 });
 
 // Bepul sinov: alohida sahifa (bosh sahifadagi «Bepul sinab ko'ring» tugmasi shu yerga olib keladi)
 router.get('/sinov', (req, res) => {
-  res.render('try', { title: res.locals.t('tryp.page_title'), tryList: tryVoices({ limit: 8 }) });
+  res.render('try', { title: res.locals.t('tryp.page_title'), tryList: tryVoices({ limit: 8, locale: req.locale }) });
 });
 router.get('/try', (req, res) => res.redirect(301, '/sinov'));
 
@@ -173,7 +176,12 @@ router.get('/voices/:id', (req, res, next) => {
   const r = loadVisibleVoice(req);
   if (!r) return next();
   res.render('voice', {
-    title: r.v.title,
+    title: res.locals.vt(r.v.title),
+    // Har bir ovoz sahifasining o'z tavsifi (qidiruv tizimlarida bir-biridan ajralsin)
+    description: res.locals.t('voice.meta', {
+      title: res.locals.vt(r.v.title), who: r.v.is_minor || r.v.category === 'legend' ? '' : ' — ' + require('../performer').label(r.v),
+      gender: res.locals.t('gender.' + r.v.gender).toLowerCase(), lang: res.locals.t('lang.' + r.v.language).toLowerCase(), age: res.locals.t('age.' + r.v.age_group).toLowerCase(),
+    }),
     voice: r.v,
     isOwner: r.isOwner,
     canOrder: r.isPublic && !r.isOwner && r.v.category !== 'legend',
@@ -303,7 +311,7 @@ router.get('/ovoz/:slug', (req, res, next) => {
     uc,
     useCases: USE_CASES,
     voices,
-    tryList: tryVoices(),
+    tryList: tryVoices({ locale: req.locale }),
     tryText: t(`uc.${uc.slug}.sample`),
   });
 });
@@ -312,6 +320,10 @@ function baseUrl(req) {
   return config.siteUrl(req);
 }
 
+router.get('/favicon.ico', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=604800');
+  res.type('png').sendFile(require('node:path').join(__dirname, '..', '..', 'public', 'img', 'icon-192.png'));
+});
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send([
     'User-agent: *',

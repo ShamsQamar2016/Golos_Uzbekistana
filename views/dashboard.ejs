@@ -133,7 +133,7 @@
     <tbody>
     <% voices.forEach(function (v) { %>
       <tr>
-        <td><a href="/voices/<%= v.id %>"><%= v.title %></a><% if (v.category === 'famous') { %> <span class="badge-famous">★</span><% } %>
+        <td><a href="/voices/<%= v.id %>"><%= vt(v.title) %></a><% if (v.category === 'famous') { %> <span class="badge-famous">★</span><% } %>
           <% if ((v.requested_category || v.category) === 'legend') { %> <span class="badge-legend">🏛️</span><% } %><% if (v.category === 'retro') { %> <span class="badge-retro">📻</span><% } %></td>
         <td><%= v.category === 'legend' || v.requested_category === 'legend' ? '—' : money(v.price_cents) + t('voices.per_hour') %>
           <% if (v.status === 'approved' && v.category !== 'legend') { %>
@@ -203,7 +203,7 @@
   <% incoming.forEach(function (o) { %>
     <details class="card order" <%= ['pending', 'disputed'].includes(o.status) ? 'open' : '' %>>
       <summary>
-        <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <%= o.buyer_name %></span>
+        <span>#<%= o.id %> · <b><%= vt(o.voice_title) %></b> · <%= o.buyer_name %></span>
         <span><% if (o.video_id) { %>🎥 <%= t('video.live_order_label') %> ·<% } else { %><%= orderWhat(o) %> ·<% } %>
           <%= o.status === 'completed' ? t('order.your_share') : t('order.pending_share') %>: <b><%= money(o.owner_share_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
@@ -222,7 +222,7 @@
           <label><%= t('order.note') %><input type="text" name="note" maxlength="1000"></label>
           <button class="btn"><%= t('order.deliver') %></button>
         </form>
-        <form method="post" action="/orders/<%= o.id %>/cancel" class="inline">
+        <form method="post" action="/orders/<%= o.id %>/cancel" class="inline" data-confirm="<%= t('order.confirm_cancel', { sum: money(o.price_cents) }) %>">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-sm btn-ghost danger-text"><%= t('order.cancel') %></button>
         </form>
@@ -252,7 +252,7 @@
   <% orders.forEach(function (o) { %>
     <details class="card order" <%= (o.status === 'delivered' || o.status === 'disputed' || isOverdue(o) || (o.status === 'completed' && !reviewsByOrder[o.id])) ? 'open' : '' %>>
       <summary>
-        <span>#<%= o.id %> · <b><%= o.voice_title %></b> · <span class="muted"><%= o.purpose %></span></span>
+        <span>#<%= o.id %> · <b><%= vt(o.voice_title) %></b> · <span class="muted"><%= o.purpose %></span></span>
         <span><% if (o.video_id) { %>🎥 <a href="/video/<%= o.video_id %>"><%= t('video.live_order_label') %></a><% } else { %><%= orderWhat(o) %><% } %> · <b><%= money(o.price_cents) %></b>
           <span class="status status-<%= o.status %>"><%= t('order.status.' + o.status) %></span></span>
       </summary>
@@ -262,7 +262,7 @@
       <% if (o.status === 'pending') { %>
         <p class="small <%= isOverdue(o) ? 'neg' : 'muted' %>">⏱ <%= t('order.due', { date: dt(o.due_at) }) %><%= isOverdue(o) ? ' — ' + t('order.overdue') : '' %></p>
         <% if (isOverdue(o)) { %>
-          <form method="post" action="/orders/<%= o.id %>/cancel" class="inline">
+          <form method="post" action="/orders/<%= o.id %>/cancel" class="inline" data-confirm="<%= t('order.confirm_cancel', { sum: money(o.price_cents) }) %>">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="btn btn-sm btn-ghost danger-text"><%= t('order.cancel_overdue') %></button>
           </form>
@@ -273,7 +273,7 @@
         <audio controls controlslist="nodownload noplaybackrate" preload="none" src="/orders/<%= o.id %>/result?listen=1" oncontextmenu="return false"></audio>
         <p class="small muted"><%= t('order.auto_accept', { date: dt(o.review_until) }) %></p>
         <div class="review-actions">
-          <form method="post" action="/orders/<%= o.id %>/accept" class="inline">
+          <form method="post" action="/orders/<%= o.id %>/accept" class="inline" data-confirm="<%= t('order.confirm_accept', { sum: money(o.price_cents) }) %>">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="btn">✓ <%= t('order.accept') %></button>
           </form>
@@ -335,7 +335,7 @@
     <% ttsJobs.forEach(function (j) { %>
       <tr>
         <td><%= j.id %><% if (j.source === 'api') { %> <span class="tag">API</span><% } %></td>
-        <td><a href="/voices/<%= j.voice_id %>"><%= j.voice_title %></a></td>
+        <td><a href="/voices/<%= j.voice_id %>"><%= vt(j.voice_title) %></a></td>
         <td class="small"><%= j.text.length > 70 ? j.text.slice(0, 70) + '…' : j.text %></td>
         <td class="num"><%= money(j.price_cents) %></td>
         <td><span class="status status-<%= j.status %>"><%= t('tts.status.' + j.status) %></span></td>

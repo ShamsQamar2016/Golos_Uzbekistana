@@ -35,6 +35,14 @@ const segmentsOf = (p) => { try { const s = JSON.parse(p.segments || '[]'); retu
 const speakersOf = (p) => { try { const s = JSON.parse(p.speakers || '[]'); return Array.isArray(s) ? s : []; } catch { return []; } };
 
 /** Eng uzun video (soniya): oddiy — 10 daqiqa, VIP — 30 daqiqa */
+/** multer fayl nomini latin1 deb o'qiydi — kirill va boshqa harflar buzilmasin */
+function fileTitle(file) {
+  const raw = String((file && file.originalname) || '');
+  if (!/[\u0080-\u00ff]/.test(raw) || /[^\u0000-\u00ff]/.test(raw)) return raw;
+  const s = Buffer.from(raw, 'latin1').toString('utf8');
+  return s.includes('\ufffd') ? raw : s;
+}
+
 function maxSeconds(userId) {
   const u = get('SELECT video_vip_max_s FROM users WHERE id = ?', Number(userId) || 0);
   return u && u.video_vip_max_s > 0 ? config.DUB_MAX_MIN_VIP * 60 : config.DUB_MAX_MIN * 60;
@@ -92,7 +100,7 @@ async function create({ userId, file, title, src, dst, lipsync }) {
   const r = run(
     `INSERT INTO dub_projects (user_id, title, src_lang, dst_lang, duration_s, lipsync, status, rights_at)
      VALUES (?, ?, ?, ?, ?, ?, 'transcribing', datetime('now'))`,
-    userId, String(title || file.originalname || 'Video').replace(/\.[a-z0-9]+$/i, '').slice(0, 120), srcLang, dstLang,
+    userId, String(title || fileTitle(file) || 'Video').replace(/\.[a-z0-9]+$/i, '').slice(0, 120), srcLang, dstLang,
     Math.round(durationS * 100) / 100, lipsync ? 1 : 0,
   );
   const id = Number(r.lastInsertRowid);
@@ -390,6 +398,7 @@ function forUser(id, user) {
 const etaSeconds = (p) => Math.round(Number(p.duration_s) * (p.lipsync ? 10 : 2) + 60);
 
 module.exports = {
+  fileTitle,
   PAIRS, SRC_LANGS, DubError, dirOf, segmentsOf, speakersOf, maxSeconds, voices, priceFor, quote,
   create, prepare, saveReview, startRender, requestStop, kick, resume, forUser, etaSeconds, render,
 };

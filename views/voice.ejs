@@ -5,7 +5,7 @@
   <section class="card voice-main <%= voice.category === 'famous' ? 'is-famous' : '' %> <%= isLegend ? 'is-legend' : '' %> <%= voice.category === 'retro' ? 'is-retro' : '' %>">
     <div class="vp-head">
       <div class="vp-photo-col">
-        <% if (voicePhoto(voice)) { %><img class="vp-photo" src="<%= voicePhoto(voice) %>" alt="<%= voice.title %>">
+        <% if (voicePhoto(voice)) { %><img class="vp-photo" src="<%= voicePhoto(voice) %>" alt="<%= vt(voice.title) %>">
         <% } else { %><div class="vp-photo vp-initial <%= voice.gender %>" aria-hidden="true"><%= isLegend ? '🏛️' : voice.is_minor ? '👶' : (performer(voice) || voice.title || '?').trim().charAt(0).toUpperCase() %></div><% } %>
         <% if (isOwner && !voice.is_minor && !isLegend) { %>
           <form method="post" action="/voices/<%= voice.id %>/photo" enctype="multipart/form-data" class="vp-photo-form">
@@ -16,7 +16,7 @@
         <% } %>
       </div>
       <div class="vp-info">
-        <h1><%= voice.title %></h1>
+        <h1><%= vt(voice.title) %></h1>
         <div class="vp-tags">
           <span class="vp-chip">👤 <%= t('gender.' + voice.gender) %></span>
           <span class="vp-chip o">🌐 <%= t('lang.' + voice.language) %></span>

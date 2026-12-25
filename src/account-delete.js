@@ -106,6 +106,7 @@ async function deleteAccount(userId, { forfeitBalance } = {}) {
     run('DELETE FROM sessions WHERE user_id = ?', userId);
     run('DELETE FROM tg_accounts WHERE user_id = ?', userId);
     run('DELETE FROM api_keys WHERE user_id = ?', userId);
+    run('DELETE FROM email_codes WHERE user_id = ?', userId);
     run(
       `UPDATE users SET name = ?, email = ?, phone = NULL, password_hash = ?, is_blocked = 1, balance_cents = 0,
        email_notify = 0, ref_code = NULL, display_name = NULL WHERE id = ?`,

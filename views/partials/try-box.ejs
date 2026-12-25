@@ -7,13 +7,13 @@
   </div>
   <form class="form nh-try-form" id="try-form" data-max="<%= tryChars %>">
     <div class="nh-try-input">
-      <textarea name="text" rows="3" maxlength="<%= tryChars %>" required><%= typeof tryText !== 'undefined' ? tryText : t('try.sample') %></textarea>
+      <textarea name="text" rows="3" maxlength="<%= tryChars %>" required><%= typeof tryText !== 'undefined' ? tryText : locale === 'ru' && tryList[0].language === 'uz' ? t('try.sample_uz') : t('try.sample') %></textarea>
       <button class="btn btn-accent nh-try-play" data-busy="<%= t('tts.busy') %>" aria-label="<%= t('try.btn') %>">▶ <span><%= t('try.btn') %></span></button>
     </div>
     <div class="try-voices" role="radiogroup" aria-label="<%= t('try.voice') %>">
       <% tryList.forEach(function (v, i) { %>
         <label class="try-voice"><input type="radio" name="voice_id" value="<%= v.id %>" <%= i === 0 ? 'checked' : '' %>>
-          <span><%= v.gender === 'female' ? '👩' : '👨' %> <%= v.title %></span></label>
+          <span><%= v.gender === 'female' ? '👩' : '👨' %> <%= vt(v.title) %></span></label>
       <% }) %>
       <a href="/voices" class="try-all"><%= t('nav.all_voices') %> →</a>
     </div>

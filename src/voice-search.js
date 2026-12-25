@@ -5,6 +5,7 @@
  */
 const crypto = require('node:crypto');
 const config = require('./config');
+const { norm } = require('./norm');
 
 const cache = new Map();
 const hits = new Map(); // IP bo'yicha kunlik cheklov
@@ -67,8 +68,8 @@ async function interpret(q, ip) {
 function rank(voices, keywords) {
   if (!keywords || !keywords.length) return voices;
   const score = (v) => {
-    const hay = `${v.title} ${v.description || ''} ${v.profession || ''}`.toLowerCase();
-    return keywords.reduce((s, k) => s + (hay.includes(k.slice(0, Math.max(4, k.length - 2))) ? 1 : 0), 0);
+    const hay = norm(`${v.title} ${v.description || ''} ${v.profession || ''}`);
+    return keywords.map(norm).filter(Boolean).reduce((s, k) => s + (hay.includes(k.slice(0, Math.max(4, k.length - 2))) ? 1 : 0), 0);
   };
   return voices.map((v, i) => ({ v, s: score(v), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.v);
 }

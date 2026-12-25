@@ -6,6 +6,7 @@ const config = require('./config');
 fs.mkdirSync(config.DATA_DIR, { recursive: true });
 
 const db = new DatabaseSync(path.join(config.DATA_DIR, 'golos.db'));
+db.function('norm', { deterministic: true }, require('./norm').norm); // qidiruv: registr va yozuvga bog'liq emas
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
 db.exec(`
@@ -401,6 +402,10 @@ if (!db.prepare('PRAGMA table_info(voices)').all().some((c) => c.name === 'ai_ap
   db.exec('UPDATE voices SET ai_approved = 1 WHERE ai_consent = 1');
 }                 // profil surati: yuklangan fayl yoki 'preset:N'
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_ref_code ON users(ref_code)');
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email_verified_at')) {
+  addColumn('users', 'email_verified_at', 'TEXT');    // pochta tasdiqlangan vaqt; avval ochilgan hisoblar tasdiqlangan hisoblanadi
+  db.exec("UPDATE users SET email_verified_at = COALESCE(created_at, datetime('now'))");
+}
 addColumn('orders', 'reminded_at', 'TEXT');           // muddatdan 24 soat oldin eslatma yuborilgan
 addColumn('orders', 'overdue_notified', 'INTEGER NOT NULL DEFAULT 0'); // muddat o'tgani haqida xabar
 addColumn('orders', 'license', 'TEXT');               // standard | broadcast

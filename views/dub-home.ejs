@@ -55,7 +55,8 @@
   </div>
   <label class="check"><input type="checkbox" name="lipsync" value="1"> <span>👄 <%= t('dub.f_lipsync', { price: money(priceLip) }) %></span></label>
   <label class="check"><input type="checkbox" name="rights" value="1" required> <span><%= t('dub.f_rights') %> <a href="/rules" target="_blank"><%= t('nav.rules') %></a></span></label>
-  <button class="btn btn-accent btn-lg btn-block" data-busy="<%= t('dub.busy_upload') %>">✨ <%= t('dub.cta') %></button>
+  <% if (user) { %><button class="btn btn-accent btn-lg btn-block" data-busy="<%= t('dub.busy_upload') %>">✨ <%= t('dub.cta') %></button>
+  <% } else { %><a class="btn btn-accent btn-lg btn-block" href="/login?next=<%= encodeURIComponent('/dub#upload') %>"><%= t('dub.login_first') %></a><% } %>
   <p class="muted small center"><%= user ? t('dub.free_preview') : t('video.login_needed') %></p>
 </form>
 

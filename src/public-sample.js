@@ -24,9 +24,7 @@ const MIN_LEFT_S = 5;   // kesilgandan keyin kamida shuncha qolsin
 const combined = (v) => Boolean(v && v.consent_path && v.consent_path === v.sample_path);
 
 /* ---------- So'zlarni solishtirish ---------- */
-const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
-  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h' };
-const norm = (w) => String(w || '').toLowerCase().replace(/[\u0400-\u04ff]/g, (c) => (c in CYR ? CYR[c] : '')).replace(/[^a-z0-9]/g, '');
+const { word: norm } = require('./norm');
 const tokens = (text) => String(text || '').split(/\s+/).map(norm).filter(Boolean);
 function similar(a, b) {
   if (!a || !b) return false;

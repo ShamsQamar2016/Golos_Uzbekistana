@@ -71,7 +71,7 @@ router.post('/login/2fa', auth.verifyCsrf, (req, res) => {
 
 router.get('/register', (req, res) => {
   if (req.user) return res.redirect('/dashboard');
-  res.render('register', { title: res.locals.t('auth.register_title'), error: null, form: {} });
+  res.render('register', { title: res.locals.t('auth.register_title'), error: null, form: {}, next: safeNext(req.query.next) });
 });
 
 router.post('/register', auth.verifyCsrf, async (req, res) => {
@@ -82,6 +82,7 @@ router.post('/register', auth.verifyCsrf, async (req, res) => {
     phone: String(req.body.phone || '').trim().slice(0, 30),
   };
   const password = String(req.body.password || '');
+  const next = safeNext(req.body.next);
   let error = null;
   if (!form.name || !form.email || !password) error = 'auth.err_required';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) error = 'auth.err_email';
@@ -91,11 +92,11 @@ router.post('/register', auth.verifyCsrf, async (req, res) => {
   else if (get('SELECT id FROM users WHERE email = ?', form.email)) error = 'auth.err_exists';
   else if (require('../rate-limit').tooMany('register_ip', req.ip)) error = 'auth.err_too_many';
   if (error) {
-    return res.status(error === 'auth.err_too_many' ? 429 : 400).render('register', { title: t('auth.register_title'), error: t(error), form });
+    return res.status(error === 'auth.err_too_many' ? 429 : 400).render('register', { title: t('auth.register_title'), error: t(error), form, next });
   }
   const hash = await auth.hashPasswordAsync(password);
   if (get('SELECT id FROM users WHERE email = ?', form.email)) {
-    return res.status(400).render('register', { title: t('auth.register_title'), error: t('auth.err_exists'), form });
+    return res.status(400).render('register', { title: t('auth.register_title'), error: t('auth.err_exists'), form, next });
   }
   require('../rate-limit').hit('register_ip', req.ip);
   const r = run(
@@ -105,7 +106,38 @@ router.post('/register', auth.verifyCsrf, async (req, res) => {
   if (req.cookies.gu_ref) { require('../referral').attach(Number(r.lastInsertRowid), req.cookies.gu_ref); res.clearCookie('gu_ref'); }
   auth.createSession(res, Number(r.lastInsertRowid));
   res.flash('flash.registered');
-  res.redirect('/dashboard');
+  const ev = require('../email-verify');
+  await ev.start(Number(r.lastInsertRowid), t);
+  if (ev.pending(get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid)))) return res.redirect('/verify?next=' + encodeURIComponent(next));
+  res.redirect(next);
+});
+
+/* ---------- Pochtani tasdiqlash ---------- */
+const verifyPage = (req, res, next, error, status = 200) => res.status(status).render('verify', {
+  title: res.locals.t('verify.title'), next, error: error ? res.locals.t(error) : null, noindex: true,
+});
+router.get('/verify', (req, res) => {
+  if (!req.user) return res.redirect('/login?next=/verify');
+  if (!require('../email-verify').pending(req.user)) return res.redirect(safeNext(req.query.next));
+  verifyPage(req, res, safeNext(req.query.next));
+});
+router.post('/verify', auth.verifyCsrf, (req, res) => {
+  if (!req.user) return res.redirect('/login');
+  const next = safeNext(req.body.next);
+  const err = require('../email-verify').pending(req.user) ? require('../email-verify').check(req.user.id, req.body.code) : null;
+  if (err) return verifyPage(req, res, next, err, 400);
+  res.flash('verify.done');
+  res.redirect(next);
+});
+router.post('/verify/resend', auth.verifyCsrf, async (req, res) => {
+  if (!req.user) return res.redirect('/login');
+  const next = safeNext(req.body.next);
+  const ev = require('../email-verify');
+  if (!ev.pending(req.user)) return res.redirect(next);
+  const err = await ev.changeEmail(req.user, req.body.email || req.user.email, res.locals.t);
+  if (err) { req.user = res.locals.user = get('SELECT * FROM users WHERE id = ?', req.user.id); return verifyPage(req, res, next, err, 400); }
+  res.flash('verify.sent');
+  res.redirect('/verify?next=' + encodeURIComponent(next));
 });
 
 /* ---------- Parolni tiklash ---------- */
@@ -143,6 +175,7 @@ router.post('/reset/:token', auth.verifyCsrf, (req, res) => {
     return res.status(400).render('reset', { title: t('auth.reset_title'), resetUser: user, token: req.params.token, error: error ? t(error) : null });
   }
   pr.reset(req.params.token, password);
+  require('../email-verify').markVerified(user.id); // havola pochtasiga kelgan — manzil o'ziniki
   return finishLogin(req, res, get('SELECT * FROM users WHERE id = ?', user.id), '/dashboard', 'auth.reset_done');
 });
 

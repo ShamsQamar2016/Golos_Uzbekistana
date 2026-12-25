@@ -174,18 +174,18 @@ async function freeTry({ voiceId, text, ip }) {
   if (!clean) throw new TtsError('TEXT_REQUIRED');
   if (clean.length > config.FREE_TRY_CHARS) throw new TtsError('TEXT_TOO_LONG');
   const ipHash = crypto.createHash('sha256').update('gu-try:' + String(ip || '')).digest('hex').slice(0, 32);
-  const mine = get("SELECT COUNT(*) AS n FROM free_tries WHERE ip_hash = ? AND created_at > datetime('now', '-1 day')", ipHash).n;
+  const mine = get("SELECT COUNT(*) AS n FROM free_tries WHERE ip_hash = ? AND kind != 'preview' AND created_at > datetime('now', '-1 day')", ipHash).n;
   if (mine >= config.FREE_TRY_PER_IP_DAY) throw new TtsError('TRY_LIMIT', 429);
-  const total = get("SELECT COUNT(*) AS n FROM free_tries WHERE created_at > datetime('now', '-1 day')").n;
+  const total = get("SELECT COUNT(*) AS n FROM free_tries WHERE kind != 'preview' AND created_at > datetime('now', '-1 day')").n;
   if (total >= config.FREE_TRY_DAILY_TOTAL) throw new TtsError('TRY_DAILY_LIMIT', 429);
-  run('INSERT INTO free_tries (ip_hash, voice_id, chars) VALUES (?, ?, ?)', ipHash, voice.id, clean.length);
+  const row = run('INSERT INTO free_tries (ip_hash, voice_id, chars) VALUES (?, ?, ?)', ipHash, voice.id, clean.length);
   try {
     const out = await providers.speak(voice, clean);
     return { ...out, left: Math.max(0, config.FREE_TRY_PER_IP_DAY - mine - 1) };
   } catch (err) {
     console.error('Free try failed:', err.message);
     // Xato bo'lsa — urinish hisobga olinmaydi
-    run('DELETE FROM free_tries WHERE id = (SELECT MAX(id) FROM free_tries WHERE ip_hash = ?)', ipHash);
+    run('DELETE FROM free_tries WHERE id = ?', Number(row.lastInsertRowid));
     throw new TtsError('PROVIDER_FAILED', 502);
   }
 }

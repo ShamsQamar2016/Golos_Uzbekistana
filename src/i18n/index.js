@@ -46,6 +46,17 @@ function translator(locale) {
   };
 }
 
+/** Birinchi kirish: brauzer tili (rus tilida ishlatadiganlarga ruscha). Til tanlansa — cookie ustun. */
+function firstVisit(header) {
+  for (const part of String(header || '').toLowerCase().split(',')) {
+    const l = part.split(';')[0].trim();
+    if (l.startsWith('uz')) return l.includes('cyrl') ? 'uz-cyrl' : 'uz';
+    if (l.startsWith('ru')) return 'ru';
+    if (l && !l.startsWith('en')) break;
+  }
+  return DEFAULT;
+}
+
 /** ?lang=ru kabi parametr kelsa cookie'ga saqlaydi, so'ng t() ni shablonlarga beradi. */
 function middleware(req, res, next) {
   let locale = req.cookies.lang;
@@ -53,9 +64,10 @@ function middleware(req, res, next) {
     locale = req.query.lang;
     res.cookie('lang', locale, { maxAge: 365 * 864e5, sameSite: 'lax' });
   }
-  if (!LOCALES[locale]) locale = DEFAULT;
+  if (!LOCALES[locale]) locale = firstVisit(req.get('accept-language'));
   req.locale = locale;
   res.locals.locale = locale;
+  res.locals.vt = (title) => require('../voice-title').title(title, locale); // ovoz nomi sahifa tilida
   res.locals.htmlLang = LOCALES[locale].htmlLang;
   res.locals.locales = Object.entries(LOCALES).map(([code, l]) => ({ code, label: l.label, short: l.short }));
   res.locals.t = translator(locale);

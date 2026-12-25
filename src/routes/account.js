@@ -367,9 +367,12 @@ router.post(
   async (req, res, next) => {
     try {
       const r = await createVoice(req, res.locals.t);
+      const ajax = req.get('x-csrf-token') !== undefined; // sahifa skripti: xato bo'lsa forma va yozuv joyida qoladi
+      if (r.error && ajax) return res.status(400).json({ error: res.locals.t(r.error, { n: config.MIN_SAMPLE_SEC, c: config.MIN_CONSENT_SEC, max: voiceQuota(req.user.id).limit }) });
       if (r.error) return renderNew(req, res, r.form, r.error, 400);
       res.flash(r.published ? 'flash.voice_published' : 'flash.voice_submitted');
-      return res.redirect(r.published ? '/voices/' + r.voiceId : '/dashboard');
+      const to = r.published ? '/voices/' + r.voiceId : '/dashboard';
+      return ajax ? res.json({ redirect: to }) : res.redirect(to);
     } catch (err) { up.removeFiles(req); next(err); }
   },
 );

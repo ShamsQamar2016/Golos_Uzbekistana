@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<section class="card auth-card auth2">
+  <div class="auth-logo" aria-hidden="true"><span class="logo-mark"><i></i><i></i><i></i><i></i><i></i></span></div>
+  <h1 class="h2">✉️ <%= t('verify.title') %></h1>
+  <p class="muted center auth-sub"><%= t('verify.sub', { email: user.email }) %></p>
+  <% if (error) { %><div class="flash flash-err"><%= error %></div><% } %>
+  <form method="post" action="/verify" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label><%= t('verify.code') %><span class="ifield" data-ic="🔢"><input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autocomplete="one-time-code" autofocus></span></label>
+    <button class="btn btn-accent btn-lg btn-block"><%= t('verify.btn') %></button>
+  </form>
+  <details class="small" style="margin-top:16px">
+    <summary><%= t('verify.not_came') %></summary>
+    <p class="muted"><%= t('verify.spam') %></p>
+    <form method="post" action="/verify/resend" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <label><%= t('auth.email') %><span class="ifield" data-ic="✉️"><input type="email" name="email" value="<%= user.email %>" required></span></label>
+      <button class="btn btn-ghost btn-block"><%= t('verify.resend') %></button>
+    </form>
+  </details>
+</section>
+<%- include('partials/footer') %>

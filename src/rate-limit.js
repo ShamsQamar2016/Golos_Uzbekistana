@@ -19,7 +19,8 @@ CREATE INDEX IF NOT EXISTS idx_auth_attempts ON auth_attempts(kind, key_hash, cr
 // kind: [nechta urinish, necha daqiqada]
 const RULES = {
   login_ip: [20, 15],       // bitta IP dan 15 daqiqada 20 ta muvaffaqiyatsiz kirish
-  login_email: [8, 15],     // bitta email ga 15 daqiqada 8 ta noto'g'ri parol
+  login_pair: [8, 15],      // bitta IP dan bitta email ga 15 daqiqada 8 ta noto'g'ri parol (egasi boshqa joydan kiraveradi)
+  login_email: [80, 15],    // bitta email ga hamma joydan jami (ko'p manzildan parol tanlashga qarshi)
   register_ip: [5, 60],     // bitta IP dan soatiga 5 ta yangi akkaunt
   forgot_ip: [10, 60],      // bitta IP dan soatiga 10 ta parol tiklash so'rovi
   password_user: [10, 15],  // kabinetda joriy parolni 15 daqiqada 10 marta noto'g'ri kiritish

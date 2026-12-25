@@ -16,4 +16,16 @@ function toCyrillic(text) {
   }).join('');
 }
 
-module.exports = { toCyrillic };
+/** Kirill -> o'zbek lotin (ovoz nomlari uchun) */
+const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's',
+  т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: "'", ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h' };
+function toLatin(text) {
+  return String(text).replace(/(^|[^\u0400-\u04ff]|[аеёиоуэюяў])([Ее])/gi, (m, p, e) => p + (e === 'Е' ? 'Ye' : 'ye'))
+    .replace(/[\u0400-\u04ff]/g, (c) => {
+      const l = LAT[c.toLowerCase()];
+      if (l === undefined) return c;
+      return c === c.toLowerCase() ? l : l.charAt(0).toUpperCase() + l.slice(1);
+    });
+}
+
+module.exports = { toCyrillic, toLatin };

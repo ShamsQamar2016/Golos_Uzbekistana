@@ -13,7 +13,7 @@
 </section>
 
 <% var allPrices = JSON.parse(JSON.stringify(prices)); vipDurations.forEach(function (d) { allPrices.pro[d] = Math.round(vip.pricePerMin * d / 60); }); %>
-<form method="post" action="/video/new" class="form video-create" id="video-form" data-prices='<%- JSON.stringify(allPrices) %>' data-eta='<%- JSON.stringify(eta) %>' data-min="<%= t('video.min') %>" data-eta-label="<%= t('video.eta_label') %>">
+<form method="post" action="/video/new" class="form video-create" id="video-form" data-draft="video" <% if (!user) { %>data-login="/login?next=<%= encodeURIComponent('/video#create') %>"<% } %> data-prices='<%- JSON.stringify(allPrices) %>' data-eta='<%- JSON.stringify(eta) %>' data-min="<%= t('video.min') %>" data-eta-label="<%= t('video.eta_label') %>">
   <input type="hidden" name="_csrf" value="<%= typeof csrf !== 'undefined' ? csrf : '' %>">
   <a id="create"></a>
   <% if (demo.claude || demo.fal) { %><p class="note small">🧪 <%= t('video.demo_note') %></p><% } %>
@@ -95,9 +95,9 @@
         <select name="voice_id">
           <option value="auto">🤖 <%= t('video.voice_auto') %></option>
           <% if (voices.length) { %><optgroup label="✨ <%= t('video.voice_ai_group') %>">
-            <% voices.forEach(function (v) { %><option value="<%= v.id %>"><%= v.title %></option><% }) %></optgroup><% } %>
+            <% voices.forEach(function (v) { %><option value="<%= v.id %>"><%= vt(v.title) %></option><% }) %></optgroup><% } %>
           <% if (liveVoices.length) { %><optgroup label="🎙 <%= t('video.voice_live_group') %>">
-            <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>"><%= v.is_minor ? '👶 ' : '' %><%= v.title %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
+            <% liveVoices.forEach(function (v) { %><option value="live:<%= v.id %>"><%= v.is_minor ? '👶 ' : '' %><%= vt(v.title) %> · <%= money(v.rate) %> / 100 <%= t('video.words') %></option><% }) %></optgroup><% } %>
           <option value=""><%= t('video.no_voice') %></option>
         </select></label>
     </div>

@@ -23,6 +23,7 @@ const up = require('../uploads');
 const i18n = require('../i18n');
 const { listVoices, loadVisibleVoice } = require('./public');
 
+const emailVerify = require('../email-verify');
 const router = express.Router();
 // Dublyaj tarjimasi ko'p qatorli bo'lishi mumkin — o'sha so'rovga kattaroq chegara
 const jsonSmall = express.json({ limit: '200kb' });
@@ -80,12 +81,14 @@ router.use((req, res, next) => {
 
 function needUser(req, res, next) {
   if (!req.user) return fail(res, 401, 'AUTH_REQUIRED', 'm.err_auth');
+  if (req.method !== 'GET' && !/^\/(me\/delete|auth\/)/.test(req.path) && emailVerify.pending(req.user)) return fail(res, 403, 'EMAIL_UNVERIFIED', 'verify.need');
   next();
 }
 
 function userJson(u) {
   return {
     id: u.id, name: u.name, email: u.email, phone: u.phone || null,
+    email_pending: emailVerify.pending(u),
     role: u.role, balance_cents: u.balance_cents, balance_usd: usd(u.balance_cents),
     display_name: u.display_name || null, public_name: require('../performer').label({ owner_name: u.name, owner_display: u.display_name }),
     avatar: u.avatar || null, avatar_url: require('../avatar').url(u, { png: true }),
@@ -115,8 +118,23 @@ router.post('/auth/register', async (req, res) => {
   const r = run('INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)',
     name, email, phone || null, hash);
   if (b.ref) require('../referral').attach(Number(r.lastInsertRowid), String(b.ref).trim().toLowerCase());
+  await emailVerify.start(Number(r.lastInsertRowid), req.t);
   const user = get('SELECT * FROM users WHERE id = ?', Number(r.lastInsertRowid));
   res.status(201).json({ token: newSession(user.id), user: userJson(user) });
+});
+
+// Pochtani tasdiqlash: { code }; qayta yuborish: { email } (manzil xato yozilgan bo'lsa tuzatib)
+router.post('/auth/verify', needUser, (req, res) => {
+  const err = emailVerify.pending(req.user) ? emailVerify.check(req.user.id, (req.body || {}).code) : null;
+  if (err) return fail(res, 400, 'BAD_CODE', err);
+  res.json({ user: userJson(get('SELECT * FROM users WHERE id = ?', req.user.id)) });
+});
+router.post('/auth/verify/resend', needUser, async (req, res) => {
+  if (emailVerify.pending(req.user)) {
+    const err = await emailVerify.changeEmail(req.user, (req.body || {}).email || req.user.email, req.t);
+    if (err) return fail(res, 400, 'BAD_INPUT', err);
+  }
+  res.json({ user: userJson(get('SELECT * FROM users WHERE id = ?', req.user.id)) });
 });
 
 router.post('/auth/login', async (req, res) => {
@@ -135,6 +153,7 @@ router.post('/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+const vt = require('../voice-title').title; // ovoz nomi ilova tilida
 router.get('/me', needUser, (req, res) => res.json({ user: userJson(req.user) }));
 
 /* ---------- Ilovadan ovoz qo'shish (faqat kattalarning o'z ovozi; bola, taniqli, afsonaviy — saytda, hujjat bilan) ---------- */
@@ -247,7 +266,7 @@ router.get('/config', (req, res) => {
 function voiceJson(req, v) {
   return {
     id: v.id,
-    title: v.title,
+    title: vt(v.title, req.locale),
     description: v.description,
     gender: v.gender,
     age_group: v.age_group,
@@ -347,9 +366,9 @@ const TTS_ERR = {
   INSUFFICIENT_FUNDS: 'flash.insufficient', PROVIDER_FAILED: 'tts.err_provider', PURPOSE_REQUIRED: 'tts.err_purpose',
 };
 
-function ttsJson(j) {
+function ttsJson(j, locale) {
   return {
-    id: j.id, status: j.status, voice_id: j.voice_id, voice_title: j.voice_title, text: j.text,
+    id: j.id, status: j.status, voice_id: j.voice_id, voice_title: vt(j.voice_title, locale), text: j.text,
     chars: j.chars, price_cents: j.price_cents, created_at: j.created_at,
     audio_url: j.status === 'done' ? `/api/m/v1/tts/${j.id}/audio` : null,
   };
@@ -363,7 +382,7 @@ router.post('/voices/:id/tts', needUser, async (req, res, next) => {
     const b = req.body || {};
     const job = await tts.generate({ userId: req.user.id, voiceId: req.params.id, text: b.text, source: 'web', speed: b.speed, mood: b.mood, effect: b.effect });
     const row = get('SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id WHERE j.id = ?', job.id);
-    res.status(201).json({ job: ttsJson(row) });
+    res.status(201).json({ job: ttsJson(row, req.locale) });
   } catch (err) {
     if (!(err instanceof tts.TtsError)) return next(err);
     fail(res, err.status, err.code, TTS_ERR[err.code] || 'error.server');
@@ -375,7 +394,7 @@ router.get('/tts', needUser, (req, res) => {
     `SELECT j.*, v.title AS voice_title FROM tts_jobs j JOIN voices v ON v.id = j.voice_id
      WHERE j.user_id = ? ORDER BY j.id DESC LIMIT 50`, req.user.id,
   );
-  res.json({ jobs: rows.map(ttsJson) });
+  res.json({ jobs: rows.map((j) => ttsJson(j, req.locale)) });
 });
 
 router.get('/tts/:id/audio', needUser, (req, res) => {
@@ -415,11 +434,11 @@ function orderFail(res, err) {
   return fail(res, err.code === 'NOT_FOUND' ? 404 : err.code === 'INSUFFICIENT_FUNDS' ? 402 : 400, err.code, ORDER_ERR[err.code] || 'flash.order_error');
 }
 
-function orderJson(o, me) {
+function orderJson(o, me, locale) {
   const isBuyer = o.buyer_id === me.id;
   return {
     id: o.id, role: isBuyer ? 'buyer' : 'owner', status: o.status,
-    voice_id: o.voice_id, voice_title: o.voice_title, is_minor: Boolean(o.is_minor),
+    voice_id: o.voice_id, voice_title: vt(o.voice_title, locale), is_minor: Boolean(o.is_minor),
     buyer_name: isBuyer ? undefined : o.buyer_name,
     hours: o.hours, package: o.package || 'hourly', license: o.license || 'standard', video_id: o.video_id || null,
     price_cents: o.price_cents, owner_share_cents: isBuyer ? undefined : o.owner_share_cents,
@@ -467,7 +486,7 @@ router.get('/orders', needUser, (req, res) => {
      JOIN voices v ON v.id = o.voice_id JOIN users u ON u.id = o.buyer_id
      WHERE o.owner_id = ? ORDER BY o.status IN ('pending', 'disputed') DESC, o.id DESC LIMIT 100`, uid,
   );
-  res.json({ mine: mine.map((o) => orderJson(o, req.user)), incoming: incoming.map((o) => orderJson(o, req.user)) });
+  res.json({ mine: mine.map((o) => orderJson(o, req.user, req.locale)), incoming: incoming.map((o) => orderJson(o, req.user, req.locale)) });
 });
 
 function ownOrder(req, res, role) {
@@ -575,7 +594,7 @@ function videoFail(res, err) {
   });
 }
 
-function projectJson(p, withDetails) {
+function projectJson(p, withDetails, locale) {
   const base = {
     id: p.id, title: p.title, status: p.status, tier: p.tier, aspect: p.aspect, duration_s: p.duration_s,
     language: p.language, own_script: Boolean(p.own_script), created_at: p.created_at, finished_at: p.finished_at,
@@ -607,7 +626,7 @@ function projectJson(p, withDetails) {
     quote: {
       base_cents: q.base, discount_cents: q.discount, voice_extra_cents: q.voiceExtra,
       live_cents: q.liveCents, words: q.words, package_cents: q.pkg, total_cents: q.total,
-      voice_title: q.live ? q.live.title : q.voice ? q.voice.title : null,
+      voice_title: q.live ? vt(q.live.title, locale) : q.voice ? vt(q.voice.title, locale) : null,
       lipsync_scenes: q.lipScenes, lipsync_cents: q.lipCents,
     },
   };
@@ -648,9 +667,9 @@ router.post('/video/extract', needUser, (req, res, next) => {
 // Video uchun ovozlar ro'yxati: AI ovozlar va tirik diktorlar (bolalar ovozi ham)
 router.get('/video/voices', needUser, (req, res) => {
   res.json({
-    ai: video.narratorVoices().map((v) => ({ id: v.id, title: v.title, gender: v.gender, age_group: v.age_group })),
+    ai: video.narratorVoices().map((v) => ({ id: v.id, title: vt(v.title, req.locale), gender: v.gender, age_group: v.age_group })),
     live: video.liveVoices(req.user.id).map((v) => ({
-      id: v.id, title: v.title, gender: v.gender, is_minor: Boolean(v.is_minor), rate_per_100_words_cents: v.rate,
+      id: v.id, title: vt(v.title, req.locale), gender: v.gender, is_minor: Boolean(v.is_minor), rate_per_100_words_cents: v.rate,
     })),
   });
 });
@@ -671,7 +690,7 @@ router.post('/videos', needUser, async (req, res) => {
       voiceId: b.voice === undefined || b.voice === null ? 'auto' : String(b.voice),
       subtitles: b.subtitles !== false, music: b.music !== false,
     });
-    res.status(201).json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', id), true) });
+    res.status(201).json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', id), true, req.locale) });
   } catch (err) {
     videoFail(res, err);
   }
@@ -680,13 +699,13 @@ router.post('/videos', needUser, async (req, res) => {
 router.get('/videos/:id', needUser, (req, res) => {
   const p = ownProject(req, res); if (!p) return;
   const order = p.order_id ? get('SELECT id, status, due_at, review_until FROM orders WHERE id = ?', p.order_id) : null;
-  res.json({ video: projectJson(p, true), order });
+  res.json({ video: projectJson(p, true, req.locale), order });
 });
 
 router.post('/videos/:id/regen', needUser, async (req, res) => {
   const p = ownProject(req, res); if (!p) return;
   try { await video.regenerate(p); } catch (err) { return videoFail(res, err); }
-  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true, req.locale) });
 });
 
 // Tahrirlash: { scenes?: [{narration, visual, remove_image?}], tier?, voice?, subtitles?, music? }
@@ -711,7 +730,7 @@ router.patch('/videos/:id', needUser, (req, res) => {
   } catch (err) {
     return videoFail(res, err);
   }
-  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true, req.locale) });
 });
 
 // Sahnaga o'z rasmini yuklash (bepul, chegirma beradi): multipart, maydon "image"
@@ -743,7 +762,7 @@ router.post('/videos/:id/scenes/:n/image', needUser, (req, res, next) => {
     run("UPDATE video_projects SET photo_consent_at = datetime('now') WHERE id = ?", p.id);
     const edited = scenes.map((s, i) => ({ index: i, narration: s.narration, visual: s.visual, image: i === n ? path.basename(req.file.path) : undefined }));
     try { video.saveScenes(p, edited); } catch (e) { fs.rm(req.file.path, { force: true }, () => {}); return videoFail(res, e); }
-    res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+    res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true, req.locale) });
   });
 });
 
@@ -751,7 +770,7 @@ router.post('/videos/:id/scenes/:n/image', needUser, (req, res, next) => {
 router.post('/videos/:id/confirm', needUser, (req, res) => {
   const p = ownProject(req, res); if (!p) return;
   try { video.startRender(p.id, req.user.id); } catch (err) { return videoFail(res, err); }
-  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+  res.json({ video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true, req.locale) });
 });
 
 router.get('/videos/:id/file', needUser, (req, res) => {
@@ -766,7 +785,7 @@ router.post('/videos/:id/stop', needUser, (req, res) => {
   const p = ownProject(req, res); if (!p) return;
   const r = video.requestStop(p);
   if (!r) return fail(res, 409, 'BAD_STATE', 'video.err_state');
-  res.json({ result: r, message: req.t(r === 'stopped' ? 'video.stopped_full' : 'video.stopping'), video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true) });
+  res.json({ result: r, message: req.t(r === 'stopped' ? 'video.stopped_full' : 'video.stopping'), video: projectJson(get('SELECT * FROM video_projects WHERE id = ?', p.id), true, req.locale) });
 });
 
 // Tayyor videoni foydalanuvchining Telegram'iga yuborish

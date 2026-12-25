@@ -17,7 +17,7 @@
       <% siteVoices.forEach(function (v, i) { %>
         <label class="card fr-voice">
           <input type="radio" name="fr_voice" value="<%= v.id %>" <%= i === 0 ? 'checked' : '' %>>
-          <span class="fr-v-name"><%= v.gender === 'female' ? '👩' : '👨' %> <%= v.title %></span>
+          <span class="fr-v-name"><%= v.gender === 'female' ? '👩' : '👨' %> <%= vt(v.title) %></span>
           <% if (v.toshkent) { %><span class="pill small">🗣 Toshkent</span><% } %>
           <button type="button" class="btn btn-sm btn-ghost" data-fr-sample="/audio/<%= v.id %>">▶</button>
         </label>

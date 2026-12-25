@@ -4,7 +4,7 @@
     <div><h1>📢 <%= t('ad.title') %></h1><p class="muted"><%= t('ad.tagline') %></p></div>
     <span class="ad2-badge">🛡 <%= t('ad.badge') %></span>
   </div>
-  <ol class="stepper" id="ad-steps">
+  <ol class="stepper" id="ad-steps" style="--n:<%= musicMoods.length ? 3 : 2 %>">
     <li class="on"><b>1</b><span><strong><%= t('ad.st1') %></strong><small><%= t('ad.st1_s') %></small></span></li>
     <li><b>2</b><span><strong><%= t('ad.st2') %></strong><small><%= t('ad.st2_s') %></small></span></li>
     <% if (musicMoods.length) { %><li><b>3</b><span><strong><%= t('ad.st3') %></strong><small><%= t('ad.st3_s') %></small></span></li><% } %>
@@ -47,7 +47,7 @@
           <% voices.forEach(function (v, i) { %>
           <label class="ad2-card" data-id="<%= v.id %>"><input type="radio" name="voice_id" value="<%= v.id %>" data-price="<%= v.ai_price_cents %>" <%= i === 0 ? 'checked' : '' %>>
             <% if (voicePhoto(v)) { %><img class="ad2-av" src="<%= voicePhoto(v) %>" alt=""><% } else { %><span class="ad2-av vm-av <%= v.gender %>"><%= (v.title || '?').charAt(0).toUpperCase() %></span><% } %>
-            <span class="ad2-ct"><b><%= v.title %></b><small><%= t('gender.' + v.gender) %> · <%= t('lang.' + v.language) %><%= v.category === 'famous' ? ' · ★' : '' %></small></span>
+            <span class="ad2-ct"><b><%= vt(v.title) %></b><small><%= t('gender.' + v.gender) %> · <%= t('lang.' + v.language) %><%= v.category === 'famous' ? ' · ★' : '' %></small></span>
             <span class="ad2-sugg">⭐</span><span class="ad2-tick">✓</span>
           </label>
           <% }) %>

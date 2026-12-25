@@ -19,7 +19,7 @@
     <label><%= t('cc.f_voice') %>
       <select name="voice">
         <% if (siteVoices.length) { %><optgroup label="🎙 <%= t('cc.voices_site') %>">
-          <% siteVoices.forEach(function (v) { %><option value="site:<%= v.id %>" <%= a.site_voice_id === v.id ? 'selected' : '' %>><%= v.title %><%= v.toshkent ? ' · Toshkent' : '' %></option><% }) %>
+          <% siteVoices.forEach(function (v) { %><option value="site:<%= v.id %>" <%= a.site_voice_id === v.id ? 'selected' : '' %>><%= vt(v.title) %><%= v.toshkent ? ' · Toshkent' : '' %></option><% }) %>
         </optgroup><% } %>
         <optgroup label="⚡ <%= t('cc.voices_fast') %>">
           <% voices.forEach(function (v) { %><option value="<%= v %>" <%= !a.site_voice_id && a.voice === v ? 'selected' : '' %>><%= v.charAt(0).toUpperCase() + v.slice(1) %></option><% }) %>

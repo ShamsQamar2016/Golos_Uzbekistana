@@ -288,8 +288,10 @@ function notifyUser(userId, key, vars = {}) {
     const acc = tg.isEnabled() && get('SELECT chat_id, lang FROM tg_accounts WHERE user_id = ?', userId);
     // Telegram ulanmagan bo'lsa — email orqali (foydalanuvchi o'chirmagan bo'lsa)
     if (!acc) return emailUser(u, key, vars);
-    const lang = acc.lang === 'ru' ? 'ru' : 'uz';
-    tg.sendTo(acc.chat_id, tr(lang, key, fillVars(lang, vars)));
+    // Saytda tanlangan til va yozuv (kirill) hisobga olinadi; tanlanmagan bo'lsa — Telegram tili
+    const lang = (u.locale || acc.lang) === 'ru' ? 'ru' : 'uz';
+    const text = tr(lang, key, fillVars(lang, vars));
+    tg.sendTo(acc.chat_id, u.locale === 'uz-cyrl' ? require('./translit').toCyrillic(text) : text);
   } catch (err) {
     console.error('Telegram notifyUser:', err.message);
   }
