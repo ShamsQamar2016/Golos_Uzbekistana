@@ -4,3 +4,6 @@ uploads/
 .env
 backups/
 *.zip
+.env.sinov
+.env.iz
+.rad-etilgan

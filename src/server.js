@@ -1,3 +1,6 @@
+// Ko'chish paytida eski serverda: baza va bot ochilmasdan, hamma so'rov yangi serverga uzatiladi
+if (process.env.BRIDGE_TO && require.main === module) { require('./bridge').start(); return; }
+
 const path = require('node:path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -12,6 +15,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(config.ROOT, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use(require('./bridge').acceptRelayed);
 
 app.use((req, res, next) => {
   res.set({

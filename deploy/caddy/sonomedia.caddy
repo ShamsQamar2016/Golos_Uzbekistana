@@ -1,0 +1,11 @@
+sonomedia.uz {
+	reverse_proxy sonomedia-app:3000 {
+		# Янгиланиш пайтида контейнер қайта ишга тушгунча сўров кутиб туради.
+		lb_try_duration 25s
+		lb_try_interval 500ms
+	}
+}
+
+www.sonomedia.uz {
+	redir https://sonomedia.uz{uri} permanent
+}

@@ -1,0 +1,6 @@
+# Кўчиш вақтидагина: Render'даги «кўприк» сўровларни шу манзилга узатади. Оддий мижоз ва қидирув тизими бу ердан сайтни кўрмайди.
+kochish.sonomedia.uz {
+	@begona not header X-Relay-Key *
+	respond @begona 404
+	reverse_proxy sonomedia-app:3000
+}

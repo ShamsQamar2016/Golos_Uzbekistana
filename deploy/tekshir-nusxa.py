@@ -33,6 +33,10 @@ print(f"Baza: {integ}, bog'lanish xatosi {fk}")
 tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
 print("Qatorlar:", ", ".join(f"{t} {db.execute(f'SELECT COUNT(*) FROM {chr(34)}{t}{chr(34)}').fetchone()[0]}" for t in tables))
 print("Balanslar yig'indisi (sent):", db.execute("SELECT COALESCE(SUM(balance_cents),0) FROM users").fetchone()[0])
+n, total = db.execute("SELECT COUNT(*), COALESCE(SUM(amount_cents),0) FROM transactions").fetchone()
+off = db.execute("SELECT COUNT(*) FROM users u WHERE balance_cents <> (SELECT COALESCE(SUM(amount_cents),0) FROM transactions WHERE user_id = u.id)").fetchone()[0]
+print(f"Pul harakatlari: {n} ta, yig'indisi {total}; balansi tarixiga mos kelmagan odam: {off}")
+print("Payme'da boshlanib, tugamagan to'lov:", db.execute("SELECT COUNT(*) FROM topups WHERE pstate = 1").fetchone()[0])
 for t, c in (("orders", "status"), ("topups", "state"), ("payouts", "status"), ("video_projects", "status"), ("dub_projects", "status")):
     if t in tables:
         print(f"  {t}:", dict(db.execute(f"SELECT {c}, COUNT(*) FROM {t} GROUP BY 1").fetchall()))
