@@ -1713,4 +1713,5 @@ module.exports = {
   "try.sample_uz": "Assalomu alaykum! Ertalabki choy, issiq non va do'stlar suhbati — kuningiz shunday go'zal boshlansin.",
   "topup.how": "Платите в сумах, деньги зачисляются на баланс по курсу Центрального банка.",
   "verify.later": "Подтвердить позже",
+  "app.admin_file": "пусто — кнопка отдаёт файл с сайта: версия {v}, {mb} МБ",
 };

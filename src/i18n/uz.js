@@ -1713,4 +1713,5 @@ module.exports = {
   "try.sample_uz": "Assalomu alaykum! Ertalabki choy, issiq non va do'stlar suhbati — kuningiz shunday go'zal boshlansin.",
   "topup.how": "So'mda to'laysiz, puli Markaziy bank kursi bo'yicha balansga tushadi.",
   "verify.later": "Keyinroq tasdiqlayman",
+  "app.admin_file": "bo'sh — tugma saytdagi faylni beradi: {v} versiya, {mb} MB",
 };

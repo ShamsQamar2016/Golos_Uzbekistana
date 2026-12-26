@@ -14,6 +14,7 @@ function dollarsToCents(v) {
 
 router.get('/', (req, res) => {
   res.render('admin/index', {
+    appAdminUrl: require('../app-file').adminUrl(), appFile: require('../app-file').current(),
     title: res.locals.t('admin.title'),
     cc: {
       on: require('../callcenter').enabled(),

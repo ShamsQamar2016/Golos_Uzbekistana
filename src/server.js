@@ -48,6 +48,8 @@ app.use('/pay', require('./routes/pay').callbacks);
 const formSmall = express.urlencoded({ extended: false, limit: '200kb' });
 const formBig = express.urlencoded({ extended: false, limit: '3mb', parameterLimit: 5000 });
 app.use((req, res, next) => (/^\/dub\/\d+$/.test(req.path) ? formBig : formSmall)(req, res, next));
+// Ilovaning o'rnatish fayli
+app.get(require('./app-file').PUBLIC_PATH, require('./app-file').download);
 app.use(cookieParser());
 app.use(i18n.middleware);
 app.use(loadUser);
@@ -69,8 +71,8 @@ app.use((req, res, next) => {
   res.locals.tgBot = config.TELEGRAM_BOT_USERNAME;
   res.locals.qLang = ['uz', 'uz-cyrl', 'ru'].includes(req.query.lang) ? req.query.lang : null; // SEO: tilga xos manzil
   res.locals.metrikaId = config.YANDEX_METRIKA_ID;
-  // Android ilova havolasi (admin panelida qo'yiladi; bo'sh bo'lsa tugma ko'rinmaydi)
-  try { res.locals.appUrl = (require('./db').get("SELECT value FROM settings WHERE key = 'android_app_url'") || {}).value || ''; } catch { res.locals.appUrl = ''; }
+  // Android ilova: admin panelidagi havola, u bo'sh bo'lsa — saytda turgan fayl; ikkisi ham bo'lmasa tugma ko'rinmaydi
+  try { res.locals.appUrl = require('./app-file').buttonUrl(); } catch { res.locals.appUrl = ''; }
   res.locals.siteVerify = { google: config.GOOGLE_SITE_VERIFICATION, yandex: config.YANDEX_VERIFICATION };
   res.locals.gaId = config.GA_MEASUREMENT_ID;
   res.locals.siteImg = require('./site-images').all();
@@ -151,6 +153,7 @@ if (require.main === module) {
   require('./telegram').start();
   // Yarim qolgan AI ovozlar: pul qaytadi; videolar davom etadi
   require('./tts/service').resume();
+  require('./app-file').start();
   require('./public-sample').backfill().catch((e) => console.error('Ochiq namunalar:', e.message));
   require('./video/service').resume();
   require('./dub/service').resume();
