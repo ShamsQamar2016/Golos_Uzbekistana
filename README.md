@@ -241,6 +241,12 @@ Kodga o'zgarish kiritgandan keyin va saytga yuborishdan oldin ishga tushiring.
 6. Domen: Render → Settings → Custom Domains → `sonomedia.uz` va `www.sonomedia.uz` qo'shing, Render ko'rsatgan
    DNS yozuvlarini TurON paneli (DNS) ga kiriting. HTTPS sertifikatni Render o'zi beradi.
 
+## Qilingan ishlar (`/ishlar`)
+
+O'zimiz qilgan videolar va ularning ovozlari. Ro'yxat — `src/works.js`, fayllar ro'yxati (hajmi, sha256) — `src/works-files.json`,
+muqovalar — `public/img/ishlar`. Video va ovozlar `ishlar-fayllar` shoxida: server ularni bir marta `DATA_DIR/ishlar` ga yuklab oladi.
+Shoxni o'chirmang: server qayta o'rnatilsa, fayllar o'sha yerdan olinadi.
+
 ## Mobil ilova API (`/api/m/v1`)
 
 Mobil ilova (Expo SDK 58, `mobile/` papkasi) shu API orqali ishlaydi.

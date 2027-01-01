@@ -50,6 +50,8 @@ const formBig = express.urlencoded({ extended: false, limit: '3mb', parameterLim
 app.use((req, res, next) => (/^\/dub\/\d+$/.test(req.path) ? formBig : formSmall)(req, res, next));
 // Ilovaning o'rnatish fayli
 app.get(require('./app-file').PUBLIC_PATH, require('./app-file').download);
+// «Qilingan ishlar» videolari va ovozlari
+app.use(require('./works').MEDIA, require('./works').media);
 app.use(cookieParser());
 app.use(i18n.middleware);
 app.use(loadUser);
@@ -154,6 +156,7 @@ if (require.main === module) {
   // Yarim qolgan AI ovozlar: pul qaytadi; videolar davom etadi
   require('./tts/service').resume();
   require('./app-file').start();
+  require('./works').start();
   require('./public-sample').backfill().catch((e) => console.error('Ochiq namunalar:', e.message));
   require('./video/service').resume();
   require('./dub/service').resume();

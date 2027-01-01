@@ -12,6 +12,7 @@ function compute() {
     calls: Boolean(process.env.OPENAI_API_KEY) && require('./callcenter').enabled(),
     famous: cat('famous'),
     retro: cat('retro'),
+    works: (() => { try { return require('./works').list().length > 0; } catch { return false; } })(),
     showcase: n('SELECT COUNT(*) AS n FROM showcases s WHERE s.is_published = 1 AND EXISTS (SELECT 1 FROM showcase_variants x WHERE x.showcase_id = s.id)'),
     music: (() => { try { return require('./video/service').musicFiles(null).length > 0; } catch { return false; } })(),
   };

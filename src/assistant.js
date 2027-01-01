@@ -116,7 +116,7 @@ Video timing: several videos are made at the same time; the video page shows the
 
 Mobile app: a phone app (Android and iPhone) is being tested and will be published in Google Play and the App Store soon. It has the voice catalog, AI voice-over, orders, video creation, the cabinet and this assistant. Until then the website works fully on a phone browser.
 
-Other pages: catalog /voices${feat.famous ? ', famous voices /famous' : ''}${feat.retro ? ', retro-style voices /retro' : ''}, legendary voices /afsonaviy, video creation /video${feat.showcase ? ', video examples /namunalar' : ''}, use cases /ovoz/reklama, /ovoz/audiokitob, /ovoz/multfilm, /ovoz/video, /ovoz/avtojavob. Telegram contact: @${config.TELEGRAM_BOT_USERNAME}.
+Other pages: catalog /voices${feat.famous ? ', famous voices /famous' : ''}${feat.retro ? ', retro-style voices /retro' : ''}, legendary voices /afsonaviy, video creation /video${feat.works || feat.showcase ? ', finished works with voice-overs /ishlar' : ''}, use cases /ovoz/reklama, /ovoz/audiokitob, /ovoz/multfilm, /ovoz/video, /ovoz/avtojavob. Telegram contact: @${config.TELEGRAM_BOT_USERNAME}.
 
 Site rules (/rules):
 ${rules.map((r) => '- ' + r).join('\n')}`;

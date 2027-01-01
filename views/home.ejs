@@ -35,17 +35,16 @@
 <% } %>
 
 
-<% if (showcases.length) { %>
-<section class="show-home">
+<% if (works.length) { var wl = locale === 'ru' ? 'ru' : 'uz'; %>
+<section class="wk-home">
   <div class="section-head">
-    <div>
-      <h2>🎬 <%= t('show.home_title') %></h2>
-      <p class="muted"><%= t('show.intro') %></p>
-    </div>
-    <a href="/namunalar" class="more"><%= t('home.see_all') %> →</a>
+    <div><h2><%= t('works.title') %></h2><p class="muted"><%= t('works.home_sub') %></p></div>
+    <a href="/ishlar" class="more"><%= t('works.home_all') %> →</a>
   </div>
-  <div class="show-grid">
-    <% showcases.forEach(function (s) { %><%- include('partials/showcase-player', { s: s }) %><% }) %>
+  <div class="wk-strip">
+    <% works.forEach(function (w) { %>
+      <a class="wk-mini" href="/ishlar#<%= w.id %>"><span class="wk-shot"><img src="<%= w[wl].poster %>" alt="" width="270" height="480" loading="lazy"><span class="wk-time"><%= clock(w[wl].sec) %></span></span><b><%= t('works.' + w.id + '.t') %></b></a>
+    <% }) %>
   </div>
 </section>
 <% } %>

@@ -48,7 +48,7 @@
       <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span class="logo-text"><span>Golos <b>Uzbekistana</b></span><small>sonomedia.uz</small></span>
     </a>
-    <% var isVoices = path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/namunalar'].includes(path);
+    <% var isVoices = path === '/voices' || /^\/voices\/\d/.test(path) || ['/famous', '/afsonaviy', '/retro', '/ishlar'].includes(path);
        var isServices = path.startsWith('/video') || path.startsWith('/reklama') || path.startsWith('/api-'); %>
     <nav class="tnav-links">
       <a href="/" class="tnav-home <%= path === '/' ? 'active' : '' %>" title="<%= t('nav.home') %>">🏠 <span><%= t('nav.home') %></span></a>
@@ -60,7 +60,7 @@
           <% if (feat.famous) { %><a href="/famous">★ <%= t('nav.famous') %></a><% } %>
           <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
           <% if (feat.retro) { %><a href="/retro">📻 <%= t('nav.retro') %></a><% } %>
-          <% if (feat.showcase) { %><a href="/namunalar">🎬 <%= t('nav.showcase') %></a><% } %>
+          <% if (feat.works || feat.showcase) { %><a href="/ishlar">🎬 <%= t('nav.showcase') %></a><% } %>
           <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
           <% if (feat.calls) { %><a href="/qongiroq-markazi"><%= t('nav.cc_short') %></a><% } %>
           <% if (feat.calls) { %><a href="/ai-ortoq"><%= t('nav.fr_short') %></a><% } %>
@@ -106,7 +106,7 @@
     <% if (feat.famous) { %><a href="/famous">★ <%= t('nav.famous') %></a><% } %>
     <a href="/afsonaviy">🏛️ <%= t('nav.legends') %></a>
     <% if (feat.retro) { %><a href="/retro">📻 <%= t('nav.retro') %></a><% } %>
-    <% if (feat.showcase) { %><a href="/namunalar">🎬 <%= t('nav.showcase') %></a><% } %>
+    <% if (feat.works || feat.showcase) { %><a href="/ishlar">🎬 <%= t('nav.showcase') %></a><% } %>
     <a href="/sinov">🎧 <%= t('nav.try_short') %></a>
     <a href="/voices?ai=1">✨ <%= t('nav.ai_voice') %></a>
     <a href="/reklama">📢 <%= t('nav.ad') %></a>

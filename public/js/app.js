@@ -282,6 +282,50 @@
     p2.addEventListener('input', check);
   }
 
+  /* ---------- Qilingan ishlar: video oynasi va ovoz tili ---------- */
+  var works = document.querySelector('[data-works]');
+  if (works) (function () {
+    var dlg = works.querySelector('.wk-dlg'), video = dlg.querySelector('video'), card = null;
+    var shot = function (c) { return c.querySelector('.wk-shot.v-' + works.dataset.vl); };
+    function load(at) {
+      var a = shot(card);
+      video.poster = a.querySelector('img').src; video.src = a.href;
+      if (at) video.addEventListener('loadedmetadata', function () { video.currentTime = at; }, { once: true });
+      video.play().catch(function () {});
+    }
+    function setLang(l) {
+      if (works.dataset.vl === l) return;
+      if (current) current.pause();
+      works.dataset.vl = l;
+      paint();
+      if (dlg.open) load(0);
+    }
+    function paint() {
+      works.querySelectorAll('[data-wl]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.wl === works.dataset.vl ? 'true' : 'false'); });
+    }
+    works.querySelectorAll('[data-wl]').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.wl); }); });
+    paint();
+    works.querySelectorAll('[data-video]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (!dlg.showModal || e.ctrlKey || e.metaKey) return; // eski brauzer: video o'zi ochiladi
+        e.preventDefault();
+        if (current) current.pause();
+        card = a.closest('.wk-card');
+        dlg.querySelector('h2').textContent = a.dataset.title;
+        dlg.querySelector('.wk-dlg-order').href = a.dataset.order;
+        document.body.classList.add('no-scroll');
+        dlg.showModal();
+        load(0);
+      });
+    });
+    dlg.querySelector('.wk-dlg-x').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.classList.contains('wk-dlg-in')) dlg.close(); });
+    dlg.addEventListener('close', function () {
+      video.pause(); video.removeAttribute('src'); video.load(); // yopilgach yuklash ham to'xtaydi
+      document.body.classList.remove('no-scroll');
+    });
+  })();
+
   /* ---------- Namunalar: bitta video, turli ovozlar ---------- */
   document.querySelectorAll('[data-show]').forEach(function (card) {
     var stage = card.querySelector('.show-stage');

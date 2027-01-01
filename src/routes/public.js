@@ -92,7 +92,8 @@ router.get('/', (req, res) => {
     famous: listVoices({ category: 'famous', limit: 6 }),
     latest: [],
     voices: listVoices({ sort: 'popular', limit: 10 }),
-    showcases: require('../showcase').listPublished({ limit: 3 }),
+    works: require('../works').list(),
+    clock: require('../works').clock,
     tryList: tryVoices({ locale: req.locale }),
   });
 });
@@ -337,8 +338,8 @@ router.get('/robots.txt', (req, res) => {
 router.get('/sitemap.xml', (req, res) => {
   const base = baseUrl(req);
   const feat = require('../features').features();
-  const pages = ['/', '/sinov', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/dub', '/qongiroq-markazi', '/ai-ortoq', '/reklama', '/namunalar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
-    .filter((p) => ({ '/famous': feat.famous, '/retro': feat.retro, '/namunalar': feat.showcase, '/qongiroq-markazi': feat.calls, '/ai-ortoq': feat.calls })[p] !== false)
+  const pages = ['/', '/sinov', '/voices', '/famous', '/retro', '/afsonaviy', '/afsonaviy/shartnoma', '/video', '/dub', '/qongiroq-markazi', '/ai-ortoq', '/reklama', '/ishlar', '/api-docs', '/rules', '/maxfiylik', '/oferta', '/aloqa']
+    .filter((p) => ({ '/famous': feat.famous, '/retro': feat.retro, '/ishlar': feat.works || feat.showcase, '/qongiroq-markazi': feat.calls, '/ai-ortoq': feat.calls })[p] !== false)
     .concat(USE_CASES.map((u) => '/ovoz/' + u.slug))
     .concat(listVoices({ limit: 1000 }).map((v) => '/voices/' + v.id))
     .concat([...new Set(listVoices({ limit: 1000 }).filter((v) => !v.is_minor && v.category !== 'legend').map((v) => v.owner_id))].map((id) => '/diktor/' + id));

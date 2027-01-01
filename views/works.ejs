@@ -1,0 +1,104 @@
+<%- include('partials/header') %>
+<% var order = function (title) { return 'https://t.me/yoqut1951?text=' + encodeURIComponent(t('works.order_text', { w: title })); }; %>
+<div class="wk" data-works data-vl="<%= voiceLang %>">
+<section class="wk-hero">
+  <div class="wk-hero-text">
+    <h1><%= t('works.title') %></h1>
+    <p><%= t('works.lead') %></p>
+    <% if (groups.length) { %>
+    <div class="wk-lang" role="group" aria-label="<%= t('works.voice_lang') %>">
+      <span><%= t('works.voice_lang') %></span>
+      <button type="button" data-wl="uz" aria-pressed="<%= voiceLang === 'uz' %>"><%= t('works.uz') %></button>
+      <button type="button" data-wl="ru" aria-pressed="<%= voiceLang === 'ru' %>"><%= t('works.ru') %></button>
+    </div>
+    <% } %>
+    <p class="wk-own"><%= t('works.own') %></p>
+  </div>
+  <div class="wk-fan" aria-hidden="true">
+    <% hero.forEach(function (w) { %><img src="<%= w[voiceLang].poster %>" alt="" width="270" height="480"><% }) %>
+  </div>
+</section>
+
+<% if (!groups.length && !items.length) { %><p class="empty"><%= t('show.empty') %></p><% } %>
+
+<% groups.forEach(function (g) { %>
+<section class="wk-group">
+  <header class="wk-side">
+    <h2><%= t('works.g_' + g.id) %></h2>
+    <p><%= t('works.g_' + g.id + '_d') %></p>
+  </header>
+  <div class="wk-list">
+    <% g.items.forEach(function (w) { var title = t('works.' + w.id + '.t'); %>
+    <article class="wk-card" id="<%= w.id %>">
+      <% ['uz', 'ru'].forEach(function (l) { var f = w[l]; %>
+      <a class="wk-shot v-<%= l %>" href="<%= f.video %>" data-video data-title="<%= title %>" data-order="<%= order(title) %>" aria-label="<%= t('works.watch') %>: <%= title %>">
+        <img src="<%= f.poster %>" alt="" width="270" height="480" loading="lazy">
+        <span class="wk-go" aria-hidden="true"><span class="ico-play"></span></span>
+        <span class="wk-time"><%= clock(f.sec) %></span>
+      </a>
+      <% }) %>
+      <div class="wk-info">
+        <h3><%= title %></h3>
+        <p><%= t('works.' + w.id + '.d') %></p>
+        <ul class="wk-tags"><% w.tags.forEach(function (x) { %><li<%- /^ai/.test(x) ? ' class="ai"' : '' %>><%= t('works.tag_' + x) %></li><% }) %></ul>
+      </div>
+      <div class="wk-voice">
+      <% if (w.uz.voice) { %>
+        <% ['uz', 'ru'].forEach(function (l) { var f = w[l]; %>
+        <div class="v-<%= l %>">
+          <span class="wk-vl"><%= t('works.voice_only') %> <i><%= clock(f.voiceSec) %></i></span>
+          <div class="player" data-src="<%= f.voice %>">
+            <button type="button" class="play-btn" aria-label="<%= t('works.voice_only') %>: <%= title %>"><span class="ico-play"></span></button>
+            <div class="wave" aria-hidden="true"><% f.peaks.forEach(function (p) { %><i style="height:<%= p %>%"></i><% }) %></div>
+          </div>
+        </div>
+        <% }) %>
+      <% } else { %><p class="wk-mute"><%= t('works.no_voice') %></p><% } %>
+      </div>
+      <a class="wk-order" href="<%= order(title) %>" target="_blank" rel="noopener"><%= t('works.order') %> →</a>
+    </article>
+    <% }) %>
+  </div>
+</section>
+<% }) %>
+
+<% if (items.length) { %>
+<section>
+  <h2><%= t('show.home_title') %></h2>
+  <div class="show-grid"><% items.forEach(function (s) { %><%- include('partials/showcase-player', { s: s }) %><% }) %></div>
+</section>
+<% } %>
+
+<section class="wk-cta">
+  <div>
+    <h2><%= t('works.cta_t') %></h2>
+    <p><%= t('works.cta_d') %></p>
+    <div class="wk-cta-btns">
+      <a class="btn btn-accent btn-lg" href="https://t.me/yoqut1951?text=<%= encodeURIComponent(t('works.cta_text')) %>" target="_blank" rel="noopener"><%= t('works.cta_tg') %></a>
+      <a class="btn btn-lg bt-white" href="tel:+998946483343">+998 94 648 33 43</a>
+    </div>
+  </div>
+  <div class="wk-self">
+    <b><%= t('works.self_t') %></b>
+    <a href="/sinov"><%= t('works.self_try') %> <span>→</span></a>
+    <a href="/reklama"><%= t('works.self_ad') %> <span>→</span></a>
+    <a href="/video"><%= t('works.self_video') %> <span>→</span></a>
+  </div>
+</section>
+
+<dialog class="wk-dlg" aria-label="<%= t('works.title') %>">
+  <div class="wk-dlg-in">
+    <video controls playsinline preload="none"></video>
+    <div class="wk-dlg-side">
+      <h2></h2>
+      <div class="wk-lang" role="group" aria-label="<%= t('works.voice_lang') %>">
+        <button type="button" data-wl="uz"><%= t('works.uz') %></button>
+        <button type="button" data-wl="ru"><%= t('works.ru') %></button>
+      </div>
+      <a class="btn btn-accent wk-dlg-order" target="_blank" rel="noopener"><%= t('works.order') %></a>
+      <button type="button" class="wk-dlg-x" aria-label="<%= t('works.close') %>">×</button>
+    </div>
+  </div>
+</dialog>
+</div>
+<%- include('partials/footer') %>
